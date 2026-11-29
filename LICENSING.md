@@ -1,6 +1,6 @@
 # Licensing and branding
 
-Copyright © 2026 Muhammed Fatih and hanami-osu contributors.
+Copyright © 2026 yorunoken and hanami-osu contributors.
 
 The collective work in this repository is distributed under the GNU Affero General Public License version 3 only (`AGPL-3.0-only`). See [`LICENSE`](./LICENSE).
 
