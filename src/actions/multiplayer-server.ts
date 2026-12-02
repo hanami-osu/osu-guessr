@@ -1,7 +1,8 @@
 "use server";
 
 import { z } from "zod";
-import { GAME_VARIANTS, GameMode, type GameVariant } from "./types";
+import { GameMode } from "./types";
+import { MULTIPLAYER_VARIANTS } from "@/app/games/config";
 import { getAuthSession } from "./server";
 import {
     createMultiplayerLobby,
@@ -25,7 +26,7 @@ import {
 import { createMultiplayerSocketToken, getPresentMultiplayerUsers } from "@/lib/multiplayer/multiplayer-realtime";
 
 const gameModeSchema = z.enum([GameMode.Background, GameMode.Audio, GameMode.Skin, GameMode.ScorePp]);
-const variantSchema = z.enum(GAME_VARIANTS);
+const variantSchema = z.enum(MULTIPLAYER_VARIANTS);
 const lobbyCodeSchema = z
     .string()
     .trim()
@@ -74,8 +75,10 @@ function playerFromSession(session: Awaited<ReturnType<typeof getAuthSession>>) 
     };
 }
 
-export async function createMultiplayerLobbyAction(settings: { name: string; maxPlayers: number; private: boolean; gameMode: GameMode; variant: GameVariant }): Promise<string> {
+export async function createMultiplayerLobbyAction(settings: z.input<typeof lobbySettingsSchema>): Promise<string> {
     const parsedSettings = lobbySettingsSchema.parse(settings);
+    const variant = parsedSettings.variant === "battle_royale" ? "death" : parsedSettings.variant;
+    const battleRoyale = parsedSettings.variant === "battle_royale";
     const session = await getAuthSession();
     const userId = session.user.banchoId;
 
@@ -92,7 +95,8 @@ export async function createMultiplayerLobbyAction(settings: { name: string; max
                 private: parsedSettings.private,
                 hostId: userId,
                 gameMode: parsedSettings.gameMode,
-                variant: parsedSettings.variant,
+                variant,
+                battleRoyale,
                 status: "waiting",
                 createdAt: new Date().toISOString(),
                 matchId: crypto.randomUUID(),
@@ -170,9 +174,11 @@ export async function joinMultiplayerLobbyAction(code: string): Promise<Multipla
     });
 }
 
-export async function updateMultiplayerLobbyAction(code: string, settings: { name: string; maxPlayers: number; private: boolean; gameMode: GameMode; variant: GameVariant }): Promise<MultiplayerLobby> {
+export async function updateMultiplayerLobbyAction(code: string, settings: z.input<typeof lobbySettingsSchema>): Promise<MultiplayerLobby> {
     const normalizedCode = lobbyCodeSchema.parse(normalizeLobbyCode(code));
     const parsedSettings = lobbySettingsSchema.parse(settings);
+    const variant = parsedSettings.variant === "battle_royale" ? "death" : parsedSettings.variant;
+    const battleRoyale = parsedSettings.variant === "battle_royale";
     const session = await getAuthSession();
 
     return withMultiplayerLobbyLock(normalizedCode, async () => {
@@ -182,7 +188,7 @@ export async function updateMultiplayerLobbyAction(code: string, settings: { nam
         if (lobby.status !== "waiting") throw new Error("Lobby settings cannot be changed after the game starts");
         if (parsedSettings.maxPlayers < lobby.players.length) throw new Error("Max players cannot be lower than the current player count");
 
-        if (lobby.gameMode !== parsedSettings.gameMode || lobby.variant !== parsedSettings.variant) {
+        if (lobby.gameMode !== parsedSettings.gameMode || lobby.variant !== variant || Boolean(lobby.battleRoyale) !== battleRoyale) {
             lobby.setupVersion += 1;
             for (const player of lobby.players) player.ready = false;
             lobby.notice = null;
@@ -200,7 +206,8 @@ export async function updateMultiplayerLobbyAction(code: string, settings: { nam
         lobby.maxPlayers = parsedSettings.maxPlayers;
         lobby.private = parsedSettings.private;
         lobby.gameMode = parsedSettings.gameMode;
-        lobby.variant = parsedSettings.variant;
+        lobby.variant = variant;
+        lobby.battleRoyale = battleRoyale;
         await writeMultiplayerLobby(lobby);
         return toPublicMultiplayerLobby(lobby);
     });

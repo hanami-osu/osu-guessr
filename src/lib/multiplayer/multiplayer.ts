@@ -65,6 +65,7 @@ export interface MultiplayerLobby {
     hostId: number;
     gameMode: GameMode;
     variant: GameVariant;
+    battleRoyale?: boolean;
     status: MultiplayerLobbyStatus;
     createdAt: string;
     matchId: string;
@@ -82,6 +83,7 @@ export interface MultiplayerLobbySummary {
     hostUsername: string;
     gameMode: GameMode;
     variant: GameVariant;
+    battleRoyale?: boolean;
     status: Exclude<MultiplayerLobbyStatus, "finished">;
     playerCount: number;
     maxPlayers: number;
@@ -89,7 +91,7 @@ export interface MultiplayerLobbySummary {
 }
 
 export function toPublicMultiplayerLobby(lobby: MultiplayerLobby): MultiplayerLobby {
-    if (lobby.gameMode !== "score_pp") return lobby;
+    if (!lobby.battleRoyale && lobby.gameMode !== "score_pp") return lobby;
 
     return {
         ...lobby,
@@ -274,6 +276,7 @@ export async function listMultiplayerLobbies(): Promise<MultiplayerLobbySummary[
             hostUsername: lobby.players.find((player) => player.userId === lobby.hostId)?.username ?? "Unknown",
             gameMode: lobby.gameMode,
             variant: lobby.variant,
+            battleRoyale: lobby.battleRoyale,
             status: lobby.status as MultiplayerLobbySummary["status"],
             playerCount: lobby.players.length,
             maxPlayers: lobby.maxPlayers,
@@ -450,6 +453,11 @@ export async function requireActiveMultiplayerLobby(code: string, userId: number
     return lobby;
 }
 
+export async function readMultiplayerRound<T>(namespace: string, round: number): Promise<T | null> {
+    const value = await redisClient.get(roundKey(normalizeLobbyCode(namespace), round));
+    return value ? JSON.parse(value) as T : null;
+}
+
 export async function getOrCreateMultiplayerRound<T>(code: string, round: number, create: () => Promise<T>): Promise<T> {
     const normalizedCode = normalizeLobbyCode(code);
     const key = roundKey(normalizedCode, round);
@@ -478,7 +486,7 @@ export async function getOrCreateMultiplayerRound<T>(code: string, round: number
     throw new Error("Multiplayer round is still being prepared");
 }
 
-function multiplayerRoundState(lobby: MultiplayerLobby, userId: number, round: number): MultiplayerRoundState {
+export function multiplayerRoundState(lobby: MultiplayerLobby, userId: number, round: number): MultiplayerRoundState {
     const player = lobby.players.find((item) => item.userId === userId);
     if (!player) throw new Error("Multiplayer lobby not found");
 

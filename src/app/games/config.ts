@@ -1,7 +1,7 @@
-import { GameMode, type GameRunType, type GameVariant } from "@/actions/types";
+import { GAME_VARIANTS, GameMode, type GameRunType, type GameVariant } from "@/actions/types";
 import { DAILY_ROUNDS, DAILY_ROUND_TIME } from "@/lib/game/daily";
 
-export { GAME_VARIANTS, type GameVariant } from "@/actions/types";
+export { GAME_VARIANTS, type GameVariant };
 
 export const ROUND_TIME = 30;
 export const SKIP_PENALTY = 50;
@@ -13,6 +13,10 @@ export { DAILY_ROUNDS };
 export const AUTO_ADVANCE_DELAY_MS = 8000;
 /** English variant names for the places that are not translated yet (multiplayer). */
 export const VARIANT_LABELS: Record<GameVariant, string> = { classic: "Classic", survival: "Survival", death: "Death" };
+
+export const MULTIPLAYER_VARIANTS = [...GAME_VARIANTS, "battle_royale"] as const;
+export type MultiplayerVariant = (typeof MULTIPLAYER_VARIANTS)[number];
+export const MULTIPLAYER_VARIANT_LABELS = { ...VARIANT_LABELS, battle_royale: "Battle Royale" };
 
 export const SURVIVAL_LIVES = 3;
 export const DEATH_LIVES = 1;

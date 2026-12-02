@@ -17,6 +17,7 @@ interface GameHeaderProps {
     lifeCount?: number;
     timerDuration?: number;
     gameOver?: boolean;
+    battleRoyale?: boolean;
 }
 
 export default function GameHeader({
@@ -33,6 +34,7 @@ export default function GameHeader({
     lifeCount = getVariantLives(gameVariant),
     timerDuration = getRoundTime(gameRunType),
     gameOver = false,
+    battleRoyale = false,
 }: GameHeaderProps) {
     const { t, locale } = useTranslationsContext();
     const statClass = "min-w-0 border-l border-border/60 pl-4 first:border-l-0 first:pl-0 sm:pl-6 pr-4 sm:pr-6";
@@ -43,7 +45,7 @@ export default function GameHeader({
             <div className="flex items-center justify-between gap-4">
                 <div>
                     <div className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                        {gameRunType === "daily" ? t.game.preGame.modes.daily.title : gameVariant === "classic" ? t.game.preGame.modes.classic.title : gameVariant === "survival" ? t.game.preGame.modes.death.title : t.game.preGame.modes.oneLife.title}
+                        {battleRoyale ? "Battle Royale" : gameRunType === "daily" ? t.game.preGame.modes.daily.title : gameVariant === "classic" ? t.game.preGame.modes.classic.title : gameVariant === "survival" ? t.game.preGame.modes.death.title : t.game.preGame.modes.oneLife.title}
                     </div>
                     <h1 className="font-display text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl">{t.game.preGame.title[mode as keyof typeof t.game.preGame.title]}</h1>
                 </div>
@@ -105,7 +107,7 @@ export default function GameHeader({
                 ) : (
                     <>
                         <div className={statClass}>
-                            <div className="font-semibold">{t.game.header.death.lives.oneShot}</div>
+                            <div className="font-semibold">{battleRoyale ? `Round ${currentRound}` : t.game.header.death.lives.oneShot}</div>
                         </div>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">{t.game.header.death.currentStreak.replace("{count}", streak.toString())}</div>

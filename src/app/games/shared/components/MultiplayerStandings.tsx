@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Check, SkipForward, Users, X } from "lucide-react";
 import type { MultiplayerLobby } from "@/lib/multiplayer/multiplayer";
+import { roundsSurvived } from "@/lib/multiplayer/battle-royale";
 
 export default function MultiplayerStandings({
     lobby,
@@ -19,7 +20,12 @@ export default function MultiplayerStandings({
     const roundParticipants = currentRound ? lobby.players.filter((player) => !player.finished || player.submittedRound >= currentRound) : [];
     const roundComplete = Boolean(currentRound && roundParticipants.length > 0 && roundParticipants.every((player) => player.submittedRound >= currentRound));
     const visiblePoints = (player: MultiplayerLobby["players"][number]) => (!roundComplete && currentRound && player.resultRound === currentRound ? player.points - player.resultPoints : player.points);
-    const players = [...lobby.players].sort((a, b) => visiblePoints(b) - visiblePoints(a) || b.round - a.round || a.joinedAt.localeCompare(b.joinedAt));
+    const players = [...lobby.players].sort(
+        (a, b) =>
+            (lobby.battleRoyale ? Number(a.finished) - Number(b.finished) || roundsSurvived(b) - roundsSurvived(a) : visiblePoints(b) - visiblePoints(a)) ||
+            b.round - a.round ||
+            a.joinedAt.localeCompare(b.joinedAt),
+    );
 
     return (
         <section className="border-y border-border/60 py-3">
@@ -28,26 +34,29 @@ export default function MultiplayerStandings({
                     <Users className="size-3.5 text-primary" />
                     Players
                 </span>
-                <span className="text-xs text-muted-foreground">{players.length}</span>
+                <span className="text-xs text-muted-foreground">{lobby.battleRoyale ? `${players.filter((player) => !player.finished).length}/${players.length} alive` : players.length}</span>
             </div>
 
             <div className="space-y-3">
                 {players.map((player) => {
                     const offline = presenceUserIds ? !presenceUserIds.has(player.userId) : false;
                     const revealResult = Boolean(roundComplete && currentRound && player.resultRound === currentRound && player.resultCorrect !== null);
-                    const status = revealResult
-                        ? player.resultSkipped
-                            ? "Skipped"
-                            : player.resultCorrect
-                              ? "Correct"
-                              : "Incorrect"
-                        : offline
-                          ? "Offline"
-                          : player.finished
-                            ? "Finished"
-                            : currentRound && player.submittedRound >= currentRound
-                              ? `Answered round ${currentRound}`
-                              : `Round ${Math.max(player.round, 1)}`;
+                    const status =
+                        lobby.battleRoyale && player.finished
+                            ? `Out · Round ${player.round}`
+                            : revealResult
+                              ? player.resultSkipped
+                                  ? "Skipped"
+                                  : player.resultCorrect
+                                    ? "Correct"
+                                    : "Incorrect"
+                              : offline
+                                ? "Offline"
+                                : player.finished
+                                  ? "Finished"
+                                  : currentRound && player.submittedRound >= currentRound
+                                    ? `Answered round ${currentRound}`
+                                    : `Round ${Math.max(player.round, 1)}`;
 
                     return (
                         <div key={player.userId} className="flex items-center gap-2.5">

@@ -27,6 +27,7 @@ import MultiplayerChat from "@/app/games/shared/components/MultiplayerChat";
 import { useRoundAdvanceCountdown } from "@/app/games/shared/hooks/useRoundAdvanceCountdown";
 import { useGameKeyboardShortcuts } from "@/app/games/shared/hooks/useGameKeyboardShortcuts";
 import { usePreventUnload } from "@/app/games/shared/hooks/usePreventUnload";
+import { liveBattleRoyaleRound } from "@/lib/multiplayer/battle-royale";
 import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
 import { useLeaveGameGuard } from "@/hooks/useLeaveGameGuard";
 import { writeGuestDailyAttempt } from "@/lib/game/daily-client";
@@ -73,6 +74,12 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
         sendReady,
         sendChat,
     } = useMultiplayerSocket(multiplayerLobbyCode, currentRound);
+
+    const battleRoyaleFinished = multiplayerLobby?.battleRoyale && multiplayerLobby.players.find((player) => player.userId === multiplayerUserId)?.finished;
+    const followSurvivors = battleRoyaleFinished && (startupError || liveBattleRoyaleRound(multiplayerLobby) > (currentRound ?? 1));
+    useEffect(() => {
+        if (followSurvivors && multiplayerLobbyCode) router.replace(`/multiplayer/${encodeURIComponent(multiplayerLobbyCode)}`);
+    }, [followSurvivors, multiplayerLobbyCode, router]);
 
     useEffect(() => {
         if (!gameState || gameState.currentBeatmap.revealed) return;
@@ -210,6 +217,10 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
     const handleNextRound = useCallback(async () => {
         if (!gameState?.currentBeatmap.revealed || navigatingToResults.current) return;
 
+        if (battleRoyaleFinished && gameState.gameStatus === "finished") {
+            await handleGameComplete();
+            return;
+        }
         if (multiplayerLobbyCode) {
             if (!multiplayerRoundState?.allSubmitted) return;
             if (!multiplayerRoundState.ready) {
@@ -234,10 +245,10 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
             setGuess("");
             setCountdown(AUTO_ADVANCE_DELAY_MS / 1000);
         });
-    }, [gameState, handleAction, handleGameComplete, multiplayerLobbyCode, multiplayerRoundState, sendReady]);
+    }, [battleRoyaleFinished, gameState, handleAction, handleGameComplete, multiplayerLobbyCode, multiplayerRoundState, sendReady]);
 
     const waitingForGuesses = Boolean(multiplayerLobbyCode && roundRevealed && !multiplayerRoundState?.allSubmitted);
-    const waitingForReady = Boolean(multiplayerRoundState?.ready && !multiplayerRoundState.allReady);
+    const waitingForReady = Boolean(!battleRoyaleFinished && multiplayerRoundState?.ready && !multiplayerRoundState.allReady);
     const revealed = Boolean(roundRevealed);
     const resultVisible = !multiplayerLobbyCode || Boolean(multiplayerRoundState?.allSubmitted);
     const publicStats = waitingForGuesses ? publicStatsRef.current : null;
@@ -250,12 +261,16 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
     const gameOver = isContinuousVariant(gameVariant) && revealed && resultVisible && isFinalRound;
     const baseNextRoundLabel = isFinalRound ? t.game.actions.viewResults : t.game.actions.nextRoundTime.replace("{seconds}", String(countdown));
     const multiplayerNextRoundLabel = isFinalRound ? t.game.actions.viewResults : t.game.actions.nextRound;
-    const nextRoundLabel = waitingForGuesses ? waitingLabel : multiplayerLobbyCode && revealed ? `${multiplayerNextRoundLabel} · ${readyLabel}` : baseNextRoundLabel;
+    const nextRoundLabel = battleRoyaleFinished && isFinalRound
+        ? (multiplayerLobby?.status === "finished" ? t.game.actions.viewResults : "Play along")
+        : waitingForGuesses
+          ? waitingLabel
+          : multiplayerLobbyCode && revealed ? `${multiplayerNextRoundLabel} · ${readyLabel}` : baseNextRoundLabel;
 
     useEffect(() => {
-        if (!revealed || !multiplayerRoundState?.ready || !multiplayerRoundState.allReady || isLoading) return;
+        if (battleRoyaleFinished || !revealed || !multiplayerRoundState?.ready || !multiplayerRoundState.allReady || isLoading) return;
         void handleNextRound();
-    }, [handleNextRound, isLoading, multiplayerRoundState?.allReady, multiplayerRoundState?.ready, revealed]);
+    }, [battleRoyaleFinished, handleNextRound, isLoading, multiplayerRoundState?.allReady, multiplayerRoundState?.ready, revealed]);
 
     const exitConfirmation = gameState
         ? isContinuousVariant(gameVariant)
@@ -360,6 +375,7 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
                 mistakes={publicStats?.mistakes ?? gameState.rounds.mistakes}
                 timerDuration={showAdvanceCountdown ? AUTO_ADVANCE_DELAY_MS / 1000 : undefined}
                 gameOver={gameOver}
+                battleRoyale={multiplayerLobby?.battleRoyale}
             />
             <div className={`grid items-start gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] lg:gap-8 ${multiplayerLobby ? "lg:grid-cols-[13rem_minmax(0,1.6fr)_minmax(320px,1fr)]" : ""}`}>
                 {multiplayerLobby && (

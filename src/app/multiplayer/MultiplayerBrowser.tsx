@@ -6,8 +6,8 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createMultiplayerLobbyAction, listMultiplayerLobbiesAction } from "@/actions/multiplayer-server";
-import { GameMode, type GameVariant } from "@/actions/types";
-import { GAME_MODES, GAME_VARIANTS, VARIANT_LABELS } from "@/app/games/config";
+import { GameMode } from "@/actions/types";
+import { GAME_MODES, MULTIPLAYER_VARIANTS, MULTIPLAYER_VARIANT_LABELS, type MultiplayerVariant } from "@/app/games/config";
 import type { MultiplayerLobbySummary } from "@/lib/multiplayer/multiplayer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,7 +22,7 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
     const [maxPlayers, setMaxPlayers] = useState(8);
     const [isPrivate, setIsPrivate] = useState(false);
     const [gameMode, setGameMode] = useState<GameMode>(GameMode.Background);
-    const [variant, setVariant] = useState<GameVariant>("classic");
+    const [variant, setVariant] = useState<MultiplayerVariant>("classic");
     const [joinCode, setJoinCode] = useState("");
     const [isCreating, setIsCreating] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -140,14 +140,14 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                                 </label>
                                 <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
                                     Variant
-                                    <Select value={variant} onValueChange={(value) => setVariant(value as GameVariant)}>
+                                    <Select value={variant} onValueChange={(value) => setVariant(value as MultiplayerVariant)}>
                                         <SelectTrigger>
                                             <SelectValue />
                                         </SelectTrigger>
                                         <SelectContent>
-                                            {GAME_VARIANTS.map((value) => (
+                                            {MULTIPLAYER_VARIANTS.map((value) => (
                                                 <SelectItem key={value} value={value}>
-                                                    {VARIANT_LABELS[value]}
+                                                    {MULTIPLAYER_VARIANT_LABELS[value]}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -214,7 +214,8 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                                                 </span>
                                             </div>
                                             <div className="mt-1 text-xs text-muted-foreground">
-                                                {GAME_MODES.find((mode) => mode.id === lobby.gameMode)?.label ?? lobby.gameMode} · {lobby.variant} · hosted by{" "}
+                                                {GAME_MODES.find((mode) => mode.id === lobby.gameMode)?.label ?? lobby.gameMode} ·{" "}
+                                                {MULTIPLAYER_VARIANT_LABELS[lobby.battleRoyale ? "battle_royale" : lobby.variant]} · hosted by{" "}
                                                 <Link
                                                     href={`/user/${lobby.hostId}`}
                                                     target="_blank"

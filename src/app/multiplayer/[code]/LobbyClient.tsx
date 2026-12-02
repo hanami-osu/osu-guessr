@@ -16,8 +16,8 @@ import {
     transferMultiplayerHostAction,
     updateMultiplayerLobbyAction,
 } from "@/actions/multiplayer-server";
-import { GameMode, type GameVariant } from "@/actions/types";
-import { GAME_MODES, GAME_VARIANTS, VARIANT_LABELS } from "@/app/games/config";
+import { GameMode } from "@/actions/types";
+import { GAME_MODES, MULTIPLAYER_VARIANTS, MULTIPLAYER_VARIANT_LABELS, type MultiplayerVariant } from "@/app/games/config";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -26,6 +26,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import type { MultiplayerLobby, MultiplayerPlayer } from "@/lib/multiplayer/multiplayer";
 import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
+import { liveBattleRoyaleRound, roundsSurvived } from "@/lib/multiplayer/battle-royale";
+import BattleRoyalePlayAlong from "./BattleRoyalePlayAlong";
 
 type LobbyAction = "start" | "cancel-start" | "ready" | "room-settings" | "reset" | "leave" | "copy" | `kick:${number}` | `host:${number}`;
 
@@ -41,6 +43,7 @@ function playerIsPresent(player: MultiplayerPlayer, userId: number, presenceUser
 
 function playerStatus(player: MultiplayerPlayer, lobby: MultiplayerLobby, userId: number, isPresent: boolean): string {
     const isCurrent = player.userId === userId;
+    if (lobby.battleRoyale && lobby.status === "playing") return player.finished ? `Out · Round ${player.round}` : `Alive · Round ${player.round}`;
     if (lobby.status === "playing") return `${player.finished ? "Finished" : "Playing"} · ${player.points.toLocaleString()} pts`;
     if (lobby.status === "finished") return `${player.points.toLocaleString()} pts`;
     if (player.userId === lobby.hostId) {
@@ -84,11 +87,11 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
     const [roomMaxPlayers, setRoomMaxPlayers] = useState(8);
     const [roomPrivate, setRoomPrivate] = useState(false);
     const [setupGameMode, setSetupGameMode] = useState<GameMode>(GameMode.Background);
-    const [setupVariant, setSetupVariant] = useState<GameVariant>("classic");
+    const [setupVariant, setSetupVariant] = useState<MultiplayerVariant>("classic");
     const [countdownNow, setCountdownNow] = useState<number | null>(null);
     const chatScrollRef = useRef<HTMLDivElement>(null);
     const chatStickToBottomRef = useRef(true);
-    const { lobby: realtimeLobby, connected: socketConnected, presenceUserIds, error: socketError, unavailable, sendChat } = useMultiplayerSocket(code, undefined, socketEnabled);
+    const { lobby: realtimeLobby, connected: socketConnected, presenceUserIds, error: socketError, unavailable, sendChat, request, getRoundState } = useMultiplayerSocket(code, undefined, socketEnabled);
     const lobby = realtimeLobby ?? localLobby;
     const isHost = lobby?.hostId === userId;
     const currentPlayer = lobby?.players.find((player) => player.userId === userId);
@@ -171,9 +174,12 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
     }, [lobby?.startAt, lobby?.status]);
 
     const sortedPlayers = useMemo(() => [...(lobby?.players ?? [])].sort((a, b) => Number(b.userId === lobby?.hostId) - Number(a.userId === lobby?.hostId) || a.joinedAt.localeCompare(b.joinedAt)), [lobby]);
-    const finalStandings = useMemo(() => [...(lobby?.players ?? [])].sort((a, b) => b.points - a.points || a.joinedAt.localeCompare(b.joinedAt)), [lobby]);
+    const finalStandings = useMemo(
+        () => [...(lobby?.players ?? [])].sort((a, b) => (lobby?.battleRoyale ? roundsSurvived(b) - roundsSurvived(a) : b.points - a.points) || a.joinedAt.localeCompare(b.joinedAt)),
+        [lobby],
+    );
 
-    const saveLobby = async (nextSettings: { name: string; maxPlayers: number; private: boolean; gameMode: GameMode; variant: GameVariant }) => {
+    const saveLobby = async (nextSettings: { name: string; maxPlayers: number; private: boolean; gameMode: GameMode; variant: MultiplayerVariant }) => {
         if (!lobby || !isHost || lobby.status !== "waiting") return;
         setPendingAction("room-settings");
         setError(null);
@@ -309,7 +315,7 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
             setRoomMaxPlayers(lobby.maxPlayers);
             setRoomPrivate(lobby.private);
             setSetupGameMode(lobby.gameMode);
-            setSetupVariant(lobby.variant);
+            setSetupVariant(lobby.battleRoyale ? "battle_royale" : lobby.variant);
         }
         setRoomSettingsOpen(open);
     };
@@ -353,6 +359,8 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
         );
     }
 
+    const liveRound = liveBattleRoyaleRound(lobby);
+    const playAlong = lobby.battleRoyale && currentPlayer?.finished && liveRound > currentPlayer.round;
     const isWaiting = lobby.status === "waiting";
     const isStarting = lobby.status === "starting";
     const isFinished = lobby.status === "finished";
@@ -437,14 +445,14 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                             </label>
                                             <label className="block space-y-1.5 text-sm font-medium">
                                                 Variant
-                                                <Select value={setupVariant} onValueChange={(value) => setSetupVariant(value as GameVariant)}>
+                                                <Select value={setupVariant} onValueChange={(value) => setSetupVariant(value as MultiplayerVariant)}>
                                                     <SelectTrigger>
                                                         <SelectValue />
                                                     </SelectTrigger>
                                                     <SelectContent>
-                                                        {GAME_VARIANTS.map((value) => (
+                                                        {MULTIPLAYER_VARIANTS.map((value) => (
                                                             <SelectItem key={value} value={value}>
-                                                                {VARIANT_LABELS[value]}
+                                                                {MULTIPLAYER_VARIANT_LABELS[value]}
                                                             </SelectItem>
                                                         ))}
                                                     </SelectContent>
@@ -473,6 +481,17 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                 <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <section className="contents lg:block lg:min-w-0 lg:pr-10">
                         <div className="order-1 border-b border-border/60 pb-6 lg:order-none">
+                            {playAlong && (
+                                <BattleRoyalePlayAlong
+                                    key={`${lobby.matchId}:${liveRound}`}
+                                    round={liveRound}
+                                    matchId={lobby.matchId}
+                                    gameMode={lobby.gameMode}
+                                    connected={socketConnected}
+                                    request={request}
+                                    revealed={isFinished || Boolean(getRoundState(liveRound)?.allSubmitted)}
+                                />
+                            )}
                             {isFinished ? (
                                 <div className="space-y-5">
                                     <div className="flex items-end justify-between gap-4">
@@ -487,7 +506,9 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                 key={player.userId}
                                                 className={`grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 rounded-xl px-3 py-4 sm:px-4 ${player.userId === userId ? "bg-primary/10" : "bg-muted/20"}`}
                                             >
-                                                <span className="w-7 shrink-0 text-center text-sm font-semibold tabular-nums text-muted-foreground">{index + 1}</span>
+                                                <span className="w-7 shrink-0 text-center text-sm font-semibold tabular-nums text-muted-foreground">
+                                                    {lobby.battleRoyale ? finalStandings.findIndex((other) => roundsSurvived(other) === roundsSurvived(player)) + 1 : index + 1}
+                                                </span>
                                                 <div className="flex min-w-0 items-center gap-3">
                                                     <div className="relative size-10 shrink-0 overflow-hidden rounded-full bg-muted">
                                                         <Image src={player.avatarUrl || "/default-avatar.svg"} alt="" fill unoptimized sizes="40px" className="object-cover" />
@@ -506,7 +527,10 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                 </div>
                                                 <div className="shrink-0 text-right">
                                                     <div className="text-xl font-semibold tabular-nums">
-                                                        {player.points.toLocaleString()} <span className="text-xs font-normal text-muted-foreground">pts</span>
+                                                        {lobby.battleRoyale ? roundsSurvived(player) : player.points.toLocaleString()}{" "}
+                                                        <span className="text-xs font-normal text-muted-foreground">
+                                                            {lobby.battleRoyale ? (roundsSurvived(player) === 1 ? "round survived" : "rounds survived") : "pts"}
+                                                        </span>
                                                     </div>
                                                     {player.scoreSessionId && (
                                                         <Link href={`/scores/${player.scoreSessionId}?lobby=${encodeURIComponent(code)}`} className="text-xs text-muted-foreground hover:text-foreground">
@@ -706,7 +730,7 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                         <div className="border-b border-border/60 pb-8">
                             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{isFinished ? "Match complete" : "Next match"}</div>
                             <h2 className="mt-3 text-3xl font-semibold tracking-tight">{GAME_MODES.find((mode) => mode.id === lobby.gameMode)?.label ?? lobby.gameMode}</h2>
-                            <p className="mt-2 text-lg text-muted-foreground">{VARIANT_LABELS[lobby.variant]}</p>
+                            <p className="mt-2 text-lg text-muted-foreground">{MULTIPLAYER_VARIANT_LABELS[lobby.battleRoyale ? "battle_royale" : lobby.variant]}</p>
                         </div>
 
                         <div className="border-b border-border/60 py-8">
@@ -786,9 +810,13 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                 <div className="flex items-start gap-3">
                                     <RotateCcw className="mt-0.5 size-6 text-primary" />
                                     <div>
-                                        <h3 className="font-semibold">{isCurrentPlayerFinished ? "Your result is in" : "Match in progress"}</h3>
+                                        <h3 className="font-semibold">{isCurrentPlayerFinished ? (lobby.battleRoyale ? "You’re out" : "Your result is in") : "Match in progress"}</h3>
                                         <p className="mt-1 text-sm text-muted-foreground">
-                                            {isCurrentPlayerFinished ? `You scored ${currentPlayer?.points.toLocaleString() ?? 0} points. Waiting for the others.` : "Opening the match..."}
+                                            {lobby.battleRoyale && isCurrentPlayerFinished
+                                                ? `${lobby.players.filter((player) => !player.finished).length} still playing.`
+                                                : isCurrentPlayerFinished
+                                                  ? `You scored ${currentPlayer?.points.toLocaleString() ?? 0} points. Waiting for the others.`
+                                                  : "Opening the match..."}
                                         </p>
                                     </div>
                                 </div>

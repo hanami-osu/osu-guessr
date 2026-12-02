@@ -195,9 +195,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         const username = user.username;
         const roundsPlayed = game.roundsPlayed || 0;
         const accuracy = roundsPlayed > 0 ? (game.correctCount / roundsPlayed) * 100 : 0;
+        const battleRoyale = asSnapshot(game.configSnapshot).battleRoyale === true;
         const descriptionParts = [
-            `${formatMode(game.gameMode)} · ${formatMode(game.variant)}`,
-            game.ppVersion > 0 && game.runType !== "daily" ? `${Number(game.pp).toLocaleString("en-US", { maximumFractionDigits: 1 })} pp` : null,
+            `${formatMode(game.gameMode)} · ${battleRoyale ? "Battle Royale" : formatMode(game.variant)}`,
+            game.ppVersion > 0 && game.runType !== "daily" && !battleRoyale ? `${Number(game.pp).toLocaleString("en-US", { maximumFractionDigits: 1 })} pp` : null,
             roundsPlayed > 0 ? `${accuracy.toLocaleString("en-US", { maximumFractionDigits: 1 })}% accuracy` : null,
             `${game.points.toLocaleString("en-US")} points`,
         ].filter(Boolean);
@@ -246,7 +247,8 @@ export default async function ScorePage({ params, searchParams }: Props) {
     const accuracy = roundsPlayed > 0 ? (game.correctCount / roundsPlayed) * 100 : 0;
     const averageResponseSeconds = roundsPlayed > 0 ? Number(game.totalResponseTimeMs) / roundsPlayed / 1000 : 0;
     const isDaily = game.runType === "daily";
-    const hasPp = game.ppVersion > 0 && !isDaily;
+    const battleRoyale = asSnapshot(game.configSnapshot).battleRoyale === true;
+    const hasPp = game.ppVersion > 0 && !isDaily && !battleRoyale;
     const isDeath = game.variant === "death";
     const isSurvival = game.variant === "survival";
     const isScorePp = game.gameMode === "score_pp";
@@ -304,7 +306,7 @@ export default async function ScorePage({ params, searchParams }: Props) {
             <ScoreResultCard
                 subtitle={
                     <>
-                        {modeLabel} · {isDaily ? t.game.preGame.modes.daily.title : formatMode(game.variant)} · {game.endedAt.toLocaleString(locale)}
+                        {modeLabel} · {battleRoyale ? "Battle Royale" : isDaily ? t.game.preGame.modes.daily.title : formatMode(game.variant)} · {game.endedAt.toLocaleString(locale)}
                     </>
                 }
                 title={
@@ -318,8 +320,8 @@ export default async function ScorePage({ params, searchParams }: Props) {
                         &apos;s score
                     </>
                 }
-                pointsLabel={isDaily ? t.game.stats.classic.totalPoints : isScorePp ? t.game.scorePp.pp : "pp"}
-                points={isDaily ? game.points.toLocaleString(locale) : hasPp ? `${Number(game.pp).toLocaleString(undefined, { maximumFractionDigits: 1 })} pp` : "Legacy"}
+                pointsLabel={battleRoyale ? "Rounds survived" : isDaily ? t.game.stats.classic.totalPoints : isScorePp ? t.game.scorePp.pp : "pp"}
+                points={battleRoyale ? game.correctCount.toLocaleString(locale) : isDaily ? game.points.toLocaleString(locale) : hasPp ? `${Number(game.pp).toLocaleString(undefined, { maximumFractionDigits: 1 })} pp` : "Legacy"}
                 highlightedPoints={hasPp}
                 stats={scoreStats}
                 statsClassName={scoreStatsClassName}

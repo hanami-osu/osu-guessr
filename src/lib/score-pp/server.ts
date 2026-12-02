@@ -9,7 +9,7 @@ import { catchUpDailyRounds } from "@/lib/game/daily-timing";
 import { CURRENT_PP_VERSION, CURRENT_RULESET_VERSION } from "@/lib/game/versioning";
 import { DAILY_ROUNDS, GAME_VARIANTS, MAX_ROUNDS, getRoundTime, getVariantLives, isContinuousVariant } from "@/app/games/config";
 import { acquireGameSessionLock, deleteGameSession, readOwnedGameSession, releaseGameSessionLock, writeGameSession } from "@/lib/game/session-storage";
-import { getMultiplayerRoundState, getOrCreateMultiplayerRound, normalizeLobbyCode, readMultiplayerLobby, requireActiveMultiplayerLobby, updateMultiplayerProgress } from "@/lib/multiplayer/multiplayer";
+import { getMultiplayerRoundState, getOrCreateMultiplayerRound, normalizeLobbyCode, readMultiplayerLobby, requireActiveMultiplayerLobby, updateMultiplayerProgress, withMultiplayerUserLock } from "@/lib/multiplayer/multiplayer";
 import { prisma } from "@/lib/database/prisma";
 import { env } from "@/lib/infra/env";
 import { DAILY_CHALLENGE_ALREADY_PLAYED, DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED, getDailyChallengeDay, getDailyDate, DAILY_ROUND_TIME } from "@/lib/game/daily";
@@ -27,7 +27,7 @@ const exclusionsSchema = z.object({
     userIds: z.array(z.number().int().positive()).max(20_000).default([]),
     beatmapIds: z.array(z.number().int().positive()).max(20_000).default([]),
 });
-const roundSchema = z.number().int().min(1).max(10_000);
+const roundSchema = z.number().int().positive();
 const pairIdSchema = z.number().int().positive();
 const scoreIdSchema = z.string().min(1).max(64).nullable();
 const sessionIdSchema = z.string().uuid();
@@ -70,7 +70,7 @@ async function hidePp(score: ScorePpScoreSnapshot): Promise<ScorePpPublicScore> 
     };
 }
 
-async function toPublicPair(pair: ScorePpPairSnapshot): Promise<ScorePpPublicPair> {
+export async function toPublicPair(pair: ScorePpPairSnapshot): Promise<ScorePpPublicPair> {
     const [left, right] = await Promise.all([hidePp(pair.left), hidePp(pair.right)]);
     return {
         id: pair.id,
@@ -262,6 +262,11 @@ async function acquireRunLock(sessionId: string): Promise<{ key: string; token: 
 }
 
 export async function startScorePpRunForUser(userId: number, variant: GameVariant, multiplayerLobbyCode?: string, requestedRunType: GameRunType = "standard"): Promise<string> {
+    const start = () => startScorePpSession(userId, variant, multiplayerLobbyCode, requestedRunType);
+    return multiplayerLobbyCode ? withMultiplayerUserLock(userId, start) : start();
+}
+
+async function startScorePpSession(userId: number, variant: GameVariant, multiplayerLobbyCode: string | undefined, requestedRunType: GameRunType): Promise<string> {
     const parsedVariant = variantSchema.parse(variant);
     const runType = z.enum(["standard", "daily"]).parse(requestedRunType);
     if (runType === "daily" && (parsedVariant !== "classic" || multiplayerLobbyCode)) throw new Error("Daily challenges are available in single-player Classic mode only");
@@ -269,6 +274,7 @@ export async function startScorePpRunForUser(userId: number, variant: GameVarian
     const lobbyCode = multiplayerLobbyCode ? normalizeLobbyCode(multiplayerLobbyCode) : undefined;
     const lobby = lobbyCode ? await requireActiveMultiplayerLobby(lobbyCode, userId, GameMode.ScorePp, parsedVariant) : null;
     const lobbyPlayer = lobby?.players.find((player) => player.userId === userId);
+    if (lobby?.battleRoyale && lobbyPlayer?.scoreSessionId) return lobbyPlayer.scoreSessionId;
     if (lobbyPlayer?.scoreSessionId) {
         try {
             const existingState = await resumeScorePpRunForUser(userId, lobbyPlayer.scoreSessionId);
@@ -318,9 +324,9 @@ export async function startScorePpRunForUser(userId: number, variant: GameVarian
         config_snapshot: dailyDate
             ? { dailyDay, dailyDate: dailyDate.toISOString().slice(0, 10), debugUnlimitedAttempts: env.DEBUG_DAILY_UNLIMITED_ATTEMPTS }
             : lobby
-              ? { multiplayer: { matchId: lobby.matchId } }
+              ? { multiplayer: { matchId: lobby.matchId }, ...(lobby.battleRoyale && { battleRoyale: true }) }
               : null,
-        ranked: runType !== "daily",
+        ranked: runType !== "daily" && !lobby?.battleRoyale,
         ruleset_version: CURRENT_RULESET_VERSION,
         pp_version: CURRENT_PP_VERSION,
         started_at: startedAt,
@@ -356,9 +362,7 @@ export async function startScorePpRunForUser(userId: number, variant: GameVarian
         }
     }
     if (lobbyCode) {
-        await updateMultiplayerProgress(lobbyCode, userId, { points: 0, round: 1, scoreSessionId: sessionId, finished: false }, lobby!.matchId).catch((error) =>
-            console.error("Failed to update multiplayer progress:", error),
-        );
+        await updateMultiplayerProgress(lobbyCode, userId, { points: 0, round: 1, scoreSessionId: sessionId, finished: false }, lobby!.matchId);
     }
     return sessionId;
 }
@@ -497,6 +501,8 @@ export async function getScorePpRoundForUser(userId: number, sessionId: string, 
         const expectedRound = run.round_history.length + 1;
         if (parsedRound !== expectedRound) throw new Error("Unexpected Score PP round");
         const multiplayerLobby = await getCurrentMultiplayerLobby(run);
+        if (multiplayerLobby?.battleRoyale && run.has_guessed_current_round && isTerminalRound(run)) throw new Error("Your competitive run has ended");
+        if (!multiplayerLobby?.battleRoyale && parsedRound > 10_000) throw new Error("Unexpected Score PP round");
 
         if (run.multiplayer_lobby_id && run.has_guessed_current_round) {
             const multiplayerState = await getMultiplayerRoundState(run.multiplayer_lobby_id, userId, run.current_round);
@@ -518,10 +524,11 @@ export async function getScorePpRoundForUser(userId: number, sessionId: string, 
             };
         }
 
-        const exclusions = getRoundExclusions(run, parsedExclusions);
+        // Multiplayer selection belongs to the shared pool. A survivor's history covers every live round.
+        const exclusions = getRoundExclusions(run, multiplayerLobby?.battleRoyale ? { scoreIds: [], userIds: [], beatmapIds: [] } : parsedExclusions);
         const scheduledPair = run.run_type === "daily" && run.challenge_id ? await getScheduledDailyScorePpPair(run.challenge_id, parsedRound) : null;
         const selectPair = async () => {
-            const pair =
+            let pair =
                 scheduledPair ??
                 (await selectStoredScorePpPair(
                     parsedRound,
@@ -534,6 +541,11 @@ export async function getScorePpRoundForUser(userId: number, sessionId: string, 
                     run.score_pp_batch_id,
                     Math.random,
                 ));
+            if (!pair && multiplayerLobby?.battleRoyale) {
+                // Reopen the pool once everyone has seen all eligible pairs.
+                pair = await selectStoredScorePpPair(parsedRound, { pairIds: new Set([run.current_item_id]) }, run.score_pp_batch_id);
+                pair ??= await selectStoredScorePpPair(1, {}, run.score_pp_batch_id);
+            }
             if (!pair) return null;
             return {
                 ...pair,

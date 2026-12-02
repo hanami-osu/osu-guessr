@@ -111,6 +111,7 @@ mock.module("@/lib/database/prisma", () => ({
     },
 }));
 mock.module("@/lib/multiplayer/multiplayer", () => ({
+    withMultiplayerUserLock: (_userId: number, start: () => Promise<unknown>) => start(),
     getMultiplayerRoundState: getMultiplayerRoundStateMock,
     getOrCreateMultiplayerRound: getOrCreateMultiplayerRoundMock,
     normalizeLobbyCode: (code: string) => code.trim().toUpperCase(),

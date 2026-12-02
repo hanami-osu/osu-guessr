@@ -151,6 +151,7 @@ mock.module("@/actions/media", () => ({ getMediaData: getMediaDataMock }));
 mock.module("@/lib/database/prisma", () => ({ prisma: prismaMock }));
 mock.module("@/lib/infra/redis", () => ({ default: redisClientMock }));
 mock.module("@/lib/multiplayer/multiplayer", () => ({
+    withMultiplayerUserLock: (_userId: number, start: () => Promise<unknown>) => start(),
     getMultiplayerRoundState: getMultiplayerRoundStateMock,
     getOrCreateMultiplayerRound: getOrCreateMultiplayerRoundMock,
     normalizeLobbyCode: (code: string) => code.trim().toUpperCase(),

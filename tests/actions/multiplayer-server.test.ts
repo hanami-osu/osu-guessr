@@ -74,14 +74,22 @@ mock.module("@/lib/multiplayer/multiplayer-realtime", () => ({
     revokeMultiplayerSocketTokens: revokeMultiplayerSocketTokensMock,
 }));
 
-const { joinMultiplayerLobbyAction, resetMultiplayerLobbyAction, setMultiplayerReadyAction, startMultiplayerLobbyAction, updateMultiplayerLobbyAction, leaveMultiplayerLobbyAction } =
-    await import("@/actions/multiplayer-server");
+const {
+    createMultiplayerLobbyAction,
+    joinMultiplayerLobbyAction,
+    resetMultiplayerLobbyAction,
+    setMultiplayerReadyAction,
+    startMultiplayerLobbyAction,
+    updateMultiplayerLobbyAction,
+    leaveMultiplayerLobbyAction,
+} = await import("@/actions/multiplayer-server");
 const {
     addMultiplayerMessage,
     cleanupDisconnectedMultiplayerPlayer,
     disconnectMultiplayerPlayer,
     finishMultiplayerCountdown,
     getMultiplayerRoundState,
+    getOrCreateMultiplayerRound,
     markMultiplayerPlayerConnected,
     readMultiplayerLobby,
     removeMultiplayerUser,
@@ -205,6 +213,44 @@ describe("multiplayer pre-game lifecycle", () => {
         await updateMultiplayerProgress(lobbyCode, 2, { round: 1, submittedRound: 1, resultRound: 1, resultCorrect: false, resultPoints: -50, points: -50 }, "match-old");
         const revealed = await joinMultiplayerLobbyAction(lobbyCode);
         expect(revealed.players[0]).toMatchObject({ points: 640, resultCorrect: true, resultPoints: 140 });
+    });
+
+    test("switching a Battle Royale room to Death clears readiness even though both use one life", async () => {
+        const settings = { name: "One life", maxPlayers: 4, private: true, gameMode: GameMode.Audio };
+        const code = await createMultiplayerLobbyAction({ ...settings, variant: "battle_royale" });
+        loginAs(2);
+        await joinMultiplayerLobbyAction(code);
+        presence.set(code, new Set([1, 2]));
+        await setMultiplayerReadyAction(code, true, 0);
+        loginAs(1);
+        const lobby = await updateMultiplayerLobbyAction(code, { ...settings, variant: "death" });
+        expect(lobby).toMatchObject({ variant: "death", battleRoyale: false, setupVersion: 1 });
+        expect(lobby.players.find((item) => item.userId === 2)?.ready).toBe(false);
+    });
+
+    test("eliminated players see the shared round, then its answer only after the survivors submit", async () => {
+        const { getPlayAlongRound } = await import("@/lib/multiplayer/play-along");
+        const lobby = seedLobby({
+            gameMode: GameMode.ScorePp,
+            variant: "death",
+            battleRoyale: true,
+            status: "playing",
+            players: [player(1, { finished: true, round: 1, submittedRound: 1 }), player(2, { round: 2 })],
+        });
+        const left = { sourceScoreId: "A", pp: 200, beatmap: { maxCombo: 100 } };
+        const right = { sourceScoreId: "B", pp: 150, beatmap: { maxCombo: 100 } };
+        await getOrCreateMultiplayerRound(`${lobbyCode}:${lobby.matchId}`, 2, async () => ({ id: 42, left, right }));
+        const pending = await getPlayAlongRound(lobbyCode, 1, lobby.matchId, 2);
+        expect(pending.answer).toBeUndefined();
+        expect(pending).toMatchObject({ kind: "score_pp", pair: { id: 42, left: { sourceScoreId: "A" }, right: { sourceScoreId: "B" } } });
+        if (pending.kind !== "score_pp") throw new Error("Expected Score pp choices");
+        expect(pending.pair.left).not.toHaveProperty("pp");
+        await expect(getPlayAlongRound(lobbyCode, 2, lobby.matchId, 2)).rejects.toThrow();
+        await expect(getPlayAlongRound(lobbyCode, 1, lobby.matchId, 3)).rejects.toThrow();
+        await expect(getPlayAlongRound(lobbyCode, 1, "previous-match", 2)).rejects.toThrow();
+        await updateMultiplayerProgress(lobbyCode, 2, { points: 100, round: 2, submittedRound: 2 });
+        expect((await getPlayAlongRound(lobbyCode, 1, lobby.matchId, 2)).answer).toBe("A");
+        expect((await storedLobby()).players[0]).toEqual(lobby.players[0]);
     });
 
     test("adds a join event to lobby chat", async () => {

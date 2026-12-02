@@ -15,7 +15,7 @@ import { CURRENT_PP_VERSION, CURRENT_RULESET_VERSION } from "./versioning";
 import { calculateEmpiricalDifficulty, calculateProfilePp, calculateRunPp, type ContentPerformanceStats } from "./performance-points";
 import { Prisma } from "@/generated/prisma/client";
 import { acquireGameSessionLock, deleteGameSession, readOwnedGameSession, releaseGameSessionLock, writeGameSession } from "./session-storage";
-import { getMultiplayerRoundState, getOrCreateMultiplayerRound, normalizeLobbyCode, readMultiplayerLobby, requireActiveMultiplayerLobby, updateMultiplayerProgress } from "@/lib/multiplayer/multiplayer";
+import { getMultiplayerRoundState, getOrCreateMultiplayerRound, normalizeLobbyCode, readMultiplayerLobby, requireActiveMultiplayerLobby, updateMultiplayerProgress, withMultiplayerUserLock } from "@/lib/multiplayer/multiplayer";
 import { DAILY_CHALLENGE_ALREADY_PLAYED, DAILY_ROUNDS, getDailyChallengeDay, getDailyDate, getNextDailyReset } from "./daily";
 import { env } from "@/lib/infra/env";
 
@@ -68,7 +68,17 @@ type GuessRoundItem = {
     skinData?: string;
 };
 
-async function getGuessRoundItem(gameMode: GameMode, sessionId: string, lobbyCode?: string, round = 1, multiplayerMatchId?: string, runType: GameRunType = "standard", dailyDay?: number): Promise<GuessRoundItem> {
+async function pickRandomGuessItem(gameMode: GameMode, sessionId: string): Promise<GuessRoundItem> {
+    if (gameMode === GameMode.Audio) return getRandomAudio(sessionId);
+    if (gameMode === GameMode.Background) return getRandomBackground(sessionId);
+    if (gameMode === GameMode.Skin) return getRandomSkin(sessionId);
+    throw new Error("Unsupported game mode");
+}
+
+async function getGuessRoundItem(
+    gameMode: GameMode, sessionId: string, lobbyCode?: string, round = 1, multiplayerMatchId?: string,
+    runType: GameRunType = "standard", dailyDay?: number, cyclePool = false,
+): Promise<GuessRoundItem> {
     if (!lobbyCode) {
         if (runType === "daily") {
             if (dailyDay === undefined) throw new Error("Daily challenge date is missing");
@@ -86,34 +96,22 @@ async function getGuessRoundItem(gameMode: GameMode, sessionId: string, lobbyCod
             }
             throw new Error("Unsupported daily game mode");
         }
-        if (gameMode === GameMode.Audio) {
-            const audio = await getRandomAudio(sessionId);
-            return { data: audio.data, audioData: audio.audioData };
-        }
-        if (gameMode === GameMode.Background) {
-            const background = await getRandomBackground(sessionId);
-            return { data: background.data, backgroundData: background.backgroundData };
-        }
-        if (gameMode === GameMode.Skin) {
-            const skin = await getRandomSkin(sessionId);
-            return { data: skin.data, skinData: skin.skinData };
-        }
-        throw new Error("Unsupported multiplayer game mode");
+        return pickRandomGuessItem(gameMode, sessionId);
     }
 
     if (!multiplayerMatchId) throw new Error("Game session belongs to a previous match");
     const roundNamespace = `${normalizeLobbyCode(lobbyCode)}:${multiplayerMatchId}`;
     const selectionId = `multiplayer_${normalizeLobbyCode(roundNamespace)}`;
     const data = await getOrCreateMultiplayerRound<(MapsetDataWithTags | SkinData) & { difficulty_snapshot?: number }>(roundNamespace, round, async () => {
-        let selected: MapsetDataWithTags | SkinData;
-        if (gameMode === GameMode.Audio) selected = (await getRandomAudio(selectionId)).data;
-        else if (gameMode === GameMode.Background) selected = (await getRandomBackground(selectionId)).data;
-        else if (gameMode === GameMode.Skin) selected = (await getRandomSkin(selectionId)).data;
-        else throw new Error("Unsupported multiplayer game mode");
-
-        const itemId = "mapset_id" in selected ? selected.mapset_id : selected.id;
-        const itemType = "mapset_id" in selected ? "mapset" : "skin";
+        const itemType = gameMode === GameMode.Skin ? "skin" : "mapset";
         const key = `session_items:${selectionId}:${itemType}`;
+        const pick = () => pickRandomGuessItem(gameMode, selectionId);
+        const { data: selected } = await pick().catch(async (error) => {
+            if (!cyclePool || !isNoGameContentError(error)) throw error;
+            await redisClient.del(key);
+            return pick();
+        });
+        const itemId = "mapset_id" in selected ? selected.mapset_id : selected.id;
         await redisClient.sAdd(key, itemId.toString());
         await redisClient.expire(key, 3600);
         return { ...selected, difficulty_snapshot: await getRoundDifficultySnapshot(gameMode, itemType, itemId) };
@@ -455,6 +453,11 @@ export async function finishGameSession(sessionId: string, userId: number, reque
 }
 
 export async function startGameForUser(userId: number, gameMode: GameMode, variant: GameVariant = "classic", multiplayerLobbyCode?: string, requestedRunType: GameRunType = "standard"): Promise<GameState> {
+    const start = () => startGameSession(userId, gameMode, variant, multiplayerLobbyCode, requestedRunType);
+    return multiplayerLobbyCode ? withMultiplayerUserLock(userId, start) : start();
+}
+
+async function startGameSession(userId: number, gameMode: GameMode, variant: GameVariant, multiplayerLobbyCode: string | undefined, requestedRunType: GameRunType): Promise<GameState> {
     gameMode = gameModeSchema.parse(gameMode);
     variant = gameVariantSchema.parse(variant);
     const runType = gameRunTypeSchema.parse(requestedRunType);
@@ -463,6 +466,7 @@ export async function startGameForUser(userId: number, gameMode: GameMode, varia
     const lobbyCode = multiplayerLobbyCode ? normalizeLobbyCode(multiplayerLobbyCode) : undefined;
     const lobby = lobbyCode ? await requireActiveMultiplayerLobby(lobbyCode, userId, gameMode, variant) : null;
     const lobbyPlayer = lobby?.players.find((player) => player.userId === userId);
+    if (lobby?.battleRoyale && lobbyPlayer?.scoreSessionId) return resumeGameForUser(userId, lobbyPlayer.scoreSessionId);
     if (lobbyPlayer?.scoreSessionId) {
         try {
             const existingState = await resumeGameForUser(userId, lobbyPlayer.scoreSessionId);
@@ -492,7 +496,7 @@ export async function startGameForUser(userId: number, gameMode: GameMode, varia
         }
     }
 
-    const item = await getGuessRoundItem(gameMode, sessionId, lobbyCode, 1, lobby?.matchId, runType, contentDay);
+    const item = await getGuessRoundItem(gameMode, sessionId, lobbyCode, 1, lobby?.matchId, runType, contentDay, lobby?.battleRoyale);
 
     const itemId = gameMode === GameMode.Skin ? (item.data as SkinData).id : (item.data as MapsetDataWithTags).mapset_id;
     const itemType = gameMode === GameMode.Skin ? "skin" : "mapset";
@@ -529,8 +533,8 @@ export async function startGameForUser(userId: number, gameMode: GameMode, varia
         run_type: runType,
         challenge_id: item.challengeId ?? null,
         seed: dailyDate ? `daily:${dailyDate.toISOString().slice(0, 10)}:${gameMode}` : null,
-        config_snapshot: dailyDate ? { dailyDay, dailyDate: dailyDate.toISOString().slice(0, 10), debugUnlimitedAttempts: env.DEBUG_DAILY_UNLIMITED_ATTEMPTS } : lobby ? { multiplayer: { matchId: lobby.matchId } } : null,
-        ranked: runType !== "daily",
+        config_snapshot: dailyDate ? { dailyDay, dailyDate: dailyDate.toISOString().slice(0, 10), debugUnlimitedAttempts: env.DEBUG_DAILY_UNLIMITED_ATTEMPTS } : lobby ? { multiplayer: { matchId: lobby.matchId }, ...(lobby.battleRoyale && { battleRoyale: true }) } : null,
+        ranked: runType !== "daily" && !lobby?.battleRoyale,
         ruleset_version: CURRENT_RULESET_VERSION,
         pp_version: CURRENT_PP_VERSION,
         started_at: startedAt,
@@ -567,9 +571,7 @@ export async function startGameForUser(userId: number, gameMode: GameMode, varia
     }
 
     if (lobbyCode) {
-        await updateMultiplayerProgress(lobbyCode, userId, { points: 0, round: 1, scoreSessionId: sessionId, finished: false }, lobby!.matchId).catch((error) =>
-            console.error("Failed to update multiplayer progress:", error),
-        );
+        await updateMultiplayerProgress(lobbyCode, userId, { points: 0, round: 1, scoreSessionId: sessionId, finished: false }, lobby!.matchId);
     }
 
     const dailyMedia = runType === "daily" ? await Promise.all(Array.from({ length: DAILY_ROUNDS }, async (_, i) => {
@@ -825,6 +827,7 @@ async function advanceRound(game: DatabaseGameSession): Promise<GameState> {
             game.multiplayer_match_id ?? undefined,
             game.run_type,
             game.daily_date ? getDailyChallengeDay(new Date(game.daily_date)) : game.daily_day,
+            game.config_snapshot?.battleRoyale === true,
         );
     } catch (error) {
         if (!isContinuousVariant(game.variant) || !isNoGameContentError(error)) throw error;
