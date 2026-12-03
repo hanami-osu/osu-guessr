@@ -38,13 +38,21 @@ const endGameActionMock = mock(async () => {});
 const storageValues = new Map<string, string>();
 type WindowEvent = { type: string; persisted?: boolean };
 
+/** Server actions return their value as a successful result; a rejected mock stands in for an unexpected failure. */
+function asAction<T>(implementation: (...args: never[]) => Promise<T>) {
+    return async (...args: unknown[]) => ({
+        ok: true as const,
+        value: await (implementation as (...args: unknown[]) => Promise<T>)(...args),
+    });
+}
+
 mock.module("@/actions/game-server", () => ({
-    beginDailyGameAction: beginDailyGameActionMock,
-    startGameAction: startGameActionMock,
-    applyGameRoundAction: applyGameRoundActionMock,
-    endGameAction: endGameActionMock,
-    resumeGameAction: resumeGameActionMock,
-    getSuggestionsAction: mock(async () => []),
+    beginDailyGameAction: asAction(beginDailyGameActionMock),
+    startGameAction: asAction(startGameActionMock),
+    applyGameRoundAction: asAction(applyGameRoundActionMock),
+    endGameAction: asAction(endGameActionMock),
+    resumeGameAction: asAction(resumeGameActionMock),
+    getSuggestionsAction: asAction(mock(async () => [])),
 }));
 
 let GameClient: typeof import("@/lib/game/client").GameClient;

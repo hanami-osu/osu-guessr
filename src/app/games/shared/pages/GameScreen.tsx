@@ -23,7 +23,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
 import type { GameMediaProps, GameState } from "@/lib/game/types";
 import { canPersistGameResult, isClassicGameIncomplete } from "@/lib/game/completion";
-import { DAILY_CHALLENGE_ALREADY_PLAYED } from "@/lib/game/daily";
+import { errorMessage, hasErrorCode } from "@/lib/action-result";
 import { getDailyStatusAction } from "@/actions/game-server";
 import GameActionButton from "@/app/games/shared/components/GameActionButton";
 import GameShortcuts from "@/app/games/shared/components/GameShortcuts";
@@ -122,7 +122,7 @@ export default function GameScreen({
                     onStateUpdate: setGameState,
                     onError: (error) => {
                         console.error("Game error:", error);
-                        setActionError(error.message);
+                        setActionError(errorMessage(error, t.errors.game.unknown));
                     },
                 },
                 gameMode,
@@ -151,8 +151,8 @@ export default function GameScreen({
             setActionError(null);
         } catch (error) {
             console.error("Failed to restart game:", error);
-            const message = error instanceof Error ? error.message : t.errors.game.unknown;
-            if (gameRunType === "daily" && message.includes(DAILY_CHALLENGE_ALREADY_PLAYED)) {
+            const message = errorMessage(error, t.errors.game.unknown);
+            if (gameRunType === "daily" && hasErrorCode(error, "daily_already_played")) {
                 try {
                     const status = await getDailyStatusAction(gameMode);
                     if (status.scoreId) {
@@ -201,7 +201,7 @@ export default function GameScreen({
                 await action();
             } catch (error) {
                 console.error("Action failed:", error);
-                setActionError(error instanceof Error ? error.message : t.errors.game.unknown);
+                setActionError(errorMessage(error, t.errors.game.unknown));
             } finally {
                 setIsLoading(false);
             }
@@ -227,7 +227,7 @@ export default function GameScreen({
             navigatingToResults.current = false;
             setIsLoading(false);
             console.error("Failed to end game:", error);
-            setActionError(error instanceof Error ? error.message : t.errors.game.unknown);
+            setActionError(errorMessage(error, t.errors.game.unknown));
         }
     }, [gameMode, gameState, isGuestDaily, router, scoreUrl, t.errors.game.unknown]);
 
@@ -355,7 +355,7 @@ export default function GameScreen({
                 return true;
             } catch (error) {
                 console.error("Failed to end game:", error);
-                setActionError(error instanceof Error ? error.message : t.errors.game.unknown);
+                setActionError(errorMessage(error, t.errors.game.unknown));
                 return false;
             } finally {
                 setIsLoading(false);

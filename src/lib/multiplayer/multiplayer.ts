@@ -1,5 +1,6 @@
 import { GameMode, type GameVariant } from "@/lib/game/config";
 import redisClient from "@/lib/infra/redis";
+import { UserFacingError } from "@/lib/errors";
 import { deleteIfValue, withRedisLock } from "@/lib/infra/redis-lock";
 import {
     getPresentMultiplayerUsers,
@@ -426,10 +427,10 @@ async function requireMultiplayerLobbyAccess(
 ): Promise<MultiplayerLobby> {
     const lobby = await readMultiplayerLobby(code);
     if (!lobby || !lobby.players.some((player) => player.userId === userId)) {
-        throw new Error("Multiplayer lobby not found");
+        throw new UserFacingError("Multiplayer lobby not found");
     }
-    if (gameMode && lobby.gameMode !== gameMode) throw new Error("Lobby game mode does not match");
-    if (variant && lobby.variant !== variant) throw new Error("Lobby variant does not match");
+    if (gameMode && lobby.gameMode !== gameMode) throw new UserFacingError("Lobby game mode does not match");
+    if (variant && lobby.variant !== variant) throw new UserFacingError("Lobby variant does not match");
     return lobby;
 }
 
@@ -440,7 +441,7 @@ export async function requireActiveMultiplayerLobby(
     variant: GameVariant,
 ): Promise<MultiplayerLobby> {
     const lobby = await requireMultiplayerLobbyAccess(code, userId, gameMode, variant);
-    if (lobby.status !== "playing") throw new Error("Multiplayer game has not started");
+    if (lobby.status !== "playing") throw new UserFacingError("Multiplayer game has not started");
     return lobby;
 }
 
@@ -470,7 +471,7 @@ export async function getOrCreateMultiplayerRound<T>(code: string, round: number
 
 export function multiplayerRoundState(lobby: MultiplayerLobby, userId: number, round: number): MultiplayerRoundState {
     const player = lobby.players.find((item) => item.userId === userId);
-    if (!player) throw new Error("Multiplayer lobby not found");
+    if (!player) throw new UserFacingError("Multiplayer lobby not found");
 
     const participants = lobby.players.filter((item) => !item.finished || item.submittedRound >= round);
     const submitted = player.submittedRound >= round;
@@ -485,7 +486,7 @@ export function multiplayerRoundState(lobby: MultiplayerLobby, userId: number, r
 
 export async function getMultiplayerRoundState(code: string, userId: number, round: number): Promise<MultiplayerRoundState> {
     const lobby = await readMultiplayerLobby(code);
-    if (!lobby) throw new Error("Multiplayer lobby not found");
+    if (!lobby) throw new UserFacingError("Multiplayer lobby not found");
     return multiplayerRoundState(lobby, userId, round);
 }
 
@@ -497,13 +498,13 @@ export async function markMultiplayerRoundReady(
 ): Promise<MultiplayerRoundState> {
     return withMultiplayerLobbyLock(code, async () => {
         const lobby = await readMultiplayerLobby(code);
-        if (!lobby) throw new Error("Multiplayer lobby not found");
-        if (lobby.status !== "playing" || lobby.matchId !== matchId) throw new Error("This match has ended");
+        if (!lobby) throw new UserFacingError("Multiplayer lobby not found");
+        if (lobby.status !== "playing" || lobby.matchId !== matchId) throw new UserFacingError("This match has ended");
         const player = lobby.players.find((item) => item.userId === userId);
-        if (!player) throw new Error("Multiplayer lobby not found");
+        if (!player) throw new UserFacingError("Multiplayer lobby not found");
 
         const state = multiplayerRoundState(lobby, userId, round);
-        if (!state.submitted || !state.allSubmitted) throw new Error("Waiting for other players to finish");
+        if (!state.submitted || !state.allSubmitted) throw new UserFacingError("Waiting for other players to finish");
 
         player.readyRound = Math.max(player.readyRound, round);
         await writeMultiplayerLobby(lobby);
@@ -513,12 +514,12 @@ export async function markMultiplayerRoundReady(
 
 export async function addMultiplayerMessage(code: string, userId: number, message: string): Promise<void> {
     const parsedMessage = message.trim();
-    if (!parsedMessage || parsedMessage.length > 300) throw new Error("Invalid multiplayer message");
+    if (!parsedMessage || parsedMessage.length > 300) throw new UserFacingError("Invalid multiplayer message");
 
     await withMultiplayerLobbyLock(code, async () => {
         const lobby = await requireMultiplayerLobbyAccess(code, userId);
         const player = lobby.players.find((item) => item.userId === userId);
-        if (!player) throw new Error("Multiplayer lobby not found");
+        if (!player) throw new UserFacingError("Multiplayer lobby not found");
 
         appendLobbyMessage(lobby, { userId, username: player.username, message: parsedMessage });
         await writeMultiplayerLobby(lobby);
@@ -547,13 +548,10 @@ export async function updateMultiplayerProgress(
 ): Promise<void> {
     await withMultiplayerLobbyLock(code, async () => {
         const lobby = await readMultiplayerLobby(code);
-        if (!lobby) return;
-        if (
-            (lobby.status !== "playing" &&
-                !(lobby.status === "finished" && (progress.completedMatch === true || progress.scoreSessionId !== undefined))) ||
-            (matchId && lobby.matchId !== matchId)
-        )
-            return;
+        if (!lobby || (matchId && lobby.matchId !== matchId)) return;
+        // Saved results can arrive after the last player finishes and the lobby closes the match.
+        const savedResult = progress.completedMatch === true || progress.scoreSessionId !== undefined;
+        if (lobby.status !== "playing" && !(lobby.status === "finished" && savedResult)) return;
         const player = lobby.players.find((item) => item.userId === userId);
         if (!player) return;
         player.points = progress.points;

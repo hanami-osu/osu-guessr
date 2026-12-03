@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { hasErrorCode, unwrap } from "@/lib/action-result";
 import { signIn, useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -46,14 +47,10 @@ export default function GuestDailyResult({ result }: { result: GuestDailyResultD
         setSaving(true);
         setError(null);
         try {
-            const claimedSessionId = await claimGuestDailyResultAction(result.sessionId);
+            const claimedSessionId = await unwrap(claimGuestDailyResultAction(result.sessionId));
             router.replace(`/scores/${claimedSessionId}`);
         } catch (claimError) {
-            setError(
-                claimError instanceof Error && claimError.message.includes("DAILY_CHALLENGE_ALREADY_PLAYED")
-                    ? t.game.daily.claimAlreadyPlayed
-                    : t.game.daily.claimFailed,
-            );
+            setError(hasErrorCode(claimError, "daily_already_played") ? t.game.daily.claimAlreadyPlayed : t.game.daily.claimFailed);
         } finally {
             setSaving(false);
         }

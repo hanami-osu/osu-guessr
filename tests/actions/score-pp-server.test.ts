@@ -1,4 +1,5 @@
 import { beforeEach, expect, mock, test } from "bun:test";
+import { unwrap, type ActionResult } from "@/lib/action-result";
 
 const sessionId = "00000000-0000-4000-8000-000000000003";
 const cookieValues = new Map<string, string>();
@@ -20,7 +21,16 @@ mock.module("@/lib/score-pp/server", () => ({
     endScorePpRunForUser: async () => null,
     submitScorePpGuessForUser: async () => ({}),
 }));
-const actions = await import("@/actions/score-pp-server");
+const scorePpActions = await import("@/actions/score-pp-server");
+const actions = {
+    startScorePpRunAction: unwrapped(scorePpActions.startScorePpRunAction),
+    resumeScorePpRunAction: unwrapped(scorePpActions.resumeScorePpRunAction),
+};
+/** Calls an action the way clients do, turning a failed result into a thrown ActionError. */
+function unwrapped<A extends unknown[], T>(action: (...args: A) => Promise<ActionResult<T>>): (...args: A) => Promise<T> {
+    return (...args) => unwrap(action(...args));
+}
+
 const { hasGuestDailyAccess, getGuestDailyCookieName } = await import("@/lib/game/guest-daily-access");
 beforeEach(() => cookieValues.clear());
 

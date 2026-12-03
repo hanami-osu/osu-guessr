@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { unwrap } from "@/lib/action-result";
 import { useRouter } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -175,7 +176,7 @@ export default function ScorePpGame({
             try {
                 const state = multiplayerLobbyCode
                     ? await multiplayerRequest<ScorePpRunState>("score_pp.state", { sessionId: runSessionId })
-                    : await resumeScorePpRunAction(runSessionId);
+                    : await unwrap(resumeScorePpRunAction(runSessionId));
                 applyRunState(state, runSessionId);
                 return state;
             } catch {
@@ -196,7 +197,7 @@ export default function ScorePpGame({
             try {
                 const loaded = multiplayerLobbyCode
                     ? await multiplayerRequest<ScorePpRoundLoad>("score_pp.round", { sessionId: runSessionId, round: roundNumber })
-                    : await getScorePpRoundAction(runSessionId, roundNumber);
+                    : await unwrap(getScorePpRoundAction(runSessionId, roundNumber));
                 if (loaded.terminal) {
                     setTerminalRound(true);
                     if (isGuestDaily) {
@@ -251,7 +252,7 @@ export default function ScorePpGame({
                 ? await multiplayerRequest<string>("score_pp.start", { variant: gameVariant })
                 : guestAttempt?.status === "started" && guestAttempt.sessionId
                   ? guestAttempt.sessionId
-                  : await startScorePpRunAction(gameVariant, gameRunType);
+                  : await unwrap(startScorePpRunAction(gameVariant, gameRunType));
             setSessionId(nextSessionId);
             if (isGuestDaily) writeGuestDailyAttempt(GameMode.ScorePp, { status: "started", sessionId: nextSessionId });
             const recovered = await recoverRun(nextSessionId);
@@ -286,7 +287,7 @@ export default function ScorePpGame({
                           selectedScoreId: scoreId,
                           submissionType,
                       })
-                    : await submitScorePpGuessAction(sessionId, pair.id, scoreId, submissionType);
+                    : await unwrap(submitScorePpGuessAction(sessionId, pair.id, scoreId, submissionType));
                 if (result) {
                     applyResolution(result);
                     if (multiplayerLobbyCode) setSubmittedRound(true);
@@ -460,7 +461,7 @@ export default function ScorePpGame({
             try {
                 const result: ScorePpRunEndResult = multiplayerLobbyCode
                     ? await multiplayerRequest<ScorePpRunEndResult>("score_pp.end", { sessionId })
-                    : await endScorePpRunAction(sessionId);
+                    : await unwrap(endScorePpRunAction(sessionId));
                 if (typeof result === "object" && result !== null && "pending" in result) {
                     setExitDialogOpen(false);
                     setPendingLeaveHref(null);

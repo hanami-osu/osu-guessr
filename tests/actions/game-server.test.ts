@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
+import { unwrap, type ActionResult } from "@/lib/action-result";
 import { GameMode } from "@/lib/game/config";
 import type { GameRun, LoadedItem } from "@/lib/game/run-state";
 import type { MapsetDataWithTags, PersistedGameRound } from "@/lib/game/types";
@@ -174,15 +175,19 @@ mock.module("@/lib/multiplayer/lobby-runs", () => ({
 }));
 mock.module("server-only", () => ({}));
 
-const {
-    beginDailyGameAction,
-    claimGuestDailyResultAction,
-    endGameAction,
-    resumeGameAction,
-    getGuestDailyResultAction,
-    startGameAction,
-    applyGameRoundAction,
-} = await import("@/actions/game-server");
+/** Calls an action the way clients do, turning a failed result into a thrown ActionError. */
+function unwrapped<A extends unknown[], T>(action: (...args: A) => Promise<ActionResult<T>>): (...args: A) => Promise<T> {
+    return (...args) => unwrap(action(...args));
+}
+
+const gameActions = await import("@/actions/game-server");
+const { getGuestDailyResultAction } = gameActions;
+const beginDailyGameAction = unwrapped(gameActions.beginDailyGameAction);
+const claimGuestDailyResultAction = unwrapped(gameActions.claimGuestDailyResultAction);
+const endGameAction = unwrapped(gameActions.endGameAction);
+const resumeGameAction = unwrapped(gameActions.resumeGameAction);
+const startGameAction = unwrapped(gameActions.startGameAction);
+const applyGameRoundAction = unwrapped(gameActions.applyGameRoundAction);
 const { startGameForUser } = await import("@/lib/game/server");
 
 function makeRun(overrides: Partial<GameRun> = {}): GameRun {
@@ -430,7 +435,7 @@ describe("game server lifecycle", () => {
         dailyGameAttemptFindUniqueMock.mockResolvedValueOnce({ sessionId: "incomplete-daily-session" });
         gameFindUniqueMock.mockResolvedValueOnce({ id: 42n, runType: "daily", endReason: "completed", roundsPlayed: 4 });
 
-        await expect(claimGuestDailyResultAction(sessionId)).rejects.toThrow("DAILY_CHALLENGE_ALREADY_PLAYED");
+        await expect(claimGuestDailyResultAction(sessionId)).rejects.toMatchObject({ code: "daily_already_played" });
     });
 
     test("counts unplayed daily rounds as timeouts when leaving", async () => {
@@ -491,7 +496,7 @@ describe("game server lifecycle", () => {
         expect(storedRun()).toMatchObject({ answered: true, round: 1 });
 
         getMediaDataMock.mockRejectedValueOnce(new MediaUnavailableError());
-        await expect(applyGameRoundAction(sessionId, { type: "advance" })).rejects.toBeInstanceOf(MediaUnavailableError);
+        await expect(applyGameRoundAction(sessionId, { type: "advance" })).rejects.toThrow(new MediaUnavailableError().message);
         const recovered = await resumeGameAction(sessionId);
         expect(recovered.gameStatus).toBe("active");
         expect(recovered.rounds.current).toBe(1);

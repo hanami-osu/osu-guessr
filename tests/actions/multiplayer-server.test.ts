@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
+import { unwrap, type ActionResult } from "@/lib/action-result";
+import { UserFacingError } from "@/lib/errors";
 import { GameMode } from "@/lib/game/config";
 import type { MultiplayerLobby, MultiplayerPlayer } from "@/lib/multiplayer/multiplayer";
 
@@ -68,15 +70,19 @@ mock.module("@/lib/multiplayer/multiplayer-realtime", () => ({
     revokeMultiplayerSocketTokens: revokeMultiplayerSocketTokensMock,
 }));
 
-const {
-    createMultiplayerLobbyAction,
-    joinMultiplayerLobbyAction,
-    resetMultiplayerLobbyAction,
-    setMultiplayerReadyAction,
-    startMultiplayerLobbyAction,
-    updateMultiplayerLobbyAction,
-    leaveMultiplayerLobbyAction,
-} = await import("@/actions/multiplayer-server");
+/** Calls an action the way clients do, turning a failed result into a thrown ActionError. */
+function unwrapped<A extends unknown[], T>(action: (...args: A) => Promise<ActionResult<T>>): (...args: A) => Promise<T> {
+    return (...args) => unwrap(action(...args));
+}
+
+const lobbyActions = await import("@/actions/multiplayer-server");
+const createMultiplayerLobbyAction = unwrapped(lobbyActions.createMultiplayerLobbyAction);
+const joinMultiplayerLobbyAction = unwrapped(lobbyActions.joinMultiplayerLobbyAction);
+const resetMultiplayerLobbyAction = unwrapped(lobbyActions.resetMultiplayerLobbyAction);
+const setMultiplayerReadyAction = unwrapped(lobbyActions.setMultiplayerReadyAction);
+const startMultiplayerLobbyAction = unwrapped(lobbyActions.startMultiplayerLobbyAction);
+const updateMultiplayerLobbyAction = unwrapped(lobbyActions.updateMultiplayerLobbyAction);
+const leaveMultiplayerLobbyAction = unwrapped(lobbyActions.leaveMultiplayerLobbyAction);
 const {
     addMultiplayerMessage,
     cleanupDisconnectedMultiplayerPlayer,
@@ -306,7 +312,7 @@ describe("multiplayer pre-game lifecycle", () => {
 
     test("rejects guests from starting, changing settings, or resetting a lobby", async () => {
         seedLobby({ status: "finished" });
-        authSessionMock.mockRejectedValue(new Error("Unauthorized"));
+        authSessionMock.mockRejectedValue(new UserFacingError("Unauthorized", "unauthorized"));
 
         await expect(startMultiplayerLobbyAction(lobbyCode)).rejects.toThrow("Unauthorized");
         await expect(

@@ -4,7 +4,9 @@ import { WebSocket, WebSocketServer, type RawData } from "ws";
 import redisClient from "@/lib/infra/redis";
 import { GameMode, type GameVariant } from "@/lib/game/config";
 import { applyGameRoundForUser, endGameForUser, getSuggestions, resumeGameForUser, startGameForUser } from "@/lib/game/server";
+import type { ActionErrorCode } from "@/lib/action-result";
 import { UserFacingError } from "@/lib/errors";
+import type { GameRoundAction } from "@/lib/game/types";
 import { readRun } from "@/lib/game/run-state";
 import {
     endScorePpRunForUser,
@@ -14,12 +16,7 @@ import {
     submitScorePpGuessForUser,
 } from "@/lib/score-pp/server";
 import { getPlayAlongRound, submitPlayAlongGuess } from "./play-along";
-import {
-    decodeRoundAction,
-    parseMultiplayerMessage,
-    stringifyMultiplayerMessage,
-    type MultiplayerRpcRequest,
-} from "./multiplayer-protocol";
+import { parseMultiplayerMessage, stringifyMultiplayerMessage, type MultiplayerRpcRequest } from "./multiplayer-protocol";
 import {
     addMultiplayerMessage,
     cleanupDisconnectedMultiplayerPlayer,
@@ -190,7 +187,7 @@ async function handleRpc(context: SocketContext, message: MultiplayerRpcRequest)
         }
         case "game.submit": {
             const sessionId = await requireMultiplayerSession(context, payload.sessionId);
-            return applyGameRoundForUser(context.userId, sessionId, decodeRoundAction(payload.guess));
+            return applyGameRoundForUser(context.userId, sessionId, payload.action as GameRoundAction);
         }
         case "game.end": {
             const sessionId = await requireMultiplayerSession(context, payload.sessionId);
@@ -223,8 +220,15 @@ async function handleRpc(context: SocketContext, message: MultiplayerRpcRequest)
             return endScorePpRunForUser(context.userId, sessionId);
         }
         default:
-            throw new Error("Unknown multiplayer action");
+            throw new UserFacingError("Unknown multiplayer action");
     }
+}
+
+/** Expected failures keep their message; anything else is logged here and reported without details. */
+function toClientError(error: unknown): { message: string; code: ActionErrorCode } {
+    if (error instanceof UserFacingError) return { message: error.message, code: error.code };
+    console.error("Multiplayer action failed:", error);
+    return { message: "Multiplayer action failed", code: "internal" };
 }
 
 async function handleSocketMessage(socket: WebSocket, data: RawData): Promise<void> {
@@ -248,9 +252,9 @@ async function handleSocketMessage(socket: WebSocket, data: RawData): Promise<vo
         const result = await handleRpc(context, message);
         socket.send(stringifyMultiplayerMessage({ type: "rpc_result", id: message.id, result }));
     } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : "Multiplayer action failed";
-        if (message.type === "rpc") socket.send(stringifyMultiplayerMessage({ type: "rpc_error", id: message.id, message: errorMessage }));
-        else socket.send(JSON.stringify({ type: "error", message: errorMessage }));
+        const failure = toClientError(error);
+        if (message.type === "rpc") socket.send(stringifyMultiplayerMessage({ type: "rpc_error", id: message.id, ...failure }));
+        else socket.send(JSON.stringify({ type: "error", ...failure }));
     }
 }
 

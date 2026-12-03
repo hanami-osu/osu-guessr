@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createMultiplayerSocketTokenAction } from "@/actions/multiplayer-server";
+import { ActionError, errorMessage, unwrap } from "@/lib/action-result";
 import type { MultiplayerLobby, MultiplayerRoundState } from "./multiplayer";
 import {
     parseMultiplayerMessage,
@@ -69,7 +70,7 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
 
         const connect = async () => {
             try {
-                const credentials = await createMultiplayerSocketTokenAction();
+                const credentials = await unwrap(createMultiplayerSocketTokenAction());
                 if (!active) return;
                 setUserId(credentials.userId);
 
@@ -111,7 +112,7 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
                             const pending = pendingRequestsRef.current.get(message.id);
                             if (pending) {
                                 pendingRequestsRef.current.delete(message.id);
-                                pending.reject(new Error(message.message));
+                                pending.reject(new ActionError(message.message, message.code));
                             }
                         } else if (message.type === "error") setError(message.message);
                     } catch {
@@ -142,7 +143,7 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
             } catch (cause) {
                 if (!active) return;
                 setConnected(false);
-                setError(cause instanceof Error ? cause.message : "Could not connect to multiplayer");
+                setError(errorMessage(cause, "Could not connect to multiplayer"));
                 reconnectTimer = window.setTimeout(() => void connect(), 1500);
             }
         };

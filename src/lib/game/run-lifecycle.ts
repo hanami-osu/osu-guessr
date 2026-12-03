@@ -20,7 +20,7 @@ import {
     type GameRunType,
     type GameVariant,
 } from "./config";
-import { DAILY_CHALLENGE_ALREADY_PLAYED, DAILY_ROUNDS, getDailyChallengeDay, getDailyDate } from "./daily";
+import { DAILY_ROUNDS, getDailyChallengeDay, getDailyDate } from "./daily";
 import { getOrCreateDailyChallenge } from "./daily-challenges";
 import { calculateRunResultPp, saveRunResult } from "./run-results";
 import { itemAnswer, itemId, itemSnapshot, loadRoundItem } from "./run-content";
@@ -72,8 +72,8 @@ export function sessionExpiredError(): UserFacingError {
     return new UserFacingError("Game session not found or expired", "session_expired");
 }
 
-function dailyAlreadyPlayedError(): UserFacingError {
-    return new UserFacingError(DAILY_CHALLENGE_ALREADY_PLAYED, "daily_already_played");
+export function dailyAlreadyPlayedError(): UserFacingError {
+    return new UserFacingError("You have already played today's daily challenge", "daily_already_played");
 }
 
 /** A run the user owns and may act on: of the right family, and from the lobby's current match. */

@@ -8,9 +8,9 @@ import {
 } from "@/actions/game-server";
 import { GameMode, type GameRunType, type GameVariant } from "@/lib/game/config";
 import type { GameState } from "@/lib/game/types";
-import { encodeRoundAction, type MultiplayerRpcAction } from "@/lib/multiplayer/multiplayer-protocol";
+import { hasErrorCode, isRetryable, unwrap, type ActionResult } from "@/lib/action-result";
+import type { MultiplayerRpcAction } from "@/lib/multiplayer/multiplayer-protocol";
 import { preloadDailyMedia } from "./daily-client";
-import { GameError, handleGameError } from "./errors";
 import type { GameRoundAction } from "./types";
 
 interface GameSession {
@@ -108,33 +108,32 @@ export class GameClient {
         return true;
     }
 
-    private request<T>(action: MultiplayerRpcAction, payload: Record<string, unknown>, fallback: () => Promise<T>): Promise<T> {
-        if (!this.multiplayerLobbyCode) return fallback();
+    /** Lobby games go through the multiplayer socket; everything else through the server action. */
+    private request<T>(
+        action: MultiplayerRpcAction,
+        payload: Record<string, unknown>,
+        fallback: () => Promise<ActionResult<T>>,
+    ): Promise<T> {
+        if (!this.multiplayerLobbyCode) return unwrap(fallback());
         if (!this.multiplayerRequest) return Promise.reject(new Error("Multiplayer connection is unavailable"));
         return this.multiplayerRequest<T>(action, payload);
     }
 
     private async execute<T>(operation: () => Promise<T>, operationName: string, retryable = true, reportError = true): Promise<T> {
         const maxAttempts = retryable ? this.config.maxRetries : 1;
-        let lastError: Error | null = null;
-
-        for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        for (let attempt = 1; ; attempt++) {
             try {
                 return await operation();
             } catch (error) {
-                const gameError = handleGameError(error);
-                lastError = gameError;
+                const failure = error instanceof Error ? error : new Error(String(error));
+                if (this.reloadForServerActionMismatch(failure)) throw failure;
+                if (reportError) this.events.onError?.(failure);
+                if (attempt >= maxAttempts || !isRetryable(failure)) throw failure;
 
-                if (this.reloadForServerActionMismatch(gameError)) throw gameError;
-                if (reportError) this.events.onError?.(gameError);
-                if (!gameError.recoverable || attempt === maxAttempts) throw gameError;
-
-                console.warn(`${operationName} failed (attempt ${attempt}/${maxAttempts}):`, gameError.message);
+                console.warn(`${operationName} failed (attempt ${attempt}/${maxAttempts}):`, failure.message);
                 await new Promise((resolve) => setTimeout(resolve, this.config.retryDelay * 2 ** (attempt - 1)));
             }
         }
-
-        throw lastError ?? new GameError(`Failed to execute ${operationName}`, "OPERATION_FAILED");
     }
 
     async startGame(): Promise<void> {
@@ -180,8 +179,7 @@ export class GameClient {
             return true;
         } catch (error) {
             console.error("Failed to resume stored game:", error);
-            const gameError = handleGameError(error);
-            if (gameError.recoverable) throw gameError;
+            if (!hasErrorCode(error, "session_expired")) throw error;
             this.clearStoredSessionId();
             return false;
         }
@@ -192,7 +190,7 @@ export class GameClient {
         if (state.dailyMedia) {
             this.dailyMedia = state.dailyMedia;
             await preloadDailyMedia(state.dailyMedia, this.gameMode === GameMode.Audio);
-            state = await beginDailyGameAction(state.sessionId);
+            state = await unwrap(beginDailyGameAction(state.sessionId));
         }
         return this.withDailyMedia(state);
     }
@@ -236,10 +234,7 @@ export class GameClient {
             try {
                 const sessionId = this.session!.id;
                 const state = await this.execute(
-                    () =>
-                        this.request("game.submit", { sessionId, guess: encodeRoundAction(action) }, () =>
-                            applyGameRoundAction(sessionId, action),
-                        ),
+                    () => this.request("game.submit", { sessionId, action }, () => applyGameRoundAction(sessionId, action)),
                     action.type,
                     false,
                     false,

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { errorMessage, unwrap } from "@/lib/action-result";
 import { Gamepad2, Plus, RefreshCw, Users } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -79,10 +80,10 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
         setIsCreating(true);
         setError(null);
         try {
-            const code = await createMultiplayerLobbyAction({ name, maxPlayers, private: isPrivate, gameMode, variant });
+            const code = await unwrap(createMultiplayerLobbyAction({ name, maxPlayers, private: isPrivate, gameMode, variant }));
             router.push(`/multiplayer/${code}`);
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not create lobby");
+            setError(errorMessage(cause, "Could not create lobby"));
         } finally {
             setIsCreating(false);
         }

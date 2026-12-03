@@ -6,7 +6,7 @@ import { env } from "@/lib/infra/env";
 import { getLobbyRoundState, syncLobbyRun } from "@/lib/multiplayer/lobby-runs";
 import { GameMode, GUEST_USER_ID, isContinuousVariant, type GameRunType, type GameVariant } from "./config";
 import { isNoGameContentError } from "./content-errors";
-import { DAILY_CHALLENGE_ALREADY_PLAYED, DAILY_ROUNDS, getDailyChallengeDay, getDailyDate, getNextDailyReset } from "./daily";
+import { DAILY_ROUNDS, getDailyChallengeDay, getDailyDate, getNextDailyReset } from "./daily";
 import { checkGuess } from "./guess-checker";
 import { itemAnswer, itemId, itemSnapshot, loadItemMedia, loadRoundItem } from "./run-content";
 import {
@@ -14,6 +14,7 @@ import {
     answeredRound,
     catchUpDaily,
     correctCount,
+    dailyAlreadyPlayedError,
     finishRun,
     isOutOfLives,
     loadRun,
@@ -274,7 +275,7 @@ export async function claimGuestDailyResult(userId: number, sessionId: string): 
             : null;
         const scoreId = completedDailyScoreId(saved);
         if (scoreId) return scoreId;
-        throw new UserFacingError(DAILY_CHALLENGE_ALREADY_PLAYED, "daily_already_played");
+        throw dailyAlreadyPlayedError();
     }
 
     await writeRun({ ...guestRun, userId, status: "active", endReason: null, pp: null });

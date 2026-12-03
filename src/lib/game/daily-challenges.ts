@@ -10,13 +10,7 @@ import type { ScorePpPairSnapshot } from "@/lib/score-pp/types";
 import { GameMode, type GameItemType } from "./config";
 import { NoGameContentError } from "./content-errors";
 import { getItemDifficulty, getStoredDifficulties } from "./content-stats";
-import {
-    DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED,
-    DAILY_ROUNDS,
-    DAILY_ROUND_TIME,
-    getDailyChallengeDay,
-    getDailyItemId,
-} from "./daily";
+import { DAILY_ROUNDS, DAILY_ROUND_TIME, getDailyChallengeDay, getDailyItemId } from "./daily";
 import { normalizeString as normalizeSongTitle } from "./guess-checker";
 import { getMapsetWithTags, mapsetMediaColumn, toMapsetTags, toSkinData } from "./mapsets";
 import type { LoadedItem } from "./run-state";
@@ -120,7 +114,7 @@ export async function createManualDailyChallenge(
     const itemIds = z.array(z.number().int().positive()).length(DAILY_ROUNDS).parse(selectedItemIds);
     if (new Set(itemIds).size !== DAILY_ROUNDS) throw new UserFacingError("Choose a different item for each round");
     if (!overwrite && (await prisma.gameChallenge.findUnique({ where: challengeKey(dailyDate, gameMode), select: { id: true } }))) {
-        throw new UserFacingError(DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED, "daily_exists");
+        throw new UserFacingError("A daily challenge is already set for that date", "daily_exists");
     }
 
     const build =

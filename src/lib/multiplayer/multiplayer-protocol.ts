@@ -1,4 +1,4 @@
-import type { GameRoundAction } from "@/lib/game/types";
+import type { ActionErrorCode } from "@/lib/action-result";
 
 export type MultiplayerRpcAction =
     | "battle_royale.round"
@@ -22,20 +22,7 @@ export type MultiplayerRpcRequest = {
 };
 
 export type MultiplayerRpcResult = { type: "rpc_result"; id: string; result: unknown };
-export type MultiplayerRpcError = { type: "rpc_error"; id: string; message: string };
-
-// Keep the existing game.submit payload readable by browsers that were open during a deployment.
-export function encodeRoundAction(action: GameRoundAction): string | null | undefined {
-    return action.type === "guess" ? action.guess : { skip: null, timeout: "", advance: undefined }[action.type];
-}
-
-export function decodeRoundAction(guess: unknown): GameRoundAction {
-    if (guess === undefined) return { type: "advance" };
-    if (guess === null) return { type: "skip" };
-    if (guess === "") return { type: "timeout" };
-    if (typeof guess !== "string") throw new Error("Invalid guess");
-    return { type: "guess", guess };
-}
+export type MultiplayerRpcError = { type: "rpc_error"; id: string; message: string; code: ActionErrorCode };
 
 const NUMBER_TAG = "__osu_guessr_number__";
 

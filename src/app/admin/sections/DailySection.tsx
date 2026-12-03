@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { hasErrorCode, unwrap } from "@/lib/action-result";
 import { CalendarDays } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED, DAILY_ROUNDS, getNextDailyReset } from "@/lib/game/daily";
+import { DAILY_ROUNDS, getNextDailyReset } from "@/lib/game/daily";
 import { useToast } from "@/hooks/use-toast";
 import { searchManualDailyContent, setManualDailyChallenge } from "../actions/daily-challenge";
 import { AdminGroup, AdminSection, errorMessage } from "../ui";
@@ -43,17 +44,19 @@ export default function DailySection() {
         setIsSaving(true);
         try {
             toast({
-                title: await setManualDailyChallenge(
-                    manualDailyDate,
-                    manualDailyMode,
-                    ignoreDailyRepetition,
-                    manualDailySelections.map(Number),
-                    overwrite,
+                title: await unwrap(
+                    setManualDailyChallenge(
+                        manualDailyDate,
+                        manualDailyMode,
+                        ignoreDailyRepetition,
+                        manualDailySelections.map(Number),
+                        overwrite,
+                    ),
                 ),
             });
             setDailyOverwriteRequest(null);
         } catch (error) {
-            if (error instanceof Error && error.message.includes(DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED)) {
+            if (hasErrorCode(error, "daily_exists")) {
                 setDailyOverwriteRequest(dailyChallengeRequest);
             } else {
                 toast({ variant: "destructive", title: "Could not set the daily challenge", description: errorMessage(error) });

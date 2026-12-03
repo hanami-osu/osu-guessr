@@ -1,9 +1,9 @@
+import { UserFacingError } from "@/lib/errors";
+
 export const DAILY_EPOCH_UTC = Date.UTC(2026, 10, 15); // The day of the first daily challenge
 const DAY_MS = 24 * 60 * 60 * 1000;
 export const DAILY_ROUNDS = 5;
 export const DAILY_ROUND_TIME = 30;
-export const DAILY_CHALLENGE_ALREADY_PLAYED = "DAILY_CHALLENGE_ALREADY_PLAYED";
-export const DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED = "DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED";
 
 export type DailyOutcome = "correct" | "incorrect" | "skip" | "timeout";
 
@@ -35,9 +35,9 @@ export function getDailyDate(now: Date = new Date(), dayOffset = 0): Date {
 }
 
 export function parseFutureDailyDate(value: string, now: Date = new Date()): Date {
-    if (typeof value !== "string") throw new Error("Enter a date in dd/mm/yyyy format");
+    if (typeof value !== "string") throw new UserFacingError("Enter a date in dd/mm/yyyy format");
     const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
-    if (!match) throw new Error("Enter a date in dd/mm/yyyy format");
+    if (!match) throw new UserFacingError("Enter a date in dd/mm/yyyy format");
 
     const [, dayText, monthText, yearText] = match;
     const day = Number(dayText);
@@ -45,10 +45,10 @@ export function parseFutureDailyDate(value: string, now: Date = new Date()): Dat
     const year = Number(yearText);
     const date = new Date(Date.UTC(year, month - 1, day));
     if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) {
-        throw new Error("Enter a valid calendar date");
+        throw new UserFacingError("Enter a valid calendar date");
     }
-    if (date.getTime() <= getDailyDate(now).getTime()) throw new Error("Choose a future UTC date");
-    if (date.getTime() < DAILY_EPOCH_UTC) throw new Error("Choose a date on or after the daily challenge start date");
+    if (date.getTime() <= getDailyDate(now).getTime()) throw new UserFacingError("Choose a future UTC date");
+    if (date.getTime() < DAILY_EPOCH_UTC) throw new UserFacingError("Choose a date on or after the daily challenge start date");
     return date;
 }
 

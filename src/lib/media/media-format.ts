@@ -1,4 +1,5 @@
 import path from "path";
+import { UserFacingError } from "@/lib/errors";
 import { GameMode } from "@/lib/game/config";
 
 const MIME_TYPES: Record<string, string> = {
@@ -17,7 +18,7 @@ const MODE_EXTENSIONS: Partial<Record<GameMode, Set<string>>> = {
     [GameMode.Skin]: new Set([".webp", ".jpg", ".jpeg", ".png"]),
 };
 
-export class MediaUnavailableError extends Error {
+export class MediaUnavailableError extends UserFacingError {
     constructor() {
         super("The selected media file is unavailable or invalid.");
         this.name = "MediaUnavailableError";

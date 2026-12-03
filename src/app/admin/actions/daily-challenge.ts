@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { GameMode } from "@/lib/game/config";
 import { requireAdmin } from "@/actions/require-admin";
+import { actionResult, type ActionResult } from "@/lib/action-result";
 import { createManualDailyChallenge } from "@/lib/game/daily-challenges";
 import { parseFutureDailyDate } from "@/lib/game/daily";
 import type { ScorePpScoreSnapshot } from "@/lib/score-pp/types";
@@ -108,16 +109,18 @@ export async function setManualDailyChallenge(
     rawIgnoreRepetitionChecks: boolean,
     selectedItemIds: number[],
     overwrite = false,
-): Promise<string> {
-    await requireAdmin();
-    const input = inputSchema.parse({
-        dateText,
-        gameMode: rawGameMode,
-        ignoreRepetitionChecks: rawIgnoreRepetitionChecks,
-        selectedItemIds,
-        overwrite,
+): Promise<ActionResult<string>> {
+    return actionResult(async () => {
+        await requireAdmin();
+        const input = inputSchema.parse({
+            dateText,
+            gameMode: rawGameMode,
+            ignoreRepetitionChecks: rawIgnoreRepetitionChecks,
+            selectedItemIds,
+            overwrite,
+        });
+        const date = parseFutureDailyDate(input.dateText);
+        await createManualDailyChallenge(date, input.gameMode, input.ignoreRepetitionChecks, input.selectedItemIds, input.overwrite);
+        return `Set the ${input.gameMode} daily challenge for ${date.toISOString().slice(0, 10)}.`;
     });
-    const date = parseFutureDailyDate(input.dateText);
-    await createManualDailyChallenge(date, input.gameMode, input.ignoreRepetitionChecks, input.selectedItemIds, input.overwrite);
-    return `Set the ${input.gameMode} daily challenge for ${date.toISOString().slice(0, 10)}.`;
 }

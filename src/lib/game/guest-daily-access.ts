@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/infra/env";
 import { cookies } from "next/headers";
+import { UserFacingError } from "@/lib/errors";
 
 const GUEST_DAILY_COOKIE_PREFIX = "osu-guessr.guest-daily.";
 
@@ -28,7 +29,7 @@ export function hasGuestDailyAccess(sessionId: string, token: string | undefined
 export async function requireGuestDailySessionAccess(sessionId: string): Promise<void> {
     const store = await cookies();
     if (!hasGuestDailyAccess(sessionId, store.get(getGuestDailyCookieName(sessionId))?.value))
-        throw new Error("Game session not found or expired");
+        throw new UserFacingError("Game session not found or expired", "session_expired");
 }
 
 export async function setGuestDailySessionAccess(sessionId: string): Promise<void> {

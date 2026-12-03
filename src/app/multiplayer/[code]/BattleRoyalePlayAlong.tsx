@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import { errorMessage } from "@/lib/action-result";
 import { useCallback, useEffect, useState } from "react";
 import { GameMode } from "@/lib/game/config";
 import GameAudio from "@/app/games/audio/components/GameAudio";
@@ -75,7 +76,7 @@ export default function BattleRoyalePlayAlong({
         try {
             setSubmitted(await request<string>("battle_royale.guess", { round, matchId, guess: value }));
         } catch (error) {
-            setSubmitError(error instanceof Error ? error.message : "Couldn’t submit guess.");
+            setSubmitError(errorMessage(error, "Couldn’t submit guess."));
         } finally {
             setSaving(false);
         }

@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { errorMessage, unwrap, type ActionResult } from "@/lib/action-result";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -175,14 +176,14 @@ export default function LobbyClient({
 
         let active = true;
         setError(null);
-        void joinMultiplayerLobbyAction(code)
+        void unwrap(joinMultiplayerLobbyAction(code))
             .then((joinedLobby) => {
                 if (!active) return;
                 setLocalLobby(joinedLobby);
                 setSocketEnabled(true);
             })
             .catch((cause) => {
-                if (active) setError(cause instanceof Error ? cause.message : "Could not join lobby");
+                if (active) setError(errorMessage(cause, "Could not join lobby"));
             });
 
         return () => {
@@ -241,14 +242,14 @@ export default function LobbyClient({
     );
 
     /** Runs one lobby request at a time, keeping its returned lobby or showing why it failed. */
-    const runLobbyAction = async (action: LobbyAction, request: () => Promise<MultiplayerLobby>, fallbackError: string) => {
+    const runLobbyAction = async (action: LobbyAction, request: () => Promise<ActionResult<MultiplayerLobby>>, fallbackError: string) => {
         setPendingAction(action);
         setError(null);
         try {
-            setLocalLobby(await request());
+            setLocalLobby(await unwrap(request()));
             return true;
         } catch (cause) {
-            setError(cause instanceof Error ? cause.message : fallbackError);
+            setError(errorMessage(cause, fallbackError));
             return false;
         } finally {
             setPendingAction(null);
@@ -300,7 +301,7 @@ export default function LobbyClient({
         if (pendingAction) return;
         setPendingAction("leave");
         try {
-            await leaveMultiplayerLobbyAction(code);
+            await unwrap(leaveMultiplayerLobbyAction(code));
         } catch {
             setError("Could not leave lobby");
         } finally {
