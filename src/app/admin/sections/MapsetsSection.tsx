@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { unwrap } from "@/lib/action-result";
 import { addMapset, addMapsetFromList } from "../actions/mapsets";
 import { AdminGroup, AdminSection, FileToTextButton, ImportResults, useAdminAction, type ImportOutcome } from "../ui";
 
@@ -32,7 +33,7 @@ export default function MapsetsSection() {
 
     const importList = async () => {
         const result = await run(
-            () => addMapsetFromList(urls),
+            () => unwrap(addMapsetFromList(urls)),
             ({ successful, failed }) => `${successful} succeeded, ${failed} failed`,
         );
         if (!result) return;

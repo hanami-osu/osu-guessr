@@ -6,6 +6,8 @@ import path from "path";
 import { z } from "zod";
 import { env } from "@/lib/infra/env";
 import { requireAdmin } from "@/actions/require-admin";
+import { actionResult } from "@/lib/action-result";
+import { UserFacingError } from "@/lib/errors";
 import { parseSkinApiResponse, type SkinImportData } from "@/lib/media/skin-import";
 import sharp from "sharp";
 
@@ -138,32 +140,36 @@ export async function addSkinById(rawSkinId: number): Promise<SkinProcessResult>
     }
 }
 
-export async function addSkinsFromList(rawIds: number[]): Promise<Array<{ id: number; success: boolean; error?: string; image?: string }>> {
-    await requireAdmin();
-    const ids = [...new Set(z.array(z.coerce.number().min(1)).max(MAX_BULK_SKINS).parse(rawIds))];
-    const results: Array<{ id: number; success: boolean; error?: string; image?: string }> = [];
-    await ensureDirectories();
+export async function addSkinsFromList(rawIds: number[]) {
+    return actionResult(async () => {
+        await requireAdmin();
+        const ids = [...new Set(z.array(z.coerce.number().min(1)).parse(rawIds))];
+        if (ids.length > MAX_BULK_SKINS) throw new UserFacingError(`Too many skins. Maximum is ${MAX_BULK_SKINS}.`);
 
-    for (const [index, id] of ids.entries()) {
-        console.log(`Processing skin ${index + 1}/${ids.length}: ${id}`);
+        const results: Array<{ id: number; success: boolean; error?: string; image?: string }> = [];
+        await ensureDirectories();
 
-        try {
-            const imported = await importSkin(id);
-            results.push({ id, success: true, image: imported.image });
-        } catch (error) {
-            const errorMessage = error instanceof Error ? error.message : "Unknown error";
-            results.push({ id, success: false, error: errorMessage });
+        for (const [index, id] of ids.entries()) {
+            console.log(`Processing skin ${index + 1}/${ids.length}: ${id}`);
+
+            try {
+                const imported = await importSkin(id);
+                results.push({ id, success: true, image: imported.image });
+            } catch (error) {
+                const errorMessage = error instanceof Error ? error.message : "Unknown error";
+                results.push({ id, success: false, error: errorMessage });
+            }
+
+            if (index < ids.length - 1) {
+                await new Promise((resolve) => setTimeout(resolve, IMPORT_DELAY_MS));
+            }
         }
 
-        if (index < ids.length - 1) {
-            await new Promise((resolve) => setTimeout(resolve, IMPORT_DELAY_MS));
-        }
-    }
+        const successful = results.filter((r) => r.success).length;
+        console.log(`Processed ${successful}/${ids.length} skins`);
 
-    const successful = results.filter((r) => r.success).length;
-    console.log(`Processed ${successful}/${ids.length} skins`);
-
-    return results;
+        return results;
+    });
 }
 
 export async function listSkins(): Promise<DatabaseSkin[]> {

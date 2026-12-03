@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { unwrap } from "@/lib/action-result";
 import {
     addBadge,
     assignBadgeToUser,
@@ -52,7 +53,7 @@ export default function BadgesSection() {
         event.preventDefault();
         if (
             await run(
-                () => assignBadgeToUser(Number(userId), badgeName),
+                () => unwrap(assignBadgeToUser(Number(userId), badgeName)),
                 (message) => message,
             )
         ) {
@@ -80,7 +81,7 @@ export default function BadgesSection() {
         event.preventDefault();
         if (
             await run(
-                () => addBadge(newName, newColor),
+                () => unwrap(addBadge(newName, newColor)),
                 (message) => message,
             )
         ) {

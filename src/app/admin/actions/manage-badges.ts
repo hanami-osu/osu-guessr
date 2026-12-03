@@ -1,8 +1,11 @@
 "use server";
 
-import { prisma } from "@/lib/database/prisma";
-import { requireAdmin } from "@/actions/require-admin";
 import { z } from "zod";
+import { prisma } from "@/lib/database/prisma";
+import { isUniqueConstraintError } from "@/lib/database/errors";
+import { requireAdmin } from "@/actions/require-admin";
+import { actionResult, type ActionResult } from "@/lib/action-result";
+import { UserFacingError } from "@/lib/errors";
 
 export interface UserBadge {
     user_id: number;
@@ -30,79 +33,71 @@ export async function getBadges() {
     return badges.map(({ createdAt, ...badge }) => ({ ...badge, created_at: createdAt }));
 }
 
-export async function addBadge(name: string, color: string) {
-    try {
+export async function addBadge(name: string, color: string): Promise<ActionResult<string>> {
+    return actionResult(async () => {
         await requireAdmin();
-        const validated = badgeSchema.parse({ name, color });
-        const formattedName = capitalizeWords(validated.name);
+        const parsed = badgeSchema.safeParse({ name, color });
+        if (!parsed.success) throw new UserFacingError(parsed.error.issues.map((issue) => issue.message).join(", "));
+        const formattedName = capitalizeWords(parsed.data.name);
 
-        await prisma.badge.create({ data: { name: formattedName, color: validated.color } });
-
-        return `Added badge "${formattedName}" with color ${validated.color}`;
-    } catch (error) {
-        if (error instanceof z.ZodError) {
-            throw new Error(`Validation error: ${error.errors.map((e) => e.message).join(", ")}`);
+        try {
+            await prisma.badge.create({ data: { name: formattedName, color: parsed.data.color } });
+        } catch (error) {
+            if (isUniqueConstraintError(error)) throw new UserFacingError(`A badge named "${formattedName}" already exists`);
+            throw error;
         }
-        throw new Error(`Failed to add badge: ${error}`);
-    }
+        return `Added badge "${formattedName}" with color ${parsed.data.color}`;
+    });
 }
 
 export async function removeBadge(name: string) {
-    try {
-        await requireAdmin();
-        const formattedName = capitalizeWords(name);
-        await prisma.badge.deleteMany({ where: { name: formattedName } });
-        return `Removed badge "${formattedName}"`;
-    } catch (error) {
-        throw new Error(`Failed to remove badge: ${error}`);
-    }
+    await requireAdmin();
+    const formattedName = capitalizeWords(name);
+    await prisma.badge.deleteMany({ where: { name: formattedName } });
+    return `Removed badge "${formattedName}"`;
 }
 
-export async function assignBadgeToUser(userId: number, badgeName: string) {
-    try {
+export async function assignBadgeToUser(userId: number, badgeName: string): Promise<ActionResult<string>> {
+    return actionResult(async () => {
         await requireAdmin();
         const formattedName = capitalizeWords(badgeName);
-        await prisma.userBadge.create({ data: { userId, badgeName: formattedName } });
+
+        try {
+            await prisma.userBadge.create({ data: { userId, badgeName: formattedName } });
+        } catch (error) {
+            if (isUniqueConstraintError(error)) throw new UserFacingError(`User ${userId} already has the "${formattedName}" badge`);
+            throw error;
+        }
         return `Assigned badge "${formattedName}" to user ${userId}`;
-    } catch (error) {
-        throw new Error(`Failed to assign badge: ${error}`);
-    }
+    });
 }
 
 export async function removeBadgeFromUser(userId: number, badgeName: string) {
-    try {
-        await requireAdmin();
-        const formattedName = capitalizeWords(badgeName);
-        await prisma.userBadge.deleteMany({ where: { userId, badgeName: formattedName } });
-        return `Removed badge "${formattedName}" from user ${userId}`;
-    } catch (error) {
-        throw new Error(`Failed to remove badge: ${error}`);
-    }
+    await requireAdmin();
+    const formattedName = capitalizeWords(badgeName);
+    await prisma.userBadge.deleteMany({ where: { userId, badgeName: formattedName } });
+    return `Removed badge "${formattedName}" from user ${userId}`;
 }
 
 export async function listBadges(): Promise<UserBadge[]> {
-    try {
-        await requireAdmin();
-        const badges = await prisma.badge.findMany({ select: { name: true, color: true } });
-        const assignments = await Promise.all(
-            badges.map(async (badge) => ({
-                badge,
-                users: await prisma.userBadge.findMany({ where: { badgeName: badge.name }, select: { userId: true, assignedAt: true } }),
-            })),
-        );
-        const userIds = [...new Set(assignments.flatMap(({ users }) => users.map(({ userId }) => userId)))];
-        const users = await prisma.user.findMany({ where: { banchoId: { in: userIds } }, select: { banchoId: true, username: true } });
-        const usernames = new Map(users.map(({ banchoId, username }) => [banchoId, username]));
-        const results = assignments.flatMap(({ badge, users }) =>
-            users.flatMap(({ userId, assignedAt }) => {
-                const username = usernames.get(userId);
-                return username === undefined
-                    ? []
-                    : [{ user_id: userId, username, badge_name: badge.name, color: badge.color, assigned_at: assignedAt }];
-            }),
-        );
-        return results.sort((a, b) => b.assigned_at.getTime() - a.assigned_at.getTime());
-    } catch (error) {
-        throw new Error(`Failed to list badges: ${error}`);
-    }
+    await requireAdmin();
+    const badges = await prisma.badge.findMany({ select: { name: true, color: true } });
+    const assignments = await Promise.all(
+        badges.map(async (badge) => ({
+            badge,
+            users: await prisma.userBadge.findMany({ where: { badgeName: badge.name }, select: { userId: true, assignedAt: true } }),
+        })),
+    );
+    const userIds = [...new Set(assignments.flatMap(({ users }) => users.map(({ userId }) => userId)))];
+    const users = await prisma.user.findMany({ where: { banchoId: { in: userIds } }, select: { banchoId: true, username: true } });
+    const usernames = new Map(users.map(({ banchoId, username }) => [banchoId, username]));
+    const results = assignments.flatMap(({ badge, users }) =>
+        users.flatMap(({ userId, assignedAt }) => {
+            const username = usernames.get(userId);
+            return username === undefined
+                ? []
+                : [{ user_id: userId, username, badge_name: badge.name, color: badge.color, assigned_at: assignedAt }];
+        }),
+    );
+    return results.sort((a, b) => b.assigned_at.getTime() - a.assigned_at.getTime());
 }

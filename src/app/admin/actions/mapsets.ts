@@ -5,6 +5,8 @@ import fs from "fs/promises";
 import path from "path";
 import { z } from "zod";
 import { requireAdmin } from "@/actions/require-admin";
+import { actionResult } from "@/lib/action-result";
+import { UserFacingError } from "@/lib/errors";
 import {
     MAPSET_DIRECTORIES,
     deleteMapset,
@@ -32,38 +34,40 @@ export async function addMapset(rawMapsetId: number): Promise<ImportMapsetResult
 }
 
 export async function addMapsetFromList(fileContent: string) {
-    await requireAdmin();
-    const mapsetIds = parseMapsetIds(fileContent);
+    return actionResult(async () => {
+        await requireAdmin();
+        const mapsetIds = parseMapsetIds(fileContent);
 
-    if (mapsetIds.length > MAX_BULK_MAPSETS) {
-        throw new Error(`Too many mapsets. Maximum is ${MAX_BULK_MAPSETS}.`);
-    }
-
-    const total = mapsetIds.length;
-    const results: Array<{ id: number; success: boolean; error?: string; note?: string }> = [];
-
-    console.log(`Found ${total} mapsets to process.`);
-
-    for (let i = 0; i < mapsetIds.length; i++) {
-        const mapsetId = mapsetIds[i];
-        try {
-            const result = await importMapset(mapsetId);
-            if (result.success) {
-                results.push({ id: mapsetId, success: true, note: result.note });
-            } else {
-                results.push({ id: mapsetId, success: false, error: result.error });
-            }
-        } catch (error) {
-            results.push({ id: mapsetId, success: false, error: String(error) });
+        if (mapsetIds.length > MAX_BULK_MAPSETS) {
+            throw new UserFacingError(`Too many mapsets. Maximum is ${MAX_BULK_MAPSETS}.`);
         }
-    }
 
-    return {
-        total,
-        successful: results.filter((r) => r.success).length,
-        failed: results.filter((r) => !r.success).length,
-        results,
-    };
+        const total = mapsetIds.length;
+        const results: Array<{ id: number; success: boolean; error?: string; note?: string }> = [];
+
+        console.log(`Found ${total} mapsets to process.`);
+
+        for (let i = 0; i < mapsetIds.length; i++) {
+            const mapsetId = mapsetIds[i];
+            try {
+                const result = await importMapset(mapsetId);
+                if (result.success) {
+                    results.push({ id: mapsetId, success: true, note: result.note });
+                } else {
+                    results.push({ id: mapsetId, success: false, error: result.error });
+                }
+            } catch (error) {
+                results.push({ id: mapsetId, success: false, error: String(error) });
+            }
+        }
+
+        return {
+            total,
+            successful: results.filter((r) => r.success).length,
+            failed: results.filter((r) => !r.success).length,
+            results,
+        };
+    });
 }
 
 export async function removeMapset(rawMapsetId: number): Promise<void> {

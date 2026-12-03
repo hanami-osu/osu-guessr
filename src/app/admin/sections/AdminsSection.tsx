@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { unwrap } from "@/lib/action-result";
 import { listAdmins, setAdmin, type AdminUser } from "../actions/admins";
 import { AdminGroup, AdminSection, EmptyRow, useAdminAction } from "../ui";
 
@@ -23,7 +24,7 @@ export default function AdminsSection() {
         event.preventDefault();
         if (
             await run(
-                () => setAdmin(Number(userId), true),
+                () => unwrap(setAdmin(Number(userId), true)),
                 (message) => message,
             )
         ) {
@@ -36,7 +37,7 @@ export default function AdminsSection() {
         if (!confirm(`Remove admin access from ${admin.username}?`)) return;
         if (
             await run(
-                () => setAdmin(admin.banchoId, false),
+                () => unwrap(setAdmin(admin.banchoId, false)),
                 (message) => message,
             )
         )
