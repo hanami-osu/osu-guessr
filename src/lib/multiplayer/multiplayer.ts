@@ -68,10 +68,6 @@ export type LobbyChatMessage = LobbyMessageBase & { kind?: "chat"; message: stri
 export type LobbyEventMessage = LobbyMessageBase & { kind: LobbyEventKind };
 export type MultiplayerMessage = LobbyChatMessage | LobbyEventMessage;
 
-export function isLobbyEvent(message: MultiplayerMessage): message is LobbyEventMessage {
-    return message.kind !== undefined && message.kind !== "chat";
-}
-
 /** Why a start was cancelled, or what the lobby asks of its players. Each client words it in its reader's language. */
 export interface LobbyNotice {
     kind: "player_left" | "player_not_ready" | "players_unavailable" | "host_changed" | "start_cancelled" | "next_match";

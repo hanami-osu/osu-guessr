@@ -42,11 +42,11 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { isLobbyEvent, type MultiplayerLobby, type MultiplayerPlayer } from "@/lib/multiplayer/multiplayer";
+import type { MultiplayerLobby, MultiplayerPlayer } from "@/lib/multiplayer/multiplayer";
 import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
 import { liveBattleRoyaleRound, roundsSurvived } from "@/lib/multiplayer/battle-royale";
 import MultiplayerStandings, { roundGuessLabel } from "@/app/games/shared/components/MultiplayerStandings";
-import MultiplayerChat, { LobbyEventText } from "@/app/games/shared/components/MultiplayerChat";
+import MultiplayerChat, { isLobbyEvent, LobbyEventText } from "@/app/games/shared/components/MultiplayerChat";
 import BattleRoyalePlayAlong from "./BattleRoyalePlayAlong";
 
 type LobbyAction = "start" | "cancel-start" | "ready" | "room-settings" | "reset" | "leave" | "copy" | `kick:${number}` | `host:${number}`;

@@ -3,10 +3,14 @@
 import { FormEvent, useLayoutEffect, useRef, useState } from "react";
 import { Send, Users } from "lucide-react";
 import Link from "next/link";
-import { isLobbyEvent, type LobbyEventMessage, type MultiplayerLobby } from "@/lib/multiplayer/multiplayer";
+import type { LobbyEventMessage, MultiplayerLobby, MultiplayerMessage } from "@/lib/multiplayer/multiplayer";
 import { useTranslationsContext } from "@/context/translations-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+export function isLobbyEvent(message: MultiplayerMessage): message is LobbyEventMessage {
+    return message.kind !== undefined && message.kind !== "chat";
+}
 
 /** A lobby event worded in the reader's language, linking the player it is about. */
 export function LobbyEventText({ event }: { event: LobbyEventMessage }) {
