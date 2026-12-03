@@ -80,7 +80,7 @@ export default function GameScreen({
         answered: revealed,
         resultReceived: false,
         runOver: isFinalRound,
-        startFailed: Boolean(startupError),
+        failed: Boolean(startupError),
     });
     const {
         request: multiplayerRequest,

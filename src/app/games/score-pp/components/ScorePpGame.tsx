@@ -1,12 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { unwrap } from "@/lib/action-result";
 import { useRouter } from "next/navigation";
-import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useTranslationsContext } from "@/context/translations-provider";
+import { unwrap } from "@/lib/action-result";
 import {
     GameMode,
     type GameRunType,
@@ -36,19 +34,20 @@ import type {
 import { ReportDialog } from "@/components/ReportDialog";
 import { LeaveGameDialog } from "@/components/LeaveGameDialog";
 import GameActionButton from "@/app/games/shared/components/GameActionButton";
+import GameErrorAlert from "@/app/games/shared/components/GameErrorAlert";
 import GameShortcuts from "@/app/games/shared/components/GameShortcuts";
 import GameStartError from "@/app/games/shared/components/GameStartError";
+import GameHeader from "@/app/games/shared/components/Header";
+import LobbySidebar from "@/app/games/shared/components/LobbySidebar";
 import { useRoundAdvanceCountdown } from "@/app/games/shared/hooks/useRoundAdvanceCountdown";
 import { useGameKeyboardShortcuts } from "@/app/games/shared/hooks/useGameKeyboardShortcuts";
+import { useHoverPause } from "@/app/games/shared/hooks/useHoverPause";
+import { useHeldUntilRevealed, useLobbyRound } from "@/app/games/shared/hooks/useLobbyRound";
 import { usePreventUnload } from "@/app/games/shared/hooks/usePreventUnload";
-import GameHeader from "@/app/games/shared/components/Header";
-import MultiplayerStandings from "@/app/games/shared/components/MultiplayerStandings";
-import MultiplayerChat from "@/app/games/shared/components/MultiplayerChat";
-import ScorePpCard from "./ScorePpCard";
-import { liveBattleRoyaleRound } from "@/lib/multiplayer/battle-royale";
-import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
+import { useShowResults } from "@/app/games/shared/hooks/useShowResults";
 import { useLeaveConfirmation } from "@/hooks/useLeaveGameGuard";
 import { readGuestDailyAttempt, writeGuestDailyAttempt } from "@/lib/game/daily-client";
+import ScorePpCard from "./ScorePpCard";
 
 type ScorePpError = "start" | "load" | "submit" | "end" | "unavailable";
 
@@ -69,11 +68,7 @@ export default function ScorePpGame({
 }) {
     const router = useRouter();
     const { t } = useTranslationsContext();
-    const scoreUrl = useCallback(
-        (runSessionId: string) =>
-            multiplayerLobbyCode ? `/multiplayer/${encodeURIComponent(multiplayerLobbyCode)}` : `/scores/${runSessionId}`,
-        [multiplayerLobbyCode],
-    );
+    const showResults = useShowResults(GameMode.ScorePp, isGuestDaily, multiplayerLobbyCode);
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [pair, setPair] = useState<ScorePpPublicPair | null>(null);
     const [resolution, setResolution] = useState<ScorePpResolution | null>(null);
@@ -94,34 +89,34 @@ export default function ScorePpGame({
     const [error, setError] = useState<ScorePpError | null>(null);
     const leave = useLeaveConfirmation(Boolean(sessionId && !terminalRound));
     const deadline = useRef(0);
-    const advancePausedRef = useRef(false);
-    const publicStatsRef = useRef<{ points: number; streak: number; maxStreak: number; mistakes: number } | null>(null);
+    const { pausedRef, pauseHandlers } = useHoverPause();
     const resolving = useRef(false);
     const starting = useRef(false);
     const loadingRound = useRef(false);
     const navigatingToResults = useRef(false);
+
+    const lobbyRound = useLobbyRound({
+        lobbyCode: multiplayerLobbyCode,
+        round,
+        answered: submittedRound || Boolean(resolution),
+        resultReceived: Boolean(resolution),
+        runOver: terminalRound,
+        failed: Boolean(error),
+    });
     const {
-        lobby: multiplayerLobby,
-        userId: multiplayerUserId,
-        presenceUserIds,
-        roundState: multiplayerRoundState,
-        error: multiplayerError,
         request: multiplayerRequest,
-        sendReady,
-        sendChat,
-    } = useMultiplayerSocket(multiplayerLobbyCode, round);
+        answered,
+        readyToAdvance,
+        everyoneReady,
+        waitingForGuesses,
+        waitingForReady,
+        resultVisible,
+        canAdvance,
+    } = lobbyRound;
 
-    const battleRoyaleFinished =
-        multiplayerLobby?.battleRoyale && multiplayerLobby.players.find((player) => player.userId === multiplayerUserId)?.finished;
-    const followSurvivors = battleRoyaleFinished && (error || liveBattleRoyaleRound(multiplayerLobby) > round);
-    useEffect(() => {
-        if (followSurvivors && multiplayerLobbyCode) router.replace(`/multiplayer/${encodeURIComponent(multiplayerLobbyCode)}`);
-    }, [followSurvivors, multiplayerLobbyCode, router]);
-
-    useEffect(() => {
-        if (resolution) return;
-        publicStatsRef.current = { points, streak, maxStreak, mistakes };
-    }, [maxStreak, mistakes, points, resolution, streak]);
+    const liveStats = { points, streak, maxStreak, mistakes };
+    const heldStats = useHeldUntilRevealed(liveStats, Boolean(resolution));
+    const shownStats = waitingForGuesses ? heldStats : liveStats;
 
     const applyResolution = useCallback((result: ScorePpResolution) => {
         setSelectedScoreId(result.selectedScoreId);
@@ -146,10 +141,7 @@ export default function ScorePpGame({
 
             if (state.terminal && !state.resolution?.terminal) {
                 setTerminalRound(true);
-                if (isGuestDaily) {
-                    writeGuestDailyAttempt(GameMode.ScorePp, { status: "completed", sessionId: runSessionId });
-                    router.replace(`/daily/result/${runSessionId}`);
-                } else router.replace(state.saved ? scoreUrl(runSessionId) : "/");
+                showResults(runSessionId, state.saved);
                 return;
             }
 
@@ -167,7 +159,7 @@ export default function ScorePpGame({
                 setTimeLeft(Math.max(0, Math.ceil((state.deadlineAt - Date.now()) / 1000)));
             }
         },
-        [applyResolution, isGuestDaily, router, scoreUrl],
+        [applyResolution, showResults],
     );
 
     const recoverRun = useCallback(
@@ -199,10 +191,7 @@ export default function ScorePpGame({
                     : await unwrap(getScorePpRoundAction(runSessionId, roundNumber));
                 if (loaded.terminal) {
                     setTerminalRound(true);
-                    if (isGuestDaily) {
-                        writeGuestDailyAttempt(GameMode.ScorePp, { status: "completed", sessionId: runSessionId });
-                        router.replace(`/daily/result/${runSessionId}`);
-                    } else router.replace(loaded.saved ? scoreUrl(runSessionId) : "/");
+                    showResults(runSessionId, loaded.saved);
                     return;
                 }
                 if (!loaded.pair || loaded.deadlineAt === null) {
@@ -227,7 +216,7 @@ export default function ScorePpGame({
                 setIsLoading(false);
             }
         },
-        [isGuestDaily, multiplayerLobbyCode, multiplayerRequest, recoverRun, router, scoreUrl],
+        [multiplayerLobbyCode, multiplayerRequest, recoverRun, showResults],
     );
 
     const startRun = useCallback(async () => {
@@ -272,7 +261,7 @@ export default function ScorePpGame({
 
     const resolveGuess = useCallback(
         async (scoreId: string | null, submissionType: "guess" | "skip" | "timeout") => {
-            if (!sessionId || !pair || resolution || submittedRound || multiplayerRoundState?.submitted || resolving.current) return;
+            if (!sessionId || !pair || answered || resolving.current) return;
             resolving.current = true;
             setIsSubmitting(true);
             setSelectedScoreId(scoreId);
@@ -303,17 +292,7 @@ export default function ScorePpGame({
                 setIsSubmitting(false);
             }
         },
-        [
-            applyResolution,
-            multiplayerLobbyCode,
-            multiplayerRequest,
-            multiplayerRoundState?.submitted,
-            pair,
-            recoverRun,
-            resolution,
-            sessionId,
-            submittedRound,
-        ],
+        [answered, applyResolution, multiplayerLobbyCode, multiplayerRequest, pair, recoverRun, sessionId],
     );
 
     useEffect(() => {
@@ -326,7 +305,7 @@ export default function ScorePpGame({
     }, [multiplayerLobbyCode, recoverRun, resolution, sessionId, submittedRound]);
 
     useEffect(() => {
-        if (!pair || resolution || submittedRound || multiplayerRoundState?.submitted || isLoading) return;
+        if (!pair || answered || isLoading) return;
 
         const updateTimer = () => {
             const seconds = Math.max(0, Math.ceil((deadline.current - Date.now()) / 1000));
@@ -337,89 +316,34 @@ export default function ScorePpGame({
         updateTimer();
         const timer = window.setInterval(updateTimer, 250);
         return () => window.clearInterval(timer);
-    }, [isLoading, multiplayerRoundState?.submitted, pair, resolution, resolveGuess, submittedRound]);
+    }, [answered, isLoading, pair, resolveGuess]);
 
     const nextRound = useCallback(async () => {
-        if (!resolution || !sessionId || isLoading || isSubmitting || navigatingToResults.current) return;
-        if (multiplayerLobbyCode && !(battleRoyaleFinished && terminalRound)) {
-            if (!multiplayerRoundState?.allSubmitted) return;
-            if (!multiplayerRoundState.ready) {
-                sendReady(round);
-                return;
-            }
-            if (!multiplayerRoundState.allReady) return;
-        }
+        if (!resolution || !sessionId || isLoading || isSubmitting || navigatingToResults.current || !readyToAdvance()) return;
         if (terminalRound) {
             navigatingToResults.current = true;
             setIsLoading(true);
-            if (isGuestDaily) {
-                writeGuestDailyAttempt(GameMode.ScorePp, { status: "completed", sessionId });
-                router.replace(`/daily/result/${sessionId}`);
-            } else router.replace(scoreUrl(sessionId));
+            showResults(sessionId);
             return;
         }
         await loadRound(sessionId, round + 1);
-    }, [
-        battleRoyaleFinished,
-        isGuestDaily,
-        isLoading,
-        isSubmitting,
-        loadRound,
-        multiplayerLobbyCode,
-        multiplayerRoundState,
-        resolution,
-        round,
-        router,
-        scoreUrl,
-        sendReady,
-        sessionId,
-        terminalRound,
-    ]);
+    }, [isLoading, isSubmitting, loadRound, readyToAdvance, resolution, round, sessionId, showResults, terminalRound]);
 
-    const hasSubmittedRound = submittedRound || Boolean(multiplayerRoundState?.submitted);
-    const resultVisible = !multiplayerLobbyCode || Boolean(multiplayerRoundState?.allSubmitted || resolution);
-    const waitingForGuesses = Boolean(multiplayerLobbyCode && (hasSubmittedRound || resolution) && !resultVisible);
-    const waitingForReady = Boolean(!battleRoyaleFinished && multiplayerRoundState?.ready && !multiplayerRoundState.allReady);
     const visibleResolution = resultVisible ? resolution : null;
     const gameOver = isContinuousVariant(gameVariant) && terminalRound && Boolean(visibleResolution);
-    const publicStats = waitingForGuesses ? publicStatsRef.current : null;
-    const canAdvanceRound = !multiplayerLobbyCode || Boolean(multiplayerRoundState?.allSubmitted);
-    const showAdvanceCountdown = Boolean(
-        resolution && canAdvanceRound && !(multiplayerLobby?.battleRoyale && multiplayerLobby.status === "finished"),
-    );
-    const participantCount = multiplayerRoundState?.participantCount ?? multiplayerLobby?.players.length ?? 0;
-    const waitingLabel = t.game.status.waitingForPlayers
-        .replace("{submitted}", String(multiplayerRoundState?.submittedCount ?? 0))
-        .replace("{total}", String(participantCount));
-    const readyLabel = t.game.status.readyPlayers
-        .replace("{ready}", String(multiplayerRoundState?.readyCount ?? 0))
-        .replace("{total}", String(participantCount));
-    const baseNextRoundLabel = terminalRound
-        ? t.game.actions.viewResults
-        : t.game.actions.nextRoundTime.replace("{seconds}", String(revealCountdown));
-    const multiplayerNextRoundLabel = terminalRound ? t.game.actions.viewResults : t.game.actions.nextRound;
-    const nextRoundLabel =
-        battleRoyaleFinished && terminalRound
-            ? multiplayerLobby?.status === "finished"
-                ? t.game.actions.viewResults
-                : "Play along"
-            : waitingForGuesses
-              ? waitingLabel
-              : multiplayerLobbyCode && resolution
-                ? `${multiplayerNextRoundLabel} · ${readyLabel}`
-                : baseNextRoundLabel;
+    const showAdvanceCountdown = Boolean(resolution) && canAdvance && !lobbyRound.matchOver;
 
+    // Lobby rounds move on for everyone together, as soon as the last player readies up.
     useEffect(() => {
-        if (!resolution || terminalRound || !multiplayerRoundState?.ready || !multiplayerRoundState.allReady || isLoading || isSubmitting)
-            return;
+        if (!resolution || terminalRound || !everyoneReady || isLoading || isSubmitting) return;
         void nextRound();
-    }, [isLoading, isSubmitting, multiplayerRoundState?.allReady, multiplayerRoundState?.ready, nextRound, resolution, terminalRound]);
+    }, [everyoneReady, isLoading, isSubmitting, nextRound, resolution, terminalRound]);
 
     useRoundAdvanceCountdown({
         enabled: showAdvanceCountdown && !isLoading && !isReportDialogOpen && !error,
         isDaily: gameRunType === "daily",
         multiplayerRoundKey: multiplayerLobbyCode && sessionId ? `${sessionId}:${round}` : undefined,
-        pausedRef: advancePausedRef,
+        pausedRef,
         onAdvance: nextRound,
         setSeconds: setRevealCountdown,
     });
@@ -430,8 +354,8 @@ export default function ScorePpGame({
 
     useGameKeyboardShortcuts({
         disabled: isReportDialogOpen,
-        onNextRound: resolution && canAdvanceRound && !waitingForReady ? nextRound : undefined,
-        onSkip: pair && !resolution && !hasSubmittedRound && !isLoading && !isSubmitting ? skipRound : undefined,
+        onNextRound: resolution && canAdvance && !waitingForReady ? nextRound : undefined,
+        onSkip: pair && !answered && !isLoading && !isSubmitting ? skipRound : undefined,
     });
 
     usePreventUnload(
@@ -447,11 +371,8 @@ export default function ScorePpGame({
         async (href?: string) => {
             if (!sessionId || isLoading || isSubmitting) return;
             if (terminalRound) {
-                if (isGuestDaily) {
-                    writeGuestDailyAttempt(GameMode.ScorePp, { status: "completed", sessionId });
-                    router.replace(`/daily/result/${sessionId}`);
-                } else if (href) router.push(href);
-                else router.replace(scoreUrl(sessionId));
+                if (href && !isGuestDaily) router.push(href);
+                else showResults(sessionId);
                 return;
             }
 
@@ -466,10 +387,7 @@ export default function ScorePpGame({
                     return;
                 }
                 if (href) router.push(href);
-                else if (isGuestDaily && gameRunType === "daily") {
-                    writeGuestDailyAttempt(GameMode.ScorePp, { status: "completed", sessionId });
-                    router.replace(`/daily/result/${sessionId}`);
-                } else router.replace(result === null ? "/" : scoreUrl(sessionId));
+                else showResults(sessionId, result !== null);
             } catch {
                 const recovered = await recoverRun(sessionId);
                 if (!recovered?.terminal) setError("end");
@@ -478,7 +396,6 @@ export default function ScorePpGame({
             }
         },
         [
-            gameRunType,
             isGuestDaily,
             isLoading,
             isSubmitting,
@@ -487,20 +404,16 @@ export default function ScorePpGame({
             multiplayerRequest,
             recoverRun,
             router,
-            scoreUrl,
             sessionId,
+            showResults,
             terminalRound,
         ],
     );
 
     const requestExit = useCallback(() => {
-        if (terminalRound && sessionId) {
-            if (isGuestDaily) router.replace(`/daily/result/${sessionId}`);
-            else router.replace(scoreUrl(sessionId));
-            return;
-        }
-        leave.requestExit();
-    }, [isGuestDaily, leave, router, scoreUrl, sessionId, terminalRound]);
+        if (terminalRound && sessionId) showResults(sessionId);
+        else leave.requestExit();
+    }, [leave, sessionId, showResults, terminalRound]);
 
     if (!sessionId && error === "start" && !isLoading) {
         return <GameStartError message={t.game.scorePp.errors.start} onRetry={startRun} />;
@@ -509,42 +422,39 @@ export default function ScorePpGame({
     return (
         <div className="game-container py-4 md:py-6 [&>header]:mb-3">
             <GameHeader
-                streak={publicStats?.streak ?? streak}
-                points={publicStats?.points ?? points}
+                streak={shownStats.streak}
+                points={shownStats.points}
                 timeLeft={showAdvanceCountdown ? revealCountdown : timeLeft}
                 currentRound={round}
                 totalRounds={gameRunType === "daily" ? DAILY_ROUNDS : MAX_ROUNDS}
                 mode={GameMode.ScorePp}
                 gameVariant={gameVariant}
                 gameRunType={gameRunType}
-                maxStreak={publicStats?.maxStreak ?? maxStreak}
-                mistakes={publicStats?.mistakes ?? mistakes}
+                maxStreak={shownStats.maxStreak}
+                mistakes={shownStats.mistakes}
                 timerDuration={showAdvanceCountdown ? AUTO_ADVANCE_DELAY_MS / 1000 : undefined}
                 gameOver={gameOver}
-                battleRoyale={multiplayerLobby?.battleRoyale}
+                battleRoyale={lobbyRound.lobby?.battleRoyale}
             />
             <div className={multiplayerLobbyCode ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] xl:gap-8" : ""}>
                 <div className="min-w-0">
-                    {error && (
-                        <Alert variant="destructive" className="mb-4">
-                            <AlertCircle className="size-4" />
-                            <AlertTitle>{t.game.scorePp.unavailable}</AlertTitle>
-                            <AlertDescription className="mt-2 flex flex-wrap items-center gap-3">
+                    {error ? (
+                        <GameErrorAlert title={t.game.scorePp.unavailable} className="mb-4">
+                            <div className="mt-2 flex flex-wrap items-center gap-3">
                                 <span>{t.game.scorePp.errors[error]}</span>
                                 {sessionId && (
                                     <Button size="sm" variant="outline" onClick={() => void loadRound(sessionId, requestedRound)}>
                                         {t.game.actions.retry}
                                     </Button>
                                 )}
-                            </AlertDescription>
-                        </Alert>
-                    )}
-                    {multiplayerError && !error && (
-                        <Alert variant="destructive" className="mb-4">
-                            <AlertCircle className="size-4" />
-                            <AlertTitle>{t.game.scorePp.unavailable}</AlertTitle>
-                            <AlertDescription>{multiplayerError}</AlertDescription>
-                        </Alert>
+                            </div>
+                        </GameErrorAlert>
+                    ) : (
+                        lobbyRound.error && (
+                            <GameErrorAlert title={t.game.scorePp.unavailable} className="mb-4">
+                                {lobbyRound.error}
+                            </GameErrorAlert>
+                        )
                     )}
 
                     <div className="mb-3">
@@ -552,21 +462,7 @@ export default function ScorePpGame({
                     </div>
 
                     {pair ? (
-                        <div
-                            className="grid items-stretch md:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)]"
-                            onMouseEnter={() => {
-                                advancePausedRef.current = true;
-                            }}
-                            onMouseLeave={() => {
-                                advancePausedRef.current = false;
-                            }}
-                            onFocusCapture={() => {
-                                advancePausedRef.current = true;
-                            }}
-                            onBlurCapture={(event) => {
-                                if (!event.currentTarget.contains(event.relatedTarget)) advancePausedRef.current = false;
-                            }}
-                        >
+                        <div className="grid items-stretch md:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)]" {...pauseHandlers}>
                             <ScorePpCard
                                 key={`${pair.id}-${pair.left.sourceScoreId}`}
                                 score={pair.left}
@@ -575,7 +471,7 @@ export default function ScorePpGame({
                                 isHigher={visibleResolution?.higherScoreId === pair.left.sourceScoreId}
                                 selected={selectedScoreId === pair.left.sourceScoreId}
                                 revealed={Boolean(visibleResolution)}
-                                disabled={Boolean(resolution) || hasSubmittedRound || isLoading || isSubmitting}
+                                disabled={answered || isLoading || isSubmitting}
                                 onChoose={() => void resolveGuess(pair.left.sourceScoreId, "guess")}
                             />
                             <div className="flex items-center gap-3 py-1 text-xs font-bold text-muted-foreground md:flex-col md:py-0">
@@ -591,7 +487,7 @@ export default function ScorePpGame({
                                 isHigher={visibleResolution?.higherScoreId === pair.right.sourceScoreId}
                                 selected={selectedScoreId === pair.right.sourceScoreId}
                                 revealed={Boolean(visibleResolution)}
-                                disabled={Boolean(resolution) || hasSubmittedRound || isLoading || isSubmitting}
+                                disabled={answered || isLoading || isSubmitting}
                                 onChoose={() => void resolveGuess(pair.right.sourceScoreId, "guess")}
                             />
                         </div>
@@ -636,14 +532,14 @@ export default function ScorePpGame({
                                 onClick={() => void nextRound()}
                                 disabled={isLoading || isSubmitting || waitingForGuesses || waitingForReady}
                             >
-                                {nextRoundLabel}
+                                {lobbyRound.nextRoundLabel(revealCountdown)}
                             </GameActionButton>
                         )}
-                        {!resolution && pair && !hasSubmittedRound && (
+                        {pair && !answered && (
                             <GameActionButton
                                 intent="skip"
                                 className="w-full sm:w-auto sm:min-w-44 sm:justify-self-end"
-                                onClick={() => void resolveGuess(null, "skip")}
+                                onClick={skipRound}
                                 disabled={isLoading || isSubmitting}
                             >
                                 {isOnLastLife(gameVariant, mistakes) ? t.game.input.giveUp : t.game.input.skip}
@@ -670,16 +566,14 @@ export default function ScorePpGame({
                         )}
                     </div>
                 </div>
-                {multiplayerLobby && (
-                    <aside className="min-w-0 space-y-5">
-                        <MultiplayerStandings
-                            lobby={multiplayerLobby}
-                            presenceUserIds={presenceUserIds}
-                            currentUserId={multiplayerUserId}
-                            currentRound={round}
-                        />
-                        <MultiplayerChat lobby={multiplayerLobby} sendMessage={sendChat} />
-                    </aside>
+                {lobbyRound.lobby && (
+                    <LobbySidebar
+                        lobby={lobbyRound.lobby}
+                        presenceUserIds={lobbyRound.presenceUserIds}
+                        currentUserId={lobbyRound.userId}
+                        currentRound={round}
+                        sendMessage={lobbyRound.sendChat}
+                    />
                 )}
             </div>
             <LeaveGameDialog
