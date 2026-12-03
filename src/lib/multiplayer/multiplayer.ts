@@ -54,13 +54,28 @@ export interface MultiplayerRoundState {
     participantCount: number;
 }
 
-export interface MultiplayerMessage {
+/** Something that happened in the lobby. Each client words it in its reader's language; `username` is who it is about. */
+export type LobbyEventKind = "join" | "leave" | "setup_changed" | "host_disconnected";
+
+interface LobbyMessageBase {
     id: string;
     userId: number;
     username: string;
-    message: string;
     sentAt: string;
-    kind?: "chat" | "join" | "leave" | "system";
+}
+
+export type LobbyChatMessage = LobbyMessageBase & { kind?: "chat"; message: string };
+export type LobbyEventMessage = LobbyMessageBase & { kind: LobbyEventKind };
+export type MultiplayerMessage = LobbyChatMessage | LobbyEventMessage;
+
+export function isLobbyEvent(message: MultiplayerMessage): message is LobbyEventMessage {
+    return message.kind !== undefined && message.kind !== "chat";
+}
+
+/** Why a start was cancelled, or what the lobby asks of its players. Each client words it in its reader's language. */
+export interface LobbyNotice {
+    kind: "player_left" | "player_not_ready" | "players_unavailable" | "host_changed" | "start_cancelled" | "next_match";
+    username?: string;
 }
 
 export interface MultiplayerLobby {
@@ -77,7 +92,7 @@ export interface MultiplayerLobby {
     matchId: string;
     startAt: number | null;
     setupVersion: number;
-    notice: string | null;
+    notice: LobbyNotice | null;
     players: MultiplayerPlayer[];
     messages: MultiplayerMessage[];
 }
@@ -187,7 +202,9 @@ export function resetPlayerForMatch(player: MultiplayerPlayer, round: number): M
 
 export function appendLobbyMessage(
     lobby: MultiplayerLobby,
-    message: Omit<MultiplayerMessage, "id" | "sentAt"> & { sentAt?: string },
+    message: Pick<LobbyMessageBase, "userId" | "username"> & { sentAt?: string } & (
+            Pick<LobbyChatMessage, "message"> | Pick<LobbyEventMessage, "kind">
+        ),
 ): void {
     lobby.messages.push({ id: crypto.randomUUID(), sentAt: new Date().toISOString(), ...message });
     lobby.messages = lobby.messages.slice(-MESSAGE_HISTORY_LIMIT);
@@ -205,8 +222,8 @@ async function removeLeavingPlayer(
     player: MultiplayerPlayer,
     nextHost: (remaining: MultiplayerPlayer[]) => MultiplayerPlayer,
 ): Promise<void> {
-    cancelMultiplayerCountdown(lobby, `${player.username} left. Start cancelled.`);
-    appendLobbyMessage(lobby, { userId: player.userId, username: player.username, message: "left the lobby.", kind: "leave" });
+    cancelMultiplayerCountdown(lobby, { kind: "player_left", username: player.username });
+    appendLobbyMessage(lobby, { userId: player.userId, username: player.username, kind: "leave" });
     lobby.players = lobby.players.filter((item) => item.userId !== player.userId);
     if (lobby.players.length === 0) {
         await deleteMultiplayerLobby(lobby.code);
@@ -222,7 +239,7 @@ export function isMultiplayerLobbyHost(lobby: MultiplayerLobby, userId: number):
     return lobby.hostId === userId;
 }
 
-export function cancelMultiplayerCountdown(lobby: MultiplayerLobby, reason: string): void {
+export function cancelMultiplayerCountdown(lobby: MultiplayerLobby, reason: LobbyNotice): void {
     if (lobby.status !== "starting") return;
     lobby.status = "waiting";
     lobby.startAt = null;
@@ -238,7 +255,7 @@ export async function finishMultiplayerCountdown(code: string): Promise<void> {
             lobby.players.length < 2 ||
             lobby.players.some((player) => !present.has(player.userId) || (player.userId !== lobby.hostId && !player.ready))
         ) {
-            cancelMultiplayerCountdown(lobby, "A player is no longer ready or connected. Start cancelled.");
+            cancelMultiplayerCountdown(lobby, { kind: "players_unavailable" });
             for (const player of lobby.players) if (!present.has(player.userId)) player.ready = false;
         } else {
             lobby.status = "playing";
@@ -379,12 +396,7 @@ export async function cleanupDisconnectedMultiplayerPlayer(code: string, userId:
             const nextHost = lobby.players.find((item) => item.userId !== userId && present.has(item.userId));
             if (!nextHost) return;
             lobby.hostId = nextHost.userId;
-            appendLobbyMessage(lobby, {
-                userId: nextHost.userId,
-                username: nextHost.username,
-                message: `${nextHost.username} is now host because the previous host disconnected.`,
-                kind: "system",
-            });
+            appendLobbyMessage(lobby, { userId: nextHost.userId, username: nextHost.username, kind: "host_disconnected" });
             await writeMultiplayerLobby(lobby);
             return;
         }

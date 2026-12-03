@@ -354,7 +354,7 @@
             "nextRoundTime": "Sonraki Tur ({seconds}sn)",
             "viewResults": "Sonuçları Görüntüle",
             "retry": "Tekrar Dene",
-            "playAlong": "Play along"
+            "playAlong": "Puansız oyna"
         },
         "shortcuts": {
             "title": "Klavye kısayolları",
@@ -457,11 +457,11 @@
             "continueChallenge": "Meydan okumaya devam et",
             "title": "Günlük Meydan Okuma",
             "chooseMode": "Bugünün ortak meydan okuması için bir oyun modu seç.",
-            "signInToSave": "Sign in to save results",
-            "saveResults": "Save results to profile",
-            "claimAlreadyPlayed": "This account has already completed today's Daily Challenge for this mode.",
-            "guestSessionExpired": "This daily session has expired.",
-            "claimFailed": "These results could not be saved to this account."
+            "signInToSave": "Sonuçları kaydetmek için giriş yap",
+            "saveResults": "Sonuçları profile kaydet",
+            "claimAlreadyPlayed": "Bu hesap bugünün Günlük Meydan Okuma'sını bu mod için zaten tamamladı.",
+            "guestSessionExpired": "Bu günlük oturumun süresi doldu.",
+            "claimFailed": "Bu sonuçlar bu hesaba kaydedilemedi."
         }
     },
     "leaderboard": {
@@ -489,7 +489,7 @@
                 "classic": "Klasik Mod",
                 "survival": "Hayatta Kalma Modu",
                 "death": "Ölüm Modu",
-                "daily": "Daily Challenge"
+                "daily": "Günlük Meydan Okuma"
             }
         },
         "table": {
@@ -565,12 +565,12 @@
                 "bestStreak": "En iyi günlük seri",
                 "timeAnswering": "Yanıtlama süresi",
                 "calendarTitle": "Günlük Meydan Okuma Takvimi",
-                "perfect": "Perfect",
+                "perfect": "Kusursuz",
                 "calendarEmpty": "İlk günlük meydan okuma 15 Kasım 2026'da başlıyor.",
                 "played": "Tamamlandı",
                 "missed": "Kaçırıldı",
                 "today": "Bugün",
-                "currentStreak": "Current Daily Streak"
+                "currentStreak": "Mevcut Günlük Seri"
             }
         },
         "notFound": {
@@ -972,5 +972,189 @@
         "description": "Site kilitliyken yalnızca site sahibi erişebilir.",
         "title": "Site Kilitli",
         "until": "Site {date} tarihine kadar geçici olarak kilitli."
+    },
+    "multiplayer": {
+        "title": "Çok Oyunculu",
+        "round": "Tur {round}",
+        "playerCount": "{count}/{max} oyuncu",
+        "points": "{points} puan",
+        "pts": "puan",
+        "variants": {
+            "classic": "Klasik",
+            "survival": "Hayatta Kalma",
+            "death": "Ölüm",
+            "battle_royale": "Battle Royale"
+        },
+        "browser": {
+            "heading": "Birlikte oyna",
+            "joinByCode": "Kodla katıl",
+            "lobbyCode": "Lobi kodu",
+            "join": "Katıl",
+            "createRoom": "Oda oluştur",
+            "defaultName": "{username} kullanıcısının lobisi",
+            "namePlaceholder": "Lobim",
+            "privateDescription": "Aktif lobilerde gizlenir ve yalnızca kodla katılınabilir.",
+            "create": "Lobi oluştur",
+            "creating": "Oluşturuluyor...",
+            "signInToCreate": "Oluşturmak için giriş yap",
+            "activeLobbies": "Aktif lobiler",
+            "refresh": "Yenile",
+            "empty": "Henüz aktif lobi yok.",
+            "hostedBy": "host: {host}",
+            "full": "Dolu",
+            "status": {
+                "waiting": "Bekliyor",
+                "starting": "Başlıyor",
+                "playing": "Devam ediyor"
+            }
+        },
+        "settings": {
+            "title": "Oda ayarları",
+            "description": "Oda ve sonraki maç ayarlarını değiştir.",
+            "name": "Lobi adı",
+            "maxPlayers": "Maksimum oyuncu",
+            "capacity": "Oyuncu kapasitesi",
+            "gameMode": "Oyun modu",
+            "variant": "Varyant",
+            "private": "Özel lobi",
+            "privateDescription": "Bu odayı herkese açık listeden gizle.",
+            "save": "Ayarları kaydet",
+            "saving": "Kaydediliyor..."
+        },
+        "lobby": {
+            "joining": "Lobiye katılınıyor...",
+            "connecting": "Lobiye bağlanılıyor...",
+            "removed": "Bu lobiden çıkarıldın.",
+            "backToLobbies": "Lobilere dön",
+            "backToLobby": "Lobiye dön",
+            "spectating": "İzleyici",
+            "leave": "Lobiden ayrıl",
+            "leaving": "Ayrılınıyor...",
+            "private": "Özel",
+            "public": "Herkese açık",
+            "copyInvite": "Daveti kopyala",
+            "copied": "Kopyalandı",
+            "managePlayer": "{username} kullanıcısını yönet",
+            "makeHost": "Host yap",
+            "transferring": "Devrediliyor...",
+            "removePlayer": "Oyuncuyu çıkar",
+            "removing": "Çıkarılıyor...",
+            "matchComplete": "Maç tamamlandı",
+            "nextMatch": "Sonraki maç",
+            "everyoneReady": "Herkes hazır",
+            "waitingForPlayers": "Oyuncular bekleniyor",
+            "youAreReady": "Hazırsın",
+            "readyWhenYouAre": "Hazır olduğunda belirt",
+            "readyToStart": "{ready}/{total} oyuncu başlamaya hazır.",
+            "tellHostReady": "Host'a hazır olduğunu bildir.",
+            "reconnectToReady": "Hazır durumunu güncellemek için yeniden bağlan.",
+            "startGame": "Oyunu başlat",
+            "starting": "Başlatılıyor...",
+            "needEveryoneReady": "Host'un başlatabilmesi için herkesin hazır olması gerekir.",
+            "needEveryoneConnected": "Maçın başlayabilmesi için herkesin bağlı olması gerekir.",
+            "needMorePlayers": "En az bir oyuncu daha davet et.",
+            "readyUp": "Hazırım",
+            "unready": "Hazır değilim",
+            "updating": "Güncelleniyor...",
+            "startingSoon": "Yakında başlıyor",
+            "startingIn": "{seconds}sn içinde başlıyor",
+            "cancelStart": "Başlatmayı iptal et",
+            "cancelling": "İptal ediliyor...",
+            "resultIn": "Sonucun hazır",
+            "matchInProgress": "Maç devam ediyor",
+            "scoredWaiting": "{points} puan kazandın. Diğerleri bekleniyor.",
+            "openingMatch": "Maç açılıyor...",
+            "prepareNextMatch": "Sonraki maçı hazırla",
+            "preparing": "Hazırlanıyor...",
+            "waitingForHost": "Host'un sonraki maçı hazırlaması bekleniyor."
+        },
+        "player": {
+            "you": "Sen",
+            "host": "Host",
+            "ready": "Hazır",
+            "notReady": "Hazır değil",
+            "reconnecting": "Yeniden bağlanılıyor",
+            "disconnected": "Bağlantısı koptu",
+            "offline": "Çevrimdışı",
+            "playing": "Oynuyor",
+            "finished": "Bitirdi",
+            "alive": "Hayatta · Tur {round}",
+            "out": "Elendi · Tur {round}"
+        },
+        "outcomes": {
+            "correct": "Doğru",
+            "incorrect": "Yanlış",
+            "skipped": "Atlandı",
+            "timedOut": "Süre doldu"
+        },
+        "results": {
+            "title": "Final sıralaması",
+            "players": "{count} oyuncu",
+            "roundSurvived": "{count} tur hayatta kaldı",
+            "roundsSurvived": "{count} tur hayatta kaldı",
+            "viewScore": "Skoru görüntüle",
+            "finalRoundGuess": "Son tur tahmini",
+            "finalPlayAlongGuess": "Son puansız tahmin",
+            "breakdownUnavailable": "Tur dökümü kullanılamıyor"
+        },
+        "standings": {
+            "players": "Oyuncular",
+            "roundGuesses": "Tur {round} tahminleri",
+            "alive": "{alive}/{total} hayatta",
+            "answered": "Tur {round} yanıtlandı",
+            "playAlong": "Seyirci tahmini · Puansız"
+        },
+        "playAlong": {
+            "connecting": "Bağlanılıyor…",
+            "waitingForNextRound": "Sonraki tur bekleniyor…",
+            "waitingForPlayers": "Oyuncular bekleniyor…",
+            "playing": "Puansız oynuyorsun",
+            "loading": "Tur yükleniyor…",
+            "loadFailed": "Bu tur yüklenemedi.",
+            "submitFailed": "Tahmin gönderilemedi.",
+            "yourGuess": "Tahminin",
+            "viewStandings": "Final sıralamasını görüntüle"
+        },
+        "chat": {
+            "title": "Lobi sohbeti",
+            "empty": "Henüz mesaj yok.",
+            "placeholder": "Lobiye mesaj yaz...",
+            "label": "Lobiye mesaj yaz",
+            "send": "Mesaj gönder"
+        },
+        "events": {
+            "join": "{username} lobiye katıldı.",
+            "leave": "{username} lobiden ayrıldı.",
+            "setup_changed": "Ayarlar değişti. Tekrar hazır ol.",
+            "host_disconnected": "Önceki host'un bağlantısı koptuğu için {username} artık host."
+        },
+        "notices": {
+            "player_left": "{username} ayrıldı. Başlatma iptal edildi.",
+            "player_not_ready": "{username} hazır değil. Başlatma iptal edildi.",
+            "players_unavailable": "Bir oyuncu artık hazır veya bağlı değil. Başlatma iptal edildi.",
+            "host_changed": "Host değişti. Başlatma iptal edildi.",
+            "start_cancelled": "Host başlatmayı iptal etti.",
+            "next_match": "Bir oyun daha ister misin? Ayarlara göz at ve hazır ol."
+        },
+        "connection": {
+            "lobbyUnavailable": "Bu lobi artık mevcut değil.",
+            "invalidUpdate": "Geçersiz çok oyunculu güncelleme",
+            "connectFailed": "Çok oyunculu moda bağlanılamadı",
+            "reconnecting": "Çok oyunculu bağlantı yeniden kuruluyor"
+        },
+        "errors": {
+            "loadLobbies": "Aktif lobiler yüklenemedi",
+            "create": "Lobi oluşturulamadı",
+            "join": "Lobiye katılınamadı",
+            "updateSettings": "Lobi ayarları güncellenemedi",
+            "start": "Lobi başlatılamadı",
+            "cancelStart": "Başlatma iptal edilemedi",
+            "ready": "Hazır durumu güncellenemedi",
+            "reset": "Lobiye dönülemedi",
+            "leave": "Lobiden ayrılınamadı",
+            "kick": "Oyuncu çıkarılamadı",
+            "transferHost": "Host devredilemedi",
+            "copyInvite": "Davet bağlantısı kopyalanamadı"
+        }
     }
 }

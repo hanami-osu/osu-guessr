@@ -3,9 +3,31 @@
 import { FormEvent, useLayoutEffect, useRef, useState } from "react";
 import { Send, Users } from "lucide-react";
 import Link from "next/link";
-import type { MultiplayerLobby } from "@/lib/multiplayer/multiplayer";
+import { isLobbyEvent, type LobbyEventMessage, type MultiplayerLobby } from "@/lib/multiplayer/multiplayer";
+import { useTranslationsContext } from "@/context/translations-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+
+/** A lobby event worded in the reader's language, linking the player it is about. */
+export function LobbyEventText({ event }: { event: LobbyEventMessage }) {
+    const { t } = useTranslationsContext();
+    const [before, after] = t.multiplayer.events[event.kind].split("{username}");
+    if (after === undefined) return before;
+    return (
+        <>
+            {before}
+            <Link
+                href={`/user/${event.userId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+            >
+                {event.username}
+            </Link>
+            {after}
+        </>
+    );
+}
 
 export default function MultiplayerChat({
     lobby,
@@ -14,6 +36,7 @@ export default function MultiplayerChat({
     lobby?: MultiplayerLobby | null;
     sendMessage(message: string): boolean;
 }) {
+    const { t } = useTranslationsContext();
     const [message, setMessage] = useState("");
     const messagesRef = useRef<HTMLDivElement>(null);
     const stickToBottomRef = useRef(true);
@@ -38,7 +61,7 @@ export default function MultiplayerChat({
 
     return (
         <section className="flex max-h-44 flex-col rounded-lg border border-border/60 bg-card/70">
-            <header className="border-b border-border/60 px-3 py-2 text-xs font-semibold">Lobby chat</header>
+            <header className="border-b border-border/60 px-3 py-2 text-xs font-semibold">{t.multiplayer.chat.title}</header>
             <div
                 ref={messagesRef}
                 className="min-h-0 flex-1 overflow-y-auto px-3 py-2"
@@ -48,10 +71,10 @@ export default function MultiplayerChat({
                 }}
             >
                 {lobby.messages.length === 0 ? (
-                    <p className="text-xs text-muted-foreground">No messages yet.</p>
+                    <p className="text-xs text-muted-foreground">{t.multiplayer.chat.empty}</p>
                 ) : (
                     lobby.messages.map((item, index) => {
-                        if (item.kind === "join" || item.kind === "leave" || item.kind === "system") {
+                        if (isLobbyEvent(item)) {
                             return (
                                 <div
                                     key={item.id}
@@ -59,21 +82,7 @@ export default function MultiplayerChat({
                                 >
                                     <Users className="size-3.5 shrink-0" />
                                     <span>
-                                        {item.kind === "system" ? (
-                                            item.message
-                                        ) : (
-                                            <>
-                                                <Link
-                                                    href={`/user/${item.userId}`}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                                                >
-                                                    {item.username}
-                                                </Link>{" "}
-                                                {item.message}
-                                            </>
-                                        )}
+                                        <LobbyEventText event={item} />
                                     </span>
                                 </div>
                             );
@@ -100,10 +109,17 @@ export default function MultiplayerChat({
                     value={message}
                     onChange={(event) => setMessage(event.target.value)}
                     maxLength={300}
-                    placeholder="Message lobby..."
+                    placeholder={t.multiplayer.chat.placeholder}
+                    aria-label={t.multiplayer.chat.label}
                     className="h-9"
                 />
-                <Button type="submit" size="icon" className="size-9 shrink-0" disabled={!message.trim()} aria-label="Send message">
+                <Button
+                    type="submit"
+                    size="icon"
+                    className="size-9 shrink-0"
+                    disabled={!message.trim()}
+                    aria-label={t.multiplayer.chat.send}
+                >
                     <Send className="size-4" />
                 </Button>
             </form>

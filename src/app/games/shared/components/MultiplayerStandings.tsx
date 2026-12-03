@@ -1,15 +1,24 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import { Check, SkipForward, Users, X } from "lucide-react";
+import { useTranslationsContext } from "@/context/translations-provider";
+import type { Translations } from "@/lib/i18n/translations";
 import type { MultiplayerLobby, MultiplayerPlayer } from "@/lib/multiplayer/multiplayer";
 import { roundsSurvived } from "@/lib/multiplayer/battle-royale";
 
-export function roundGuessLabel(player: MultiplayerPlayer, round: number | undefined) {
+/** Score pp guesses are stored as "Score A" or "Score B"; any other guess is what the player typed. */
+export function guessLabel(t: Translations, guess: string): string {
+    return guess === "Score A" || guess === "Score B" ? t.game.scorePp.results.scoreSide.replace("{side}", guess.slice(-1)) : guess;
+}
+
+export function roundGuessLabel(t: Translations, player: MultiplayerPlayer, round: number | undefined) {
     if (!round) return null;
-    if (player.playAlongGuess?.round === round) return player.playAlongGuess.guess;
+    if (player.playAlongGuess?.round === round) return guessLabel(t, player.playAlongGuess.guess);
     if (player.resultRound !== round) return null;
-    if (player.resultSkipped) return "Skipped";
-    return player.resultGuess === null ? "Timed out" : player.resultGuess;
+    if (player.resultSkipped) return t.multiplayer.outcomes.skipped;
+    return player.resultGuess === null ? t.multiplayer.outcomes.timedOut : player.resultGuess && guessLabel(t, player.resultGuess);
 }
 
 export default function MultiplayerStandings({
@@ -23,6 +32,7 @@ export default function MultiplayerStandings({
     currentUserId?: number | null;
     currentRound?: number;
 }) {
+    const { t } = useTranslationsContext();
     if (!lobby || lobby.players.length === 0) return null;
 
     const roundParticipants = currentRound
@@ -47,10 +57,16 @@ export default function MultiplayerStandings({
             <div className="mb-3 flex items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
                     <Users className="size-3.5 text-primary" />
-                    {roundComplete ? `Round ${currentRound} guesses` : "Players"}
+                    {roundComplete
+                        ? t.multiplayer.standings.roundGuesses.replace("{round}", String(currentRound))
+                        : t.multiplayer.standings.players}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                    {lobby.battleRoyale ? `${players.filter((player) => !player.finished).length}/${players.length} alive` : players.length}
+                    {lobby.battleRoyale
+                        ? t.multiplayer.standings.alive
+                              .replace("{alive}", String(players.filter((player) => !player.finished).length))
+                              .replace("{total}", String(players.length))
+                        : players.length}
                 </span>
             </div>
 
@@ -60,23 +76,23 @@ export default function MultiplayerStandings({
                     const revealResult = Boolean(
                         roundComplete && currentRound && player.resultRound === currentRound && player.resultCorrect !== null,
                     );
-                    const guessLabel = roundComplete ? roundGuessLabel(player, currentRound) : null;
+                    const shownGuess = roundComplete ? roundGuessLabel(t, player, currentRound) : null;
                     const status =
                         lobby.battleRoyale && player.finished
-                            ? `Out · Round ${player.round}`
+                            ? t.multiplayer.player.out.replace("{round}", String(player.round))
                             : revealResult
                               ? player.resultSkipped
-                                  ? "Skipped"
+                                  ? t.multiplayer.outcomes.skipped
                                   : player.resultCorrect
-                                    ? "Correct"
-                                    : "Incorrect"
+                                    ? t.multiplayer.outcomes.correct
+                                    : t.multiplayer.outcomes.incorrect
                               : offline
-                                ? "Offline"
+                                ? t.multiplayer.player.offline
                                 : player.finished
-                                  ? "Finished"
+                                  ? t.multiplayer.player.finished
                                   : currentRound && player.submittedRound >= currentRound
-                                    ? `Answered round ${currentRound}`
-                                    : `Round ${Math.max(player.round, 1)}`;
+                                    ? t.multiplayer.standings.answered.replace("{round}", String(currentRound))
+                                    : t.multiplayer.round.replace("{round}", String(Math.max(player.round, 1)));
 
                     return (
                         <div key={player.userId} className="flex items-center gap-2.5">
@@ -101,7 +117,9 @@ export default function MultiplayerStandings({
                                         {player.username}
                                     </Link>
                                     {player.userId === currentUserId && (
-                                        <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">You</span>
+                                        <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">
+                                            {t.multiplayer.player.you}
+                                        </span>
                                     )}
                                 </div>
                                 <div
@@ -115,17 +133,17 @@ export default function MultiplayerStandings({
                                         ) : (
                                             <X className="size-3 shrink-0 self-start mt-0.5" />
                                         ))}
-                                    <span className="min-w-0 break-words">{guessLabel ?? status}</span>
+                                    <span className="min-w-0 break-words">{shownGuess ?? status}</span>
                                 </div>
-                                {guessLabel && player.finished && lobby.battleRoyale && (
+                                {shownGuess && player.finished && lobby.battleRoyale && (
                                     <div className="text-[11px] text-muted-foreground">
-                                        {player.playAlongGuess?.round === currentRound ? "Play along · Unscored" : status}
+                                        {player.playAlongGuess?.round === currentRound ? t.multiplayer.standings.playAlong : status}
                                     </div>
                                 )}
                             </div>
                             <div className="shrink-0 text-right">
                                 <div className="font-mono text-xs tabular-nums">{visiblePoints(player).toLocaleString()}</div>
-                                <div className="text-[10px] text-muted-foreground">pts</div>
+                                <div className="text-[10px] text-muted-foreground">{t.multiplayer.pts}</div>
                             </div>
                         </div>
                     );

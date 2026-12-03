@@ -45,7 +45,7 @@ export default function GameHeader({
                 <div>
                     <div className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                         {battleRoyale
-                            ? "Battle Royale"
+                            ? t.multiplayer.variants.battle_royale
                             : gameRunType === "daily"
                               ? t.game.preGame.modes.daily.title
                               : gameVariant === "classic"
@@ -145,7 +145,9 @@ export default function GameHeader({
                     <>
                         <div className={statClass}>
                             <div className="font-semibold">
-                                {battleRoyale ? `Round ${currentRound}` : t.game.header.death.lives.oneShot}
+                                {battleRoyale
+                                    ? t.multiplayer.round.replace("{round}", String(currentRound))
+                                    : t.game.header.death.lives.oneShot}
                             </div>
                         </div>
                         <div className={statClass}>

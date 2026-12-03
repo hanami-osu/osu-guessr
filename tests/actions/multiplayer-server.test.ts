@@ -300,7 +300,6 @@ describe("multiplayer pre-game lifecycle", () => {
         expect(lobby.messages[0]).toMatchObject({
             userId: 2,
             username: "Player 2",
-            message: "joined the lobby.",
             kind: "join",
         });
         expect(lobby.messages[1]).toMatchObject({
@@ -376,10 +375,7 @@ describe("multiplayer pre-game lifecycle", () => {
         expect(changedMode.setupVersion).toBe(4);
         expect(changedMode.players.every((item) => !item.ready)).toBe(true);
         expect(changedMode.notice).toBeNull();
-        expect(changedMode.messages.at(-1)).toMatchObject({
-            message: "Setup changed. Ready up again.",
-            kind: "system",
-        });
+        expect(changedMode.messages.at(-1)).toMatchObject({ kind: "setup_changed" });
 
         putLobby({ ...changedMode, players: changedMode.players.map((item) => ({ ...item, ready: true })) });
         const changedVariant = await updateMultiplayerLobbyAction(lobbyCode, {
@@ -479,7 +475,6 @@ describe("multiplayer pre-game lifecycle", () => {
         expect(lobby.messages.at(-1)).toMatchObject({
             userId: 2,
             username: "Player 2",
-            message: "left the lobby.",
             kind: "leave",
         });
     });

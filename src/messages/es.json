@@ -354,7 +354,7 @@
             "nextRoundTime": "Próxima ronda ({seconds}s)",
             "viewResults": "Ver resultados",
             "retry": "Intentar de nuevo",
-            "playAlong": "Play along"
+            "playAlong": "Jugar sin puntuar"
         },
         "shortcuts": {
             "title": "Atajos de teclado",
@@ -457,11 +457,11 @@
             "continueChallenge": "Continuar el desafío",
             "title": "Desafío diario",
             "chooseMode": "Elige un modo de juego para el desafío compartido de hoy.",
-            "signInToSave": "Sign in to save results",
-            "saveResults": "Save results to profile",
-            "claimAlreadyPlayed": "This account has already completed today's Daily Challenge for this mode.",
-            "guestSessionExpired": "This daily session has expired.",
-            "claimFailed": "These results could not be saved to this account."
+            "signInToSave": "Inicia sesión para guardar los resultados",
+            "saveResults": "Guardar resultados en el perfil",
+            "claimAlreadyPlayed": "Esta cuenta ya completó el desafío diario de hoy en este modo.",
+            "guestSessionExpired": "Esta sesión diaria ha caducado.",
+            "claimFailed": "No se pudieron guardar estos resultados en esta cuenta."
         }
     },
     "leaderboard": {
@@ -489,7 +489,7 @@
                 "classic": "Modo clásico",
                 "survival": "Modo supervivencia",
                 "death": "Modo muerte",
-                "daily": "Daily Challenge"
+                "daily": "Desafío diario"
             }
         },
         "table": {
@@ -565,12 +565,12 @@
                 "bestStreak": "Mejor racha diaria",
                 "timeAnswering": "Tiempo respondiendo",
                 "calendarTitle": "Calendario del desafío diario",
-                "perfect": "Perfect",
+                "perfect": "Perfecto",
                 "calendarEmpty": "El primer desafío diario comienza el 15 de noviembre de 2026.",
                 "played": "Completado",
                 "missed": "No jugado",
                 "today": "Hoy",
-                "currentStreak": "Current Daily Streak"
+                "currentStreak": "Racha diaria actual"
             }
         },
         "notFound": {
@@ -972,5 +972,189 @@
         "description": "Solo el propietario puede acceder mientras el sitio esté bloqueado.",
         "title": "Sitio bloqueado",
         "until": "El sitio está bloqueado temporalmente hasta {date}."
+    },
+    "multiplayer": {
+        "title": "Multijugador",
+        "round": "Ronda {round}",
+        "playerCount": "{count}/{max} jugadores",
+        "points": "{points} pts",
+        "pts": "pts",
+        "variants": {
+            "classic": "Clásico",
+            "survival": "Supervivencia",
+            "death": "Muerte",
+            "battle_royale": "Battle Royale"
+        },
+        "browser": {
+            "heading": "Juega en grupo",
+            "joinByCode": "Unirse con código",
+            "lobbyCode": "Código de la sala",
+            "join": "Unirse",
+            "createRoom": "Crear sala",
+            "defaultName": "Sala de {username}",
+            "namePlaceholder": "Mi sala",
+            "privateDescription": "Oculta de las salas activas y solo accesible con el código.",
+            "create": "Crear sala",
+            "creating": "Creando...",
+            "signInToCreate": "Inicia sesión para crear",
+            "activeLobbies": "Salas activas",
+            "refresh": "Actualizar",
+            "empty": "Todavía no hay salas activas.",
+            "hostedBy": "anfitrión: {host}",
+            "full": "Llena",
+            "status": {
+                "waiting": "En espera",
+                "starting": "Iniciando",
+                "playing": "En curso"
+            }
+        },
+        "settings": {
+            "title": "Ajustes de la sala",
+            "description": "Cambia los ajustes de la sala y de la próxima partida.",
+            "name": "Nombre de la sala",
+            "maxPlayers": "Máximo de jugadores",
+            "capacity": "Capacidad de jugadores",
+            "gameMode": "Modo de juego",
+            "variant": "Variante",
+            "private": "Sala privada",
+            "privateDescription": "Mantén esta sala fuera del listado público.",
+            "save": "Guardar ajustes",
+            "saving": "Guardando..."
+        },
+        "lobby": {
+            "joining": "Uniéndose a la sala...",
+            "connecting": "Conectando con la sala...",
+            "removed": "Te expulsaron de esta sala.",
+            "backToLobbies": "Volver a las salas",
+            "backToLobby": "Volver a la sala",
+            "spectating": "Espectador",
+            "leave": "Salir de la sala",
+            "leaving": "Saliendo...",
+            "private": "Privada",
+            "public": "Pública",
+            "copyInvite": "Copiar invitación",
+            "copied": "Copiado",
+            "managePlayer": "Gestionar a {username}",
+            "makeHost": "Hacer anfitrión",
+            "transferring": "Transfiriendo...",
+            "removePlayer": "Expulsar jugador",
+            "removing": "Expulsando...",
+            "matchComplete": "Partida terminada",
+            "nextMatch": "Próxima partida",
+            "everyoneReady": "Todos están listos",
+            "waitingForPlayers": "Esperando jugadores",
+            "youAreReady": "Estás listo",
+            "readyWhenYouAre": "Listo cuando quieras",
+            "readyToStart": "{ready}/{total} jugadores listos para empezar.",
+            "tellHostReady": "Avisa al anfitrión de que estás listo.",
+            "reconnectToReady": "Reconéctate para actualizar tu estado.",
+            "startGame": "Iniciar partida",
+            "starting": "Iniciando...",
+            "needEveryoneReady": "Todos deben estar listos antes de que el anfitrión pueda iniciar.",
+            "needEveryoneConnected": "Todos deben estar conectados antes de poder iniciar la partida.",
+            "needMorePlayers": "Invita al menos a un jugador más.",
+            "readyUp": "Estoy listo",
+            "unready": "No estoy listo",
+            "updating": "Actualizando...",
+            "startingSoon": "Empieza pronto",
+            "startingIn": "Empieza en {seconds}s",
+            "cancelStart": "Cancelar inicio",
+            "cancelling": "Cancelando...",
+            "resultIn": "Tu resultado está listo",
+            "matchInProgress": "Partida en curso",
+            "scoredWaiting": "Conseguiste {points} puntos. Esperando a los demás.",
+            "openingMatch": "Abriendo la partida...",
+            "prepareNextMatch": "Preparar próxima partida",
+            "preparing": "Preparando...",
+            "waitingForHost": "Esperando a que el anfitrión prepare la próxima partida."
+        },
+        "player": {
+            "you": "Tú",
+            "host": "Anfitrión",
+            "ready": "Listo",
+            "notReady": "No está listo",
+            "reconnecting": "Reconectando",
+            "disconnected": "Desconectado",
+            "offline": "Sin conexión",
+            "playing": "Jugando",
+            "finished": "Terminó",
+            "alive": "En juego · Ronda {round}",
+            "out": "Eliminado · Ronda {round}"
+        },
+        "outcomes": {
+            "correct": "Correcto",
+            "incorrect": "Incorrecto",
+            "skipped": "Omitido",
+            "timedOut": "Tiempo agotado"
+        },
+        "results": {
+            "title": "Clasificación final",
+            "players": "Jugadores: {count}",
+            "roundSurvived": "Rondas superadas: {count}",
+            "roundsSurvived": "Rondas superadas: {count}",
+            "viewScore": "Ver puntuación",
+            "finalRoundGuess": "Respuesta de la última ronda",
+            "finalPlayAlongGuess": "Respuesta final sin puntuar",
+            "breakdownUnavailable": "Desglose de rondas no disponible"
+        },
+        "standings": {
+            "players": "Jugadores",
+            "roundGuesses": "Respuestas de la ronda {round}",
+            "alive": "{alive}/{total} en juego",
+            "answered": "Respondió la ronda {round}",
+            "playAlong": "Jugando sin puntuar"
+        },
+        "playAlong": {
+            "connecting": "Conectando…",
+            "waitingForNextRound": "Esperando la próxima ronda…",
+            "waitingForPlayers": "Esperando jugadores…",
+            "playing": "Jugando sin puntuar",
+            "loading": "Cargando ronda…",
+            "loadFailed": "No se pudo cargar esta ronda.",
+            "submitFailed": "No se pudo enviar la respuesta.",
+            "yourGuess": "Tu respuesta",
+            "viewStandings": "Ver clasificación final"
+        },
+        "chat": {
+            "title": "Chat de la sala",
+            "empty": "Todavía no hay mensajes.",
+            "placeholder": "Escribe a la sala...",
+            "label": "Mensaje a la sala",
+            "send": "Enviar mensaje"
+        },
+        "events": {
+            "join": "{username} se unió a la sala.",
+            "leave": "{username} salió de la sala.",
+            "setup_changed": "La configuración cambió. Vuelve a marcarte como listo.",
+            "host_disconnected": "{username} es ahora el anfitrión porque el anterior se desconectó."
+        },
+        "notices": {
+            "player_left": "{username} salió. Inicio cancelado.",
+            "player_not_ready": "{username} no está listo. Inicio cancelado.",
+            "players_unavailable": "Un jugador ya no está listo o conectado. Inicio cancelado.",
+            "host_changed": "Cambió el anfitrión. Inicio cancelado.",
+            "start_cancelled": "El anfitrión canceló el inicio.",
+            "next_match": "¿Listo para otra partida? Revisa la configuración y márcate como listo."
+        },
+        "connection": {
+            "lobbyUnavailable": "Esta sala ya no está disponible.",
+            "invalidUpdate": "Actualización multijugador no válida",
+            "connectFailed": "No se pudo conectar al multijugador",
+            "reconnecting": "La conexión multijugador se está restableciendo"
+        },
+        "errors": {
+            "loadLobbies": "No se pudieron cargar las salas activas",
+            "create": "No se pudo crear la sala",
+            "join": "No se pudo unir a la sala",
+            "updateSettings": "No se pudieron actualizar los ajustes de la sala",
+            "start": "No se pudo iniciar la sala",
+            "cancelStart": "No se pudo cancelar el inicio",
+            "ready": "No se pudo actualizar el estado de preparación",
+            "reset": "No se pudo volver a la sala",
+            "leave": "No se pudo salir de la sala",
+            "kick": "No se pudo expulsar al jugador",
+            "transferHost": "No se pudo transferir el anfitrión",
+            "copyInvite": "No se pudo copiar el enlace de invitación"
+        }
     }
 }

@@ -354,7 +354,7 @@
             "nextRoundTime": "Следующий раунд ({seconds}с)",
             "viewResults": "Посмотреть результаты",
             "retry": "Попробовать снова",
-            "playAlong": "Play along"
+            "playAlong": "Играть без зачёта"
         },
         "shortcuts": {
             "title": "Горячие клавиши",
@@ -457,11 +457,11 @@
             "continueChallenge": "Продолжить испытание",
             "title": "Ежедневное испытание",
             "chooseMode": "Выберите режим игры для сегодняшнего общего испытания.",
-            "signInToSave": "Sign in to save results",
-            "saveResults": "Save results to profile",
-            "claimAlreadyPlayed": "This account has already completed today's Daily Challenge for this mode.",
-            "guestSessionExpired": "This daily session has expired.",
-            "claimFailed": "These results could not be saved to this account."
+            "signInToSave": "Войдите, чтобы сохранить результаты",
+            "saveResults": "Сохранить результаты в профиль",
+            "claimAlreadyPlayed": "Этот аккаунт уже прошёл сегодняшнее ежедневное испытание в этом режиме.",
+            "guestSessionExpired": "Срок действия этой ежедневной сессии истёк.",
+            "claimFailed": "Не удалось сохранить эти результаты в аккаунт."
         }
     },
     "leaderboard": {
@@ -489,7 +489,7 @@
                 "classic": "Классический режим",
                 "survival": "Режим выживания",
                 "death": "Режим смерти",
-                "daily": "Daily Challenge"
+                "daily": "Ежедневное испытание"
             }
         },
         "table": {
@@ -565,12 +565,12 @@
                 "bestStreak": "Лучшая серия в ежедневных испытаниях",
                 "timeAnswering": "Время ответов",
                 "calendarTitle": "Календарь ежедневных испытаний",
-                "perfect": "Perfect",
+                "perfect": "Идеально",
                 "calendarEmpty": "Первое ежедневное испытание начнётся 15 ноября 2026 года.",
                 "played": "Пройдено",
                 "missed": "Пропущено",
                 "today": "Сегодня",
-                "currentStreak": "Current Daily Streak"
+                "currentStreak": "Текущая серия ежедневных испытаний"
             }
         },
         "notFound": {
@@ -972,5 +972,189 @@
         "description": "Пока сайт заблокирован, доступ есть только у владельца.",
         "title": "Сайт заблокирован",
         "until": "Сайт временно заблокирован до {date}."
+    },
+    "multiplayer": {
+        "title": "Мультиплеер",
+        "round": "Раунд {round}",
+        "playerCount": "Игроков: {count}/{max}",
+        "points": "{points} очк.",
+        "pts": "очк.",
+        "variants": {
+            "classic": "Классика",
+            "survival": "Выживание",
+            "death": "Смерть",
+            "battle_royale": "Battle Royale"
+        },
+        "browser": {
+            "heading": "Играйте вместе",
+            "joinByCode": "Войти по коду",
+            "lobbyCode": "Код лобби",
+            "join": "Войти",
+            "createRoom": "Создать комнату",
+            "defaultName": "Лобби {username}",
+            "namePlaceholder": "Моё лобби",
+            "privateDescription": "Скрыто из списка активных лобби, войти можно только по коду.",
+            "create": "Создать лобби",
+            "creating": "Создание...",
+            "signInToCreate": "Войдите, чтобы создать",
+            "activeLobbies": "Активные лобби",
+            "refresh": "Обновить",
+            "empty": "Активных лобби пока нет.",
+            "hostedBy": "хост: {host}",
+            "full": "Мест нет",
+            "status": {
+                "waiting": "Ожидание",
+                "starting": "Запуск",
+                "playing": "Идёт игра"
+            }
+        },
+        "settings": {
+            "title": "Настройки комнаты",
+            "description": "Измените настройки комнаты и следующего матча.",
+            "name": "Название лобби",
+            "maxPlayers": "Макс. игроков",
+            "capacity": "Вместимость",
+            "gameMode": "Режим игры",
+            "variant": "Вариант",
+            "private": "Закрытое лобби",
+            "privateDescription": "Не показывать эту комнату в общем списке.",
+            "save": "Сохранить настройки",
+            "saving": "Сохранение..."
+        },
+        "lobby": {
+            "joining": "Вход в лобби...",
+            "connecting": "Подключение к лобби...",
+            "removed": "Вас исключили из этого лобби.",
+            "backToLobbies": "К списку лобби",
+            "backToLobby": "Назад в лобби",
+            "spectating": "Наблюдение",
+            "leave": "Покинуть лобби",
+            "leaving": "Выход...",
+            "private": "Закрытое",
+            "public": "Открытое",
+            "copyInvite": "Копировать приглашение",
+            "copied": "Скопировано",
+            "managePlayer": "Управление: {username}",
+            "makeHost": "Сделать хостом",
+            "transferring": "Передача...",
+            "removePlayer": "Исключить игрока",
+            "removing": "Исключение...",
+            "matchComplete": "Матч завершён",
+            "nextMatch": "Следующий матч",
+            "everyoneReady": "Все готовы",
+            "waitingForPlayers": "Ожидание игроков",
+            "youAreReady": "Вы готовы",
+            "readyWhenYouAre": "Отметьтесь, когда будете готовы",
+            "readyToStart": "Готовы к старту: {ready}/{total}.",
+            "tellHostReady": "Сообщите хосту, что вы готовы.",
+            "reconnectToReady": "Переподключитесь, чтобы обновить готовность.",
+            "startGame": "Начать игру",
+            "starting": "Запуск...",
+            "needEveryoneReady": "Чтобы хост мог начать, все должны быть готовы.",
+            "needEveryoneConnected": "Чтобы начать матч, все должны быть подключены.",
+            "needMorePlayers": "Пригласите ещё хотя бы одного игрока.",
+            "readyUp": "Готов",
+            "unready": "Не готов",
+            "updating": "Обновление...",
+            "startingSoon": "Скоро начнём",
+            "startingIn": "Старт через {seconds} с",
+            "cancelStart": "Отменить старт",
+            "cancelling": "Отмена...",
+            "resultIn": "Ваш результат готов",
+            "matchInProgress": "Матч идёт",
+            "scoredWaiting": "Вы набрали очков: {points}. Ждём остальных.",
+            "openingMatch": "Открываем матч...",
+            "prepareNextMatch": "Подготовить следующий матч",
+            "preparing": "Подготовка...",
+            "waitingForHost": "Ждём, пока хост подготовит следующий матч."
+        },
+        "player": {
+            "you": "Вы",
+            "host": "Хост",
+            "ready": "Готов",
+            "notReady": "Не готов",
+            "reconnecting": "Переподключение",
+            "disconnected": "Отключён",
+            "offline": "Не в сети",
+            "playing": "Играет",
+            "finished": "Закончил",
+            "alive": "В игре · Раунд {round}",
+            "out": "Выбыл · Раунд {round}"
+        },
+        "outcomes": {
+            "correct": "Верно",
+            "incorrect": "Неверно",
+            "skipped": "Пропущено",
+            "timedOut": "Время вышло"
+        },
+        "results": {
+            "title": "Итоговая таблица",
+            "players": "Игроков: {count}",
+            "roundSurvived": "Пережит {count} раунд",
+            "roundsSurvived": "Пережито раундов: {count}",
+            "viewScore": "Посмотреть результат",
+            "finalRoundGuess": "Ответ в последнем раунде",
+            "finalPlayAlongGuess": "Ответ в последнем раунде без зачёта",
+            "breakdownUnavailable": "Разбивка по раундам недоступна"
+        },
+        "standings": {
+            "players": "Игроки",
+            "roundGuesses": "Ответы в раунде {round}",
+            "alive": "В игре: {alive}/{total}",
+            "answered": "Ответил в раунде {round}",
+            "playAlong": "Игра без зачёта"
+        },
+        "playAlong": {
+            "connecting": "Подключение…",
+            "waitingForNextRound": "Ожидание следующего раунда…",
+            "waitingForPlayers": "Ожидание игроков…",
+            "playing": "Игра без зачёта",
+            "loading": "Загрузка раунда…",
+            "loadFailed": "Не удалось загрузить этот раунд.",
+            "submitFailed": "Не удалось отправить ответ.",
+            "yourGuess": "Ваш ответ",
+            "viewStandings": "Посмотреть итоговую таблицу"
+        },
+        "chat": {
+            "title": "Чат лобби",
+            "empty": "Сообщений пока нет.",
+            "placeholder": "Сообщение в лобби...",
+            "label": "Сообщение в лобби",
+            "send": "Отправить сообщение"
+        },
+        "events": {
+            "join": "{username} вошёл в лобби.",
+            "leave": "{username} покинул лобби.",
+            "setup_changed": "Настройки изменены. Подтвердите готовность снова.",
+            "host_disconnected": "{username} теперь хост: прежний хост отключился."
+        },
+        "notices": {
+            "player_left": "{username} вышел. Старт отменён.",
+            "player_not_ready": "{username} не готов. Старт отменён.",
+            "players_unavailable": "Игрок больше не готов или не подключён. Старт отменён.",
+            "host_changed": "Хост сменился. Старт отменён.",
+            "start_cancelled": "Хост отменил старт.",
+            "next_match": "Хотите сыграть ещё? Проверьте настройки и подтвердите готовность."
+        },
+        "connection": {
+            "lobbyUnavailable": "Это лобби больше недоступно.",
+            "invalidUpdate": "Некорректное обновление мультиплеера",
+            "connectFailed": "Не удалось подключиться к мультиплееру",
+            "reconnecting": "Подключение к мультиплееру восстанавливается"
+        },
+        "errors": {
+            "loadLobbies": "Не удалось загрузить активные лобби",
+            "create": "Не удалось создать лобби",
+            "join": "Не удалось войти в лобби",
+            "updateSettings": "Не удалось обновить настройки лобби",
+            "start": "Не удалось запустить лобби",
+            "cancelStart": "Не удалось отменить старт",
+            "ready": "Не удалось обновить готовность",
+            "reset": "Не удалось вернуться в лобби",
+            "leave": "Не удалось покинуть лобби",
+            "kick": "Не удалось исключить игрока",
+            "transferHost": "Не удалось передать роль хоста",
+            "copyInvite": "Не удалось скопировать ссылку-приглашение"
+        }
     }
 }

@@ -301,7 +301,7 @@ export default async function ScorePage({ params, searchParams }: Props) {
                         <Button asChild size="sm">
                             <Link href={`/multiplayer/${lobbyCode}`}>
                                 <ArrowLeft className="mr-2 size-4" />
-                                Back to lobby
+                                {t.multiplayer.lobby.backToLobby}
                             </Link>
                         </Button>
                     )}

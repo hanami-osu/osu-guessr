@@ -2,7 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createMultiplayerSocketTokenAction } from "@/actions/multiplayer-server";
-import { ActionError, errorMessage, unwrap } from "@/lib/action-result";
+import { useTranslationsContext } from "@/context/translations-provider";
+import { ActionError, serverMessage, unwrap } from "@/lib/action-result";
+import type { Translations } from "@/lib/i18n/translations";
 import type { MultiplayerLobby, MultiplayerRoundState } from "./multiplayer";
 import {
     parseMultiplayerMessage,
@@ -17,6 +19,9 @@ type DeletedEvent = { type: "deleted"; code: string };
 type PresenceEvent = { type: "presence"; code: string; userIds: number[] };
 type ErrorEvent = { type: "error"; message: string };
 type SocketEvent = LobbyEvent | DeletedEvent | PresenceEvent | ErrorEvent | MultiplayerRpcResult | MultiplayerRpcError;
+
+/** A connection problem the client words in its reader's language; anything the server said is shown as sent. */
+type SocketError = { problem: keyof Translations["multiplayer"]["connection"] } | { message: string };
 
 type PendingRequest = {
     message: string;
@@ -49,7 +54,8 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
     const [userId, setUserId] = useState<number | null>(null);
     const [connected, setConnected] = useState(false);
     const [presenceUserIds, setPresenceUserIds] = useState<Set<number> | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const { t } = useTranslationsContext();
+    const [error, setError] = useState<SocketError | null>(null);
     const [unavailable, setUnavailable] = useState(false);
     const socketRef = useRef<WebSocket | null>(null);
     const pendingRequestsRef = useRef(new Map<string, PendingRequest>());
@@ -114,9 +120,9 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
                                 pendingRequestsRef.current.delete(message.id);
                                 pending.reject(new ActionError(message.message, message.code));
                             }
-                        } else if (message.type === "error") setError(message.message);
+                        } else if (message.type === "error") setError({ message: message.message });
                     } catch {
-                        setError("Invalid multiplayer update");
+                        setError({ problem: "invalidUpdate" });
                     }
                 };
                 socket.onclose = (event) => {
@@ -132,7 +138,7 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
                     if (rejected) {
                         unavailableRef.current = true;
                         setUnavailable(true);
-                        setError(LOBBY_UNAVAILABLE_MESSAGE);
+                        setError({ problem: "lobbyUnavailable" });
                         return;
                     }
                     reconnectTimer = window.setTimeout(() => void connect(), 1000);
@@ -143,7 +149,8 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
             } catch (cause) {
                 if (!active) return;
                 setConnected(false);
-                setError(errorMessage(cause, "Could not connect to multiplayer"));
+                const message = serverMessage(cause);
+                setError(message ? { message } : { problem: "connectFailed" });
                 reconnectTimer = window.setTimeout(() => void connect(), 1500);
             }
         };
@@ -187,7 +194,7 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
         (readyRound: number): boolean => {
             const socket = socketRef.current;
             if (!socket || socket.readyState !== WebSocket.OPEN) {
-                setError("Multiplayer connection is reconnecting");
+                setError({ problem: "reconnecting" });
                 return false;
             }
             if (!lobby) return false;
@@ -200,7 +207,7 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
     const sendChat = useCallback((message: string): boolean => {
         const socket = socketRef.current;
         if (!socket || socket.readyState !== WebSocket.OPEN) {
-            setError("Multiplayer connection is reconnecting");
+            setError({ problem: "reconnecting" });
             return false;
         }
         socket.send(JSON.stringify({ type: "chat", message }));
@@ -217,7 +224,7 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
         presenceUserIds,
         roundState,
         getRoundState: getSocketRoundState,
-        error,
+        error: error && ("message" in error ? error.message : t.multiplayer.connection[error.problem]),
         unavailable,
         request,
         sendReady,

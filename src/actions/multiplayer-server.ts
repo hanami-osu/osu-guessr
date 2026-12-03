@@ -171,13 +171,7 @@ export async function joinMultiplayerLobbyAction(code: string): Promise<ActionRe
                 const joinedPlayer = playerFromSession(session);
                 lobby.players.push(joinedPlayer);
                 joinedAt = joinedPlayer.joinedAt;
-                appendLobbyMessage(lobby, {
-                    userId,
-                    username: joinedPlayer.username,
-                    message: "joined the lobby.",
-                    sentAt: joinedPlayer.joinedAt,
-                    kind: "join",
-                });
+                appendLobbyMessage(lobby, { userId, username: joinedPlayer.username, sentAt: joinedPlayer.joinedAt, kind: "join" });
                 await writeMultiplayerLobby(lobby);
                 return lobby;
             });
@@ -220,8 +214,7 @@ export async function updateMultiplayerLobbyAction(
                 appendLobbyMessage(lobby, {
                     userId: session.user.banchoId,
                     username: session.user.name ?? "Host",
-                    message: "Setup changed. Ready up again.",
-                    kind: "system",
+                    kind: "setup_changed",
                 });
             }
             Object.assign(lobby, {
@@ -262,7 +255,7 @@ export async function transferMultiplayerHostAction(code: string, targetUserId: 
                 throw new UserFacingError("The new host must be connected");
             }
 
-            cancelMultiplayerCountdown(lobby, "Host changed. Start cancelled.");
+            cancelMultiplayerCountdown(lobby, { kind: "host_changed" });
             lobby.players.find((player) => player.userId === lobby.hostId)!.ready = false;
             lobby.hostId = parsedTargetUserId;
         });
@@ -323,7 +316,7 @@ export async function setMultiplayerReadyAction(
             }
 
             player.ready = parsedReady;
-            if (!parsedReady) cancelMultiplayerCountdown(lobby, `${player.username} is not ready. Start cancelled.`);
+            if (!parsedReady) cancelMultiplayerCountdown(lobby, { kind: "player_not_ready", username: player.username });
             await writeMultiplayerLobby(lobby);
             return toPublicMultiplayerLobby(lobby);
         });
@@ -333,7 +326,7 @@ export async function setMultiplayerReadyAction(
 export async function cancelMultiplayerStartAction(code: string): Promise<ActionResult<MultiplayerLobby>> {
     return actionResult(async () => {
         return changeLobbyAsHost(code, "Only the host can cancel the start", (lobby) => {
-            cancelMultiplayerCountdown(lobby, "The host cancelled the start.");
+            cancelMultiplayerCountdown(lobby, { kind: "start_cancelled" });
         });
     });
 }
@@ -347,7 +340,7 @@ export async function resetMultiplayerLobbyAction(code: string): Promise<ActionR
             lobby.startAt = null;
             lobby.matchId = crypto.randomUUID();
             lobby.setupVersion += 1;
-            lobby.notice = "Ready for another game? Review the setup and ready up.";
+            lobby.notice = { kind: "next_match" };
             lobby.players = lobby.players.map((player) => ({ ...resetPlayerForMatch(player, 0), ready: false }));
         });
     });

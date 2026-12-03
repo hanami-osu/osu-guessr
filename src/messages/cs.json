@@ -354,7 +354,7 @@
             "nextRoundTime": "Další kolo ({seconds}s)",
             "viewResults": "Zobrazit výsledky",
             "retry": "Zkusit znovu",
-            "playAlong": "Play along"
+            "playAlong": "Hrát dál"
         },
         "shortcuts": {
             "title": "Klávesové zkratky",
@@ -457,11 +457,11 @@
             "continueChallenge": "Pokračovat ve výzvě",
             "title": "Denní výzva",
             "chooseMode": "Vyberte herní režim dnešní společné výzvy.",
-            "signInToSave": "Sign in to save results",
-            "saveResults": "Save results to profile",
-            "claimAlreadyPlayed": "This account has already completed today's Daily Challenge for this mode.",
-            "guestSessionExpired": "This daily session has expired.",
-            "claimFailed": "These results could not be saved to this account."
+            "signInToSave": "Přihlaste se a uložte výsledky",
+            "saveResults": "Uložit výsledky do profilu",
+            "claimAlreadyPlayed": "Tento účet už dnešní denní výzvu v tomto režimu dokončil.",
+            "guestSessionExpired": "Platnost této denní relace vypršela.",
+            "claimFailed": "Tyto výsledky se nepodařilo uložit do tohoto účtu."
         }
     },
     "leaderboard": {
@@ -489,7 +489,7 @@
                 "classic": "Klasika",
                 "survival": "Režim přežití",
                 "death": "Režim smrti",
-                "daily": "Daily Challenge"
+                "daily": "Denní výzva"
             }
         },
         "table": {
@@ -565,12 +565,12 @@
                 "bestStreak": "Nejdelší denní série",
                 "timeAnswering": "Čas odpovídání",
                 "calendarTitle": "Kalendář denních výzev",
-                "perfect": "Perfect",
+                "perfect": "Perfektní",
                 "calendarEmpty": "První denní výzva začíná 15. listopadu 2026.",
                 "played": "Dokončeno",
                 "missed": "Zmeškáno",
                 "today": "Dnes",
-                "currentStreak": "Current Daily Streak"
+                "currentStreak": "Aktuální denní série"
             }
         },
         "notFound": {
@@ -972,5 +972,189 @@
         "description": "Během uzamčení má přístup pouze vlastník webu.",
         "title": "Web je uzamčen",
         "until": "Web je dočasně uzamčen do {date}."
+    },
+    "multiplayer": {
+        "title": "Multiplayer",
+        "round": "Kolo {round}",
+        "playerCount": "Hráči: {count}/{max}",
+        "points": "{points} b.",
+        "pts": "b.",
+        "variants": {
+            "classic": "Klasika",
+            "survival": "Přežití",
+            "death": "Smrt",
+            "battle_royale": "Battle Royale"
+        },
+        "browser": {
+            "heading": "Hrajte společně",
+            "joinByCode": "Připojit se kódem",
+            "lobbyCode": "Kód lobby",
+            "join": "Připojit se",
+            "createRoom": "Vytvořit místnost",
+            "defaultName": "Lobby hráče {username}",
+            "namePlaceholder": "Moje lobby",
+            "privateDescription": "Skryté v aktivních lobby, připojit se lze jen pomocí kódu.",
+            "create": "Vytvořit lobby",
+            "creating": "Vytváření...",
+            "signInToCreate": "Přihlaste se a vytvořte",
+            "activeLobbies": "Aktivní lobby",
+            "refresh": "Obnovit",
+            "empty": "Zatím žádná aktivní lobby.",
+            "hostedBy": "hostitel {host}",
+            "full": "Plno",
+            "status": {
+                "waiting": "Čeká se",
+                "starting": "Začíná",
+                "playing": "Probíhá"
+            }
+        },
+        "settings": {
+            "title": "Nastavení místnosti",
+            "description": "Změňte nastavení místnosti a příštího zápasu.",
+            "name": "Název lobby",
+            "maxPlayers": "Maximum hráčů",
+            "capacity": "Kapacita hráčů",
+            "gameMode": "Herní režim",
+            "variant": "Varianta",
+            "private": "Soukromé lobby",
+            "privateDescription": "Skrýt tuto místnost z veřejného seznamu.",
+            "save": "Uložit nastavení",
+            "saving": "Ukládání..."
+        },
+        "lobby": {
+            "joining": "Připojování k lobby...",
+            "connecting": "Spojování s lobby...",
+            "removed": "Byli jste z tohoto lobby odebráni.",
+            "backToLobbies": "Zpět na lobby",
+            "backToLobby": "Zpět do lobby",
+            "spectating": "Sledování",
+            "leave": "Opustit lobby",
+            "leaving": "Odchod...",
+            "private": "Soukromé",
+            "public": "Veřejné",
+            "copyInvite": "Kopírovat pozvánku",
+            "copied": "Zkopírováno",
+            "managePlayer": "Spravovat hráče {username}",
+            "makeHost": "Předat hostitele",
+            "transferring": "Předávání...",
+            "removePlayer": "Odebrat hráče",
+            "removing": "Odebírání...",
+            "matchComplete": "Zápas dokončen",
+            "nextMatch": "Další zápas",
+            "everyoneReady": "Všichni jsou připraveni",
+            "waitingForPlayers": "Čekání na hráče",
+            "youAreReady": "Jste připraveni",
+            "readyWhenYouAre": "Připravte se, až budete chtít",
+            "readyToStart": "Připraveno ke startu: {ready}/{total}.",
+            "tellHostReady": "Dejte hostiteli vědět, že jste připraveni.",
+            "reconnectToReady": "Znovu se připojte, aby šlo změnit připravenost.",
+            "startGame": "Začít hru",
+            "starting": "Spouštění...",
+            "needEveryoneReady": "Než hostitel zápas spustí, musí být všichni připraveni.",
+            "needEveryoneConnected": "Než zápas začne, musí být všichni připojeni.",
+            "needMorePlayers": "Pozvěte alespoň jednoho dalšího hráče.",
+            "readyUp": "Připravit se",
+            "unready": "Nepřipraven",
+            "updating": "Aktualizace...",
+            "startingSoon": "Brzy začne",
+            "startingIn": "Start za {seconds}s",
+            "cancelStart": "Zrušit start",
+            "cancelling": "Rušení...",
+            "resultIn": "Váš výsledek je hotový",
+            "matchInProgress": "Zápas probíhá",
+            "scoredWaiting": "Vaše skóre: {points}. Čekáme na ostatní.",
+            "openingMatch": "Otevírání zápasu...",
+            "prepareNextMatch": "Připravit další zápas",
+            "preparing": "Příprava...",
+            "waitingForHost": "Čekání, až hostitel připraví další zápas."
+        },
+        "player": {
+            "you": "Vy",
+            "host": "Hostitel",
+            "ready": "Připraven",
+            "notReady": "Nepřipraven",
+            "reconnecting": "Opětovné připojování",
+            "disconnected": "Odpojen",
+            "offline": "Offline",
+            "playing": "Hraje",
+            "finished": "Dokončil",
+            "alive": "Ve hře · Kolo {round}",
+            "out": "Vyřazen · Kolo {round}"
+        },
+        "outcomes": {
+            "correct": "Správně",
+            "incorrect": "Špatně",
+            "skipped": "Přeskočeno",
+            "timedOut": "Vypršel čas"
+        },
+        "results": {
+            "title": "Konečné pořadí",
+            "players": "Hráčů: {count}",
+            "roundSurvived": "Přežitá kola: {count}",
+            "roundsSurvived": "Přežitá kola: {count}",
+            "viewScore": "Zobrazit skóre",
+            "finalRoundGuess": "Tip v posledním kole",
+            "finalPlayAlongGuess": "Tip při hraní navíc v posledním kole",
+            "breakdownUnavailable": "Přehled kol není k dispozici"
+        },
+        "standings": {
+            "players": "Hráči",
+            "roundGuesses": "Tipy v kole {round}",
+            "alive": "Ve hře: {alive}/{total}",
+            "answered": "Odpověděl v kole {round}",
+            "playAlong": "Hraní navíc · Bez bodů"
+        },
+        "playAlong": {
+            "connecting": "Připojování…",
+            "waitingForNextRound": "Čekání na další kolo…",
+            "waitingForPlayers": "Čekání na hráče…",
+            "playing": "Hrajete navíc · Bez bodů",
+            "loading": "Načítání kola…",
+            "loadFailed": "Toto kolo se nepodařilo načíst.",
+            "submitFailed": "Tip se nepodařilo odeslat.",
+            "yourGuess": "Váš tip",
+            "viewStandings": "Zobrazit konečné pořadí"
+        },
+        "chat": {
+            "title": "Chat lobby",
+            "empty": "Zatím žádné zprávy.",
+            "placeholder": "Napsat do lobby...",
+            "label": "Zpráva do lobby",
+            "send": "Odeslat zprávu"
+        },
+        "events": {
+            "join": "{username} se připojil(a) do lobby.",
+            "leave": "{username} opustil(a) lobby.",
+            "setup_changed": "Nastavení se změnilo. Připravte se znovu.",
+            "host_disconnected": "{username} je nyní hostitel, protože se předchozí hostitel odpojil."
+        },
+        "notices": {
+            "player_left": "{username} odešel(la). Start zrušen.",
+            "player_not_ready": "{username} není připraven(a). Start zrušen.",
+            "players_unavailable": "Některý hráč už není připraven nebo připojen. Start zrušen.",
+            "host_changed": "Hostitel se změnil. Start zrušen.",
+            "start_cancelled": "Hostitel zrušil start.",
+            "next_match": "Chcete další hru? Zkontrolujte nastavení a připravte se."
+        },
+        "connection": {
+            "lobbyUnavailable": "Toto lobby už není dostupné.",
+            "invalidUpdate": "Neplatná aktualizace multiplayeru",
+            "connectFailed": "K multiplayeru se nepodařilo připojit",
+            "reconnecting": "Připojení k multiplayeru se obnovuje"
+        },
+        "errors": {
+            "loadLobbies": "Aktivní lobby se nepodařilo načíst",
+            "create": "Lobby se nepodařilo vytvořit",
+            "join": "K lobby se nepodařilo připojit",
+            "updateSettings": "Nastavení lobby se nepodařilo aktualizovat",
+            "start": "Lobby se nepodařilo spustit",
+            "cancelStart": "Start se nepodařilo zrušit",
+            "ready": "Připravenost se nepodařilo aktualizovat",
+            "reset": "Návrat do lobby se nezdařil",
+            "leave": "Lobby se nepodařilo opustit",
+            "kick": "Hráče se nepodařilo odebrat",
+            "transferHost": "Hostitele se nepodařilo předat",
+            "copyInvite": "Odkaz na pozvánku se nepodařilo zkopírovat"
+        }
     }
 }

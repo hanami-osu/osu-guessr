@@ -30,9 +30,14 @@ export function hasErrorCode(error: unknown, code: ActionErrorCode): boolean {
     return error instanceof ActionError && error.code === code;
 }
 
+/** The server's message for an expected failure, or null for anything else, such as a dropped connection. */
+export function serverMessage(error: unknown): string | null {
+    return error instanceof ActionError && error.code !== "internal" ? error.message : null;
+}
+
 /** The server's message for expected failures; `fallback` for anything else, such as a dropped connection. */
 export function errorMessage(error: unknown, fallback: string): string {
-    return error instanceof ActionError && error.code !== "internal" ? error.message : fallback;
+    return serverMessage(error) ?? fallback;
 }
 
 /** Retrying cannot change the server's answer to a rejected request, but may get past a busy lock or a network blip. */

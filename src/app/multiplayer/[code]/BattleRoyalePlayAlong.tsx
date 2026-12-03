@@ -7,7 +7,9 @@ import { GameMode } from "@/lib/game/config";
 import GameAudio from "@/app/games/audio/components/GameAudio";
 import ScorePpCard from "@/app/games/score-pp/components/ScorePpCard";
 import { GuessEntry } from "@/app/games/shared/components/GuessInput";
+import { guessLabel } from "@/app/games/shared/components/MultiplayerStandings";
 import { Button } from "@/components/ui/button";
+import { useTranslationsContext } from "@/context/translations-provider";
 import { checkGuess } from "@/lib/game/guess-checker";
 import type { PlayAlongRound } from "@/lib/multiplayer/battle-royale";
 import type { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
@@ -31,6 +33,7 @@ export default function BattleRoyalePlayAlong({
     onViewStandings?: () => void;
     request: ReturnType<typeof useMultiplayerSocket>["request"];
 }) {
+    const { t } = useTranslationsContext();
     const [content, setContent] = useState<PlayAlongRound | null>(null);
     const [input, setInput] = useState("");
     const [submitted, setSubmitted] = useState<string | null>(null);
@@ -61,6 +64,7 @@ export default function BattleRoyalePlayAlong({
     const answer = content?.answer;
     const finishedRound = revealed || answer !== undefined;
     const closed = finishedRound || round === eliminationRound || guess != null;
+    // Score pp guesses and answers compare as "Score A" or "Score B", the form the server stores.
     const answerLabel =
         answer !== undefined && content?.kind === "score_pp"
             ? answer === content.pair.left.sourceScoreId
@@ -76,37 +80,37 @@ export default function BattleRoyalePlayAlong({
         try {
             setSubmitted(await request<string>("battle_royale.guess", { round, matchId, guess: value }));
         } catch (error) {
-            setSubmitError(errorMessage(error, "Couldn’t submit guess."));
+            setSubmitError(errorMessage(error, t.multiplayer.playAlong.submitFailed));
         } finally {
             setSaving(false);
         }
     }
 
     return (
-        <section aria-label="Play along" className="min-w-0 space-y-3">
+        <section aria-label={t.game.actions.playAlong} className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-display text-xl font-semibold">Round {round}</h2>
+                <h2 className="font-display text-xl font-semibold">{t.multiplayer.round.replace("{round}", String(round))}</h2>
                 <p role="status" className="text-sm text-muted-foreground">
                     {onViewStandings
-                        ? "Match complete"
+                        ? t.multiplayer.lobby.matchComplete
                         : !connected
-                          ? "Connecting…"
+                          ? t.multiplayer.playAlong.connecting
                           : finishedRound
-                            ? "Waiting for the next round…"
+                            ? t.multiplayer.playAlong.waitingForNextRound
                             : round === eliminationRound || guess
-                              ? "Waiting for players…"
-                              : "Playing along · Unscored"}
+                              ? t.multiplayer.playAlong.waitingForPlayers
+                              : t.multiplayer.playAlong.playing}
                 </p>
             </div>
             {loadError ? (
                 <div role="alert" className="flex items-center gap-3 text-sm">
-                    Couldn’t load this round.
+                    {t.multiplayer.playAlong.loadFailed}
                     <Button variant="outline" size="sm" onClick={() => setAttempt(attempt + 1)}>
-                        Retry
+                        {t.game.actions.retry}
                     </Button>
                 </div>
             ) : !content ? (
-                <p role="status">Loading round…</p>
+                <p role="status">{t.multiplayer.playAlong.loading}</p>
             ) : content.kind === "score_pp" ? (
                 <div className="grid gap-3 md:grid-cols-2">
                     {([content.pair.left, content.pair.right] as const).map((score, index) => {
@@ -134,7 +138,7 @@ export default function BattleRoyalePlayAlong({
                         <div className="relative aspect-video max-h-[44dvh] lg:max-h-[clamp(10rem,calc(100dvh-25rem),46dvh)] w-full overflow-hidden rounded-md bg-muted/30">
                             <Image
                                 src={content.media}
-                                alt={gameMode === GameMode.Skin ? "Skin to guess" : "Beatmap background to guess"}
+                                alt={gameMode === GameMode.Skin ? t.game.media.skinAlt : t.game.media.backgroundAlt}
                                 fill
                                 unoptimized
                                 className="object-contain"
@@ -155,17 +159,21 @@ export default function BattleRoyalePlayAlong({
             )}
             {answerLabel !== undefined ? (
                 <p role="status" className="break-words text-lg font-medium">
-                    {guess && <span className={correct ? "text-success" : "text-destructive"}>{correct ? "Correct" : "Incorrect"} · </span>}
-                    {answerLabel}
+                    {guess && (
+                        <span className={correct ? "text-success" : "text-destructive"}>
+                            {correct ? t.multiplayer.outcomes.correct : t.multiplayer.outcomes.incorrect} ·{" "}
+                        </span>
+                    )}
+                    {guessLabel(t, answerLabel)}
                 </p>
             ) : (
                 guess && (
                     <p role="status" className="break-words text-sm">
-                        Your guess · {guess}
+                        {t.multiplayer.playAlong.yourGuess} · {guessLabel(t, guess)}
                     </p>
                 )
             )}
-            {onViewStandings && <Button onClick={onViewStandings}>View final standings</Button>}
+            {onViewStandings && <Button onClick={onViewStandings}>{t.multiplayer.playAlong.viewStandings}</Button>}
             {submitError && !finishedRound && (
                 <p role="alert" className="text-sm text-destructive">
                     {submitError}

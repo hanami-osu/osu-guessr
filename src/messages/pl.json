@@ -420,7 +420,7 @@
             "nextRoundTime": "Następna Runda ({seconds}s)",
             "viewResults": "Zobacz Wynik",
             "retry": "Spróbuj ponownie",
-            "playAlong": "Play along"
+            "playAlong": "Graj dla zabawy"
         },
         "shortcuts": {
             "title": "Skróty klawiszowe",
@@ -523,11 +523,11 @@
             "continueChallenge": "Kontynuuj wyzwanie",
             "title": "Wyzwanie dnia",
             "chooseMode": "Wybierz tryb gry dla dzisiejszego wspólnego wyzwania.",
-            "signInToSave": "Sign in to save results",
-            "saveResults": "Save results to profile",
-            "claimAlreadyPlayed": "This account has already completed today's Daily Challenge for this mode.",
-            "guestSessionExpired": "This daily session has expired.",
-            "claimFailed": "These results could not be saved to this account."
+            "signInToSave": "Zaloguj się, aby zapisać wyniki",
+            "saveResults": "Zapisz wyniki w profilu",
+            "claimAlreadyPlayed": "To konto ukończyło już dzisiejsze wyzwanie dnia w tym trybie.",
+            "guestSessionExpired": "Ta sesja wyzwania dnia wygasła.",
+            "claimFailed": "Nie udało się zapisać tych wyników na tym koncie."
         }
     },
     "leaderboard": {
@@ -555,7 +555,7 @@
                 "classic": "Tryb Klasyczny",
                 "survival": "Tryb Przetrwania",
                 "death": "Tryb Śmierci",
-                "daily": "Daily Challenge"
+                "daily": "Wyzwanie dnia"
             }
         },
         "table": {
@@ -631,12 +631,12 @@
                 "bestStreak": "Najlepsza seria w wyzwaniach dnia",
                 "timeAnswering": "Czas odpowiedzi",
                 "calendarTitle": "Kalendarz wyzwań dnia",
-                "perfect": "Perfect",
+                "perfect": "Bezbłędnie",
                 "calendarEmpty": "Pierwsze wyzwanie dnia rozpocznie się 15 listopada 2026 r.",
                 "played": "Ukończono",
                 "missed": "Nie rozegrano",
                 "today": "Dzisiaj",
-                "currentStreak": "Current Daily Streak"
+                "currentStreak": "Aktualna seria w wyzwaniach dnia"
             }
         },
         "notFound": {
@@ -972,5 +972,189 @@
         "description": "Gdy strona jest zablokowana, dostęp ma tylko właściciel.",
         "title": "Strona zablokowana",
         "until": "Strona jest tymczasowo zablokowana do {date}."
+    },
+    "multiplayer": {
+        "title": "Multiplayer",
+        "round": "Runda {round}",
+        "playerCount": "Gracze: {count}/{max}",
+        "points": "{points} pkt",
+        "pts": "pkt",
+        "variants": {
+            "classic": "Klasyczny",
+            "survival": "Przetrwanie",
+            "death": "Śmierć",
+            "battle_royale": "Battle Royale"
+        },
+        "browser": {
+            "heading": "Graj razem",
+            "joinByCode": "Dołącz za pomocą kodu",
+            "lobbyCode": "Kod lobby",
+            "join": "Dołącz",
+            "createRoom": "Utwórz pokój",
+            "defaultName": "Lobby gracza {username}",
+            "namePlaceholder": "Moje lobby",
+            "privateDescription": "Ukryte na liście aktywnych lobby, dołączyć można tylko za pomocą kodu.",
+            "create": "Utwórz lobby",
+            "creating": "Tworzenie...",
+            "signInToCreate": "Zaloguj się, aby utworzyć",
+            "activeLobbies": "Aktywne lobby",
+            "refresh": "Odśwież",
+            "empty": "Brak aktywnych lobby.",
+            "hostedBy": "host: {host}",
+            "full": "Pełne",
+            "status": {
+                "waiting": "Oczekiwanie",
+                "starting": "Rozpoczynanie",
+                "playing": "W trakcie"
+            }
+        },
+        "settings": {
+            "title": "Ustawienia pokoju",
+            "description": "Zmień ustawienia pokoju i następnego meczu.",
+            "name": "Nazwa lobby",
+            "maxPlayers": "Maks. liczba graczy",
+            "capacity": "Pojemność pokoju",
+            "gameMode": "Tryb gry",
+            "variant": "Wariant",
+            "private": "Prywatne lobby",
+            "privateDescription": "Nie pokazuj tego pokoju w publicznej przeglądarce.",
+            "save": "Zapisz ustawienia",
+            "saving": "Zapisywanie..."
+        },
+        "lobby": {
+            "joining": "Dołączanie do lobby...",
+            "connecting": "Łączenie z lobby...",
+            "removed": "Zostałeś usunięty z tego lobby.",
+            "backToLobbies": "Wróć do lobby",
+            "backToLobby": "Wróć do lobby",
+            "spectating": "Oglądanie",
+            "leave": "Opuść lobby",
+            "leaving": "Opuszczanie...",
+            "private": "Prywatne",
+            "public": "Publiczne",
+            "copyInvite": "Kopiuj zaproszenie",
+            "copied": "Skopiowano",
+            "managePlayer": "Zarządzaj: {username}",
+            "makeHost": "Zrób hostem",
+            "transferring": "Przekazywanie...",
+            "removePlayer": "Usuń gracza",
+            "removing": "Usuwanie...",
+            "matchComplete": "Mecz zakończony",
+            "nextMatch": "Następny mecz",
+            "everyoneReady": "Wszyscy są gotowi",
+            "waitingForPlayers": "Oczekiwanie na graczy",
+            "youAreReady": "Jesteś gotowy",
+            "readyWhenYouAre": "Daj znać, gdy będziesz gotowy",
+            "readyToStart": "Gotowych do startu: {ready}/{total}.",
+            "tellHostReady": "Daj znać hostowi, że jesteś gotowy.",
+            "reconnectToReady": "Połącz się ponownie, aby zmienić gotowość.",
+            "startGame": "Rozpocznij grę",
+            "starting": "Rozpoczynanie...",
+            "needEveryoneReady": "Wszyscy muszą być gotowi, zanim host rozpocznie grę.",
+            "needEveryoneConnected": "Wszyscy muszą być połączeni, zanim mecz się rozpocznie.",
+            "needMorePlayers": "Zaproś co najmniej jednego gracza.",
+            "readyUp": "Gotowy",
+            "unready": "Niegotowy",
+            "updating": "Aktualizowanie...",
+            "startingSoon": "Wkrótce start",
+            "startingIn": "Start za {seconds} s",
+            "cancelStart": "Anuluj start",
+            "cancelling": "Anulowanie...",
+            "resultIn": "Twój wynik jest gotowy",
+            "matchInProgress": "Mecz w trakcie",
+            "scoredWaiting": "Twój wynik: {points} pkt. Oczekiwanie na pozostałych.",
+            "openingMatch": "Otwieranie meczu...",
+            "prepareNextMatch": "Przygotuj następny mecz",
+            "preparing": "Przygotowywanie...",
+            "waitingForHost": "Oczekiwanie, aż host przygotuje następny mecz."
+        },
+        "player": {
+            "you": "Ty",
+            "host": "Host",
+            "ready": "Gotowy",
+            "notReady": "Niegotowy",
+            "reconnecting": "Ponowne łączenie",
+            "disconnected": "Rozłączony",
+            "offline": "Offline",
+            "playing": "Gra",
+            "finished": "Ukończono",
+            "alive": "W grze · Runda {round}",
+            "out": "Odpadł · Runda {round}"
+        },
+        "outcomes": {
+            "correct": "Dobrze",
+            "incorrect": "Źle",
+            "skipped": "Pominięto",
+            "timedOut": "Czas minął"
+        },
+        "results": {
+            "title": "Wyniki końcowe",
+            "players": "Gracze: {count}",
+            "roundSurvived": "Przetrwane rundy: {count}",
+            "roundsSurvived": "Przetrwane rundy: {count}",
+            "viewScore": "Zobacz wynik",
+            "finalRoundGuess": "Odpowiedź w ostatniej rundzie",
+            "finalPlayAlongGuess": "Odpowiedź w ostatniej rundzie (poza grą)",
+            "breakdownUnavailable": "Podsumowanie rund niedostępne"
+        },
+        "standings": {
+            "players": "Gracze",
+            "roundGuesses": "Odpowiedzi w rundzie {round}",
+            "alive": "W grze: {alive}/{total}",
+            "answered": "Odpowiedział w rundzie {round}",
+            "playAlong": "Gra dla zabawy · Bez punktów"
+        },
+        "playAlong": {
+            "connecting": "Łączenie…",
+            "waitingForNextRound": "Oczekiwanie na następną rundę…",
+            "waitingForPlayers": "Oczekiwanie na graczy…",
+            "playing": "Gra dla zabawy · Bez punktów",
+            "loading": "Ładowanie rundy…",
+            "loadFailed": "Nie udało się wczytać tej rundy.",
+            "submitFailed": "Nie udało się wysłać odpowiedzi.",
+            "yourGuess": "Twoja odpowiedź",
+            "viewStandings": "Zobacz wyniki końcowe"
+        },
+        "chat": {
+            "title": "Czat lobby",
+            "empty": "Brak wiadomości.",
+            "placeholder": "Napisz do lobby...",
+            "label": "Wiadomość do lobby",
+            "send": "Wyślij wiadomość"
+        },
+        "events": {
+            "join": "{username} dołączył do lobby.",
+            "leave": "{username} opuścił lobby.",
+            "setup_changed": "Zmieniono ustawienia. Potwierdź gotowość ponownie.",
+            "host_disconnected": "{username} jest teraz hostem, ponieważ poprzedni host się rozłączył."
+        },
+        "notices": {
+            "player_left": "{username} wyszedł. Start anulowany.",
+            "player_not_ready": "{username} nie jest gotowy. Start anulowany.",
+            "players_unavailable": "Któryś z graczy nie jest już gotowy lub połączony. Start anulowany.",
+            "host_changed": "Zmienił się host. Start anulowany.",
+            "start_cancelled": "Host anulował start.",
+            "next_match": "Gotowy na kolejną grę? Sprawdź ustawienia i potwierdź gotowość."
+        },
+        "connection": {
+            "lobbyUnavailable": "To lobby nie jest już dostępne.",
+            "invalidUpdate": "Nieprawidłowa aktualizacja multiplayera",
+            "connectFailed": "Nie udało się połączyć z multiplayerem",
+            "reconnecting": "Połączenie z multiplayerem jest wznawiane"
+        },
+        "errors": {
+            "loadLobbies": "Nie udało się wczytać aktywnych lobby",
+            "create": "Nie udało się utworzyć lobby",
+            "join": "Nie udało się dołączyć do lobby",
+            "updateSettings": "Nie udało się zaktualizować ustawień lobby",
+            "start": "Nie udało się rozpocząć gry w lobby",
+            "cancelStart": "Nie udało się anulować startu",
+            "ready": "Nie udało się zaktualizować gotowości",
+            "reset": "Nie udało się wrócić do lobby",
+            "leave": "Nie udało się opuścić lobby",
+            "kick": "Nie udało się usunąć gracza",
+            "transferHost": "Nie udało się przekazać roli hosta",
+            "copyInvite": "Nie udało się skopiować linku z zaproszeniem"
+        }
     }
 }
