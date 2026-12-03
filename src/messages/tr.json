@@ -353,7 +353,8 @@
             "nextRound": "Sonraki Tur",
             "nextRoundTime": "Sonraki Tur ({seconds}sn)",
             "viewResults": "Sonuçları Görüntüle",
-            "retry": "Tekrar Dene"
+            "retry": "Tekrar Dene",
+            "playAlong": "Play along"
         },
         "shortcuts": {
             "title": "Klavye kısayolları",
@@ -455,7 +456,12 @@
             },
             "continueChallenge": "Meydan okumaya devam et",
             "title": "Günlük Meydan Okuma",
-            "chooseMode": "Bugünün ortak meydan okuması için bir oyun modu seç."
+            "chooseMode": "Bugünün ortak meydan okuması için bir oyun modu seç.",
+            "signInToSave": "Sign in to save results",
+            "saveResults": "Save results to profile",
+            "claimAlreadyPlayed": "This account has already completed today's Daily Challenge for this mode.",
+            "guestSessionExpired": "This daily session has expired.",
+            "claimFailed": "These results could not be saved to this account."
         }
     },
     "leaderboard": {
@@ -482,7 +488,8 @@
             "variant": {
                 "classic": "Klasik Mod",
                 "survival": "Hayatta Kalma Modu",
-                "death": "Ölüm Modu"
+                "death": "Ölüm Modu",
+                "daily": "Daily Challenge"
             }
         },
         "table": {
@@ -562,7 +569,8 @@
                 "calendarEmpty": "İlk günlük meydan okuma 15 Kasım 2026'da başlıyor.",
                 "played": "Tamamlandı",
                 "missed": "Kaçırıldı",
-                "today": "Bugün"
+                "today": "Bugün",
+                "currentStreak": "Current Daily Streak"
             }
         },
         "notFound": {

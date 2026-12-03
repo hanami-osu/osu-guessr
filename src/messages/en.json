@@ -498,6 +498,7 @@
             "nextRound": "Next Round",
             "nextRoundTime": "Next Round ({seconds}s)",
             "viewResults": "View Results",
+            "playAlong": "Play along",
             "retry": "Try Again"
         },
         "errors": {

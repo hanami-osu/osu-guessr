@@ -353,7 +353,8 @@
             "nextRound": "Další kolo",
             "nextRoundTime": "Další kolo ({seconds}s)",
             "viewResults": "Zobrazit výsledky",
-            "retry": "Zkusit znovu"
+            "retry": "Zkusit znovu",
+            "playAlong": "Play along"
         },
         "shortcuts": {
             "title": "Klávesové zkratky",
@@ -455,7 +456,12 @@
             },
             "continueChallenge": "Pokračovat ve výzvě",
             "title": "Denní výzva",
-            "chooseMode": "Vyberte herní režim dnešní společné výzvy."
+            "chooseMode": "Vyberte herní režim dnešní společné výzvy.",
+            "signInToSave": "Sign in to save results",
+            "saveResults": "Save results to profile",
+            "claimAlreadyPlayed": "This account has already completed today's Daily Challenge for this mode.",
+            "guestSessionExpired": "This daily session has expired.",
+            "claimFailed": "These results could not be saved to this account."
         }
     },
     "leaderboard": {
@@ -482,7 +488,8 @@
             "variant": {
                 "classic": "Klasika",
                 "survival": "Režim přežití",
-                "death": "Režim smrti"
+                "death": "Režim smrti",
+                "daily": "Daily Challenge"
             }
         },
         "table": {
@@ -562,7 +569,8 @@
                 "calendarEmpty": "První denní výzva začíná 15. listopadu 2026.",
                 "played": "Dokončeno",
                 "missed": "Zmeškáno",
-                "today": "Dnes"
+                "today": "Dnes",
+                "currentStreak": "Current Daily Streak"
             }
         },
         "notFound": {

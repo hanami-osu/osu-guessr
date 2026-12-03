@@ -353,7 +353,8 @@
             "nextRound": "Próxima ronda",
             "nextRoundTime": "Próxima ronda ({seconds}s)",
             "viewResults": "Ver resultados",
-            "retry": "Intentar de nuevo"
+            "retry": "Intentar de nuevo",
+            "playAlong": "Play along"
         },
         "shortcuts": {
             "title": "Atajos de teclado",
@@ -455,7 +456,12 @@
             },
             "continueChallenge": "Continuar el desafío",
             "title": "Desafío diario",
-            "chooseMode": "Elige un modo de juego para el desafío compartido de hoy."
+            "chooseMode": "Elige un modo de juego para el desafío compartido de hoy.",
+            "signInToSave": "Sign in to save results",
+            "saveResults": "Save results to profile",
+            "claimAlreadyPlayed": "This account has already completed today's Daily Challenge for this mode.",
+            "guestSessionExpired": "This daily session has expired.",
+            "claimFailed": "These results could not be saved to this account."
         }
     },
     "leaderboard": {
@@ -482,7 +488,8 @@
             "variant": {
                 "classic": "Modo clásico",
                 "survival": "Modo supervivencia",
-                "death": "Modo muerte"
+                "death": "Modo muerte",
+                "daily": "Daily Challenge"
             }
         },
         "table": {
@@ -562,7 +569,8 @@
                 "calendarEmpty": "El primer desafío diario comienza el 15 de noviembre de 2026.",
                 "played": "Completado",
                 "missed": "No jugado",
-                "today": "Hoy"
+                "today": "Hoy",
+                "currentStreak": "Current Daily Streak"
             }
         },
         "notFound": {

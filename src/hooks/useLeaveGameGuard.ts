@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export function useLeaveGameGuard(enabled: boolean, onLeaveRequest: (href: string) => void) {
     useEffect(() => {
@@ -30,4 +30,18 @@ export function useLeaveGameGuard(enabled: boolean, onLeaveRequest: (href: strin
         document.addEventListener("click", handleClick, true);
         return () => document.removeEventListener("click", handleClick, true);
     }, [enabled, onLeaveRequest]);
+}
+
+/** Asks before leaving a game in progress, whether through its exit button or any link on the page. */
+export function useLeaveConfirmation(guarded: boolean) {
+    const [exitRequested, setExitRequested] = useState(false);
+    const [pendingHref, setPendingHref] = useState<string | null>(null);
+    useLeaveGameGuard(guarded, setPendingHref);
+
+    const requestExit = useCallback(() => setExitRequested(true), []);
+    const close = useCallback(() => {
+        setExitRequested(false);
+        setPendingHref(null);
+    }, []);
+    return { open: exitRequested || pendingHref !== null, pendingHref, requestExit, close };
 }

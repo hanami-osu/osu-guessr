@@ -47,7 +47,7 @@ import MultiplayerChat from "@/app/games/shared/components/MultiplayerChat";
 import ScorePpCard from "./ScorePpCard";
 import { liveBattleRoyaleRound } from "@/lib/multiplayer/battle-royale";
 import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
-import { useLeaveGameGuard } from "@/hooks/useLeaveGameGuard";
+import { useLeaveConfirmation } from "@/hooks/useLeaveGameGuard";
 import { readGuestDailyAttempt, writeGuestDailyAttempt } from "@/lib/game/daily-client";
 
 type ScorePpError = "start" | "load" | "submit" | "end" | "unavailable";
@@ -90,10 +90,9 @@ export default function ScorePpGame({
     const [isLoading, setIsLoading] = useState(true);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
-    const [exitDialogOpen, setExitDialogOpen] = useState(false);
-    const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
     const [terminalRound, setTerminalRound] = useState(false);
     const [error, setError] = useState<ScorePpError | null>(null);
+    const leave = useLeaveConfirmation(Boolean(sessionId && !terminalRound));
     const deadline = useRef(0);
     const advancePausedRef = useRef(false);
     const publicStatsRef = useRef<{ points: number; streak: number; maxStreak: number; mistakes: number } | null>(null);
@@ -463,8 +462,7 @@ export default function ScorePpGame({
                     ? await multiplayerRequest<ScorePpRunEndResult>("score_pp.end", { sessionId })
                     : await unwrap(endScorePpRunAction(sessionId));
                 if (typeof result === "object" && result !== null && "pending" in result) {
-                    setExitDialogOpen(false);
-                    setPendingLeaveHref(null);
+                    leave.close();
                     return;
                 }
                 if (href) router.push(href);
@@ -484,6 +482,7 @@ export default function ScorePpGame({
             isGuestDaily,
             isLoading,
             isSubmitting,
+            leave,
             multiplayerLobbyCode,
             multiplayerRequest,
             recoverRun,
@@ -500,11 +499,8 @@ export default function ScorePpGame({
             else router.replace(scoreUrl(sessionId));
             return;
         }
-        setExitDialogOpen(true);
-    }, [isGuestDaily, router, scoreUrl, sessionId, terminalRound]);
-
-    const requestRouteLeave = useCallback((href: string) => setPendingLeaveHref(href), []);
-    useLeaveGameGuard(Boolean(sessionId && !terminalRound), requestRouteLeave);
+        leave.requestExit();
+    }, [isGuestDaily, leave, router, scoreUrl, sessionId, terminalRound]);
 
     if (!sessionId && error === "start" && !isLoading) {
         return <GameStartError message={t.game.scorePp.errors.start} onRetry={startRun} />;
@@ -687,18 +683,10 @@ export default function ScorePpGame({
                 )}
             </div>
             <LeaveGameDialog
-                open={exitDialogOpen || pendingLeaveHref !== null}
-                onOpenChange={(open) => {
-                    if (!open) {
-                        setExitDialogOpen(false);
-                        setPendingLeaveHref(null);
-                    }
-                }}
-                title={t.confirmations.exitGame.title}
+                open={leave.open}
+                onCancel={leave.close}
                 description={exitConfirmation}
-                confirmLabel={t.confirmations.exitGame.confirm}
-                cancelLabel={t.common.cancel}
-                onConfirm={() => void runExit(pendingLeaveHref ?? undefined)}
+                onConfirm={() => void runExit(leave.pendingHref ?? undefined)}
                 disabled={isLoading || isSubmitting}
             />
         </div>

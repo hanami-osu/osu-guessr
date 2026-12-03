@@ -353,7 +353,8 @@
             "nextRound": "Следующий раунд",
             "nextRoundTime": "Следующий раунд ({seconds}с)",
             "viewResults": "Посмотреть результаты",
-            "retry": "Попробовать снова"
+            "retry": "Попробовать снова",
+            "playAlong": "Play along"
         },
         "shortcuts": {
             "title": "Горячие клавиши",
@@ -455,7 +456,12 @@
             },
             "continueChallenge": "Продолжить испытание",
             "title": "Ежедневное испытание",
-            "chooseMode": "Выберите режим игры для сегодняшнего общего испытания."
+            "chooseMode": "Выберите режим игры для сегодняшнего общего испытания.",
+            "signInToSave": "Sign in to save results",
+            "saveResults": "Save results to profile",
+            "claimAlreadyPlayed": "This account has already completed today's Daily Challenge for this mode.",
+            "guestSessionExpired": "This daily session has expired.",
+            "claimFailed": "These results could not be saved to this account."
         }
     },
     "leaderboard": {
@@ -482,7 +488,8 @@
             "variant": {
                 "classic": "Классический режим",
                 "survival": "Режим выживания",
-                "death": "Режим смерти"
+                "death": "Режим смерти",
+                "daily": "Daily Challenge"
             }
         },
         "table": {
@@ -562,7 +569,8 @@
                 "calendarEmpty": "Первое ежедневное испытание начнётся 15 ноября 2026 года.",
                 "played": "Пройдено",
                 "missed": "Пропущено",
-                "today": "Сегодня"
+                "today": "Сегодня",
+                "currentStreak": "Current Daily Streak"
             }
         },
         "notFound": {
