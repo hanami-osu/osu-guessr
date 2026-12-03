@@ -9,11 +9,9 @@ mock.module("next/headers", () => ({
         set: (name: string, value: string) => cookieValues.set(name, value),
     }),
 }));
-mock.module("@/actions/server", () => ({
-    authenticatedAction: async () => {
-        throw new Error("Unauthorized");
-    },
-}));
+mock.module("server-only", () => ({}));
+mock.module("@/lib/auth/auth", () => ({ auth: async () => null }));
+mock.module("@/lib/infra/lockdown", () => ({ isLockedForUser: async () => false }));
 mock.module("@/lib/game/server", () => ({ getGuestDailyResult: guestResult }));
 mock.module("@/lib/score-pp/server", () => ({
     startScorePpRunForUser: async () => sessionId,
@@ -27,12 +25,12 @@ const { hasGuestDailyAccess, getGuestDailyCookieName } = await import("@/lib/gam
 beforeEach(() => cookieValues.clear());
 
 test("guest Score pp issues the same browser access needed for results", async () => {
-    const id = await actions.startScorePpRunAction("classic", undefined, "daily");
+    const id = await actions.startScorePpRunAction("classic", "daily");
     expect(hasGuestDailyAccess(id, cookieValues.get(getGuestDailyCookieName(id)))).toBe(true);
 });
 
 test("guest Score pp actions require the issuing browser", async () => {
     await expect(actions.resumeScorePpRunAction(sessionId)).rejects.toThrow("Game session not found or expired");
-    await actions.startScorePpRunAction("classic", undefined, "daily");
+    await actions.startScorePpRunAction("classic", "daily");
     await expect(actions.resumeScorePpRunAction(sessionId)).resolves.toBeDefined();
 });

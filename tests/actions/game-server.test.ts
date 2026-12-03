@@ -110,7 +110,7 @@ const getRandomActionMock = mock(async () => ({
     backgroundData: "next-media",
 }));
 const getMediaDataMock = mock(async () => "current-media");
-const authSessionMock = mock(async () => ({ user: { banchoId: userId } }));
+const authMock = mock(async (): Promise<{ user: { banchoId: number } } | null> => ({ user: { banchoId: userId } }));
 const multiplayerLobby = {
     matchId: "match-1",
     startAt: Date.parse("2026-01-01T00:00:05.000Z"),
@@ -172,7 +172,8 @@ const redisClientMock = {
     expire: mock(async () => 1),
 };
 
-mock.module("@/actions/server", () => ({ getAuthSession: authSessionMock }));
+mock.module("@/lib/auth/auth", () => ({ auth: authMock }));
+mock.module("@/lib/infra/lockdown", () => ({ isLockedForUser: async () => false }));
 mock.module("next/headers", () => ({ cookies: cookiesMock }));
 mock.module("@/lib/game/mapsets", () => ({
     getDailyAudio: getRandomActionMock,
@@ -205,6 +206,7 @@ const {
     startGameAction,
     applyGameRoundAction,
 } = await import("@/actions/game-server");
+const { startGameForUser } = await import("@/lib/game/server");
 
 function makeSession(overrides: Partial<DatabaseGameSession> = {}): DatabaseGameSession {
     return {
@@ -290,7 +292,7 @@ beforeEach(() => {
         backgroundData: "next-media",
     });
     getMediaDataMock.mockReset().mockResolvedValue("current-media");
-    authSessionMock.mockReset().mockResolvedValue({ user: { banchoId: userId } });
+    authMock.mockReset().mockResolvedValue({ user: { banchoId: userId } });
     multiplayerLobby.matchId = "match-1";
     multiplayerLobby.startAt = Date.parse("2026-01-01T00:00:05.000Z");
     multiplayerLobby.players[0].finished = false;
@@ -379,7 +381,7 @@ describe("game server lifecycle", () => {
     });
 
     test("starts a five-round daily run and claims the user-mode attempt", async () => {
-        const started = await startGameAction(GameMode.Background, "classic", undefined, "daily");
+        const started = await startGameAction(GameMode.Background, "classic", "daily");
         const stored = JSON.parse(redisValues.get(`game_session:${started.sessionId}`)!);
 
         expect(started.rounds.total).toBe(5);
@@ -394,9 +396,9 @@ describe("game server lifecycle", () => {
     });
 
     test("issues a browser-bound cookie for an unauthenticated daily run", async () => {
-        authSessionMock.mockRejectedValueOnce(new Error("Unauthorized"));
+        authMock.mockResolvedValueOnce(null);
 
-        const started = await startGameAction(GameMode.Background, "classic", undefined, "daily");
+        const started = await startGameAction(GameMode.Background, "classic", "daily");
 
         expect(cookieValues.has(getGuestDailyCookieName(started.sessionId))).toBe(true);
     });
@@ -410,7 +412,7 @@ describe("game server lifecycle", () => {
         putSession(existing);
         dailyGameAttemptFindUniqueMock.mockResolvedValue({ sessionId });
 
-        const resumed = await startGameAction(GameMode.Background, "classic", undefined, "daily");
+        const resumed = await startGameAction(GameMode.Background, "classic", "daily");
 
         expect(resumed.sessionId).toBe(sessionId);
         expect(resumed.rounds.current).toBe(3);
@@ -453,9 +455,9 @@ describe("game server lifecycle", () => {
     test("shares multiplayer first-round start time and reuses the active session", async () => {
         setSystemTime(new Date("2026-01-01T00:00:10.000Z"));
 
-        const first = await startGameAction(GameMode.Background, "classic", "room123");
+        const first = await startGameForUser(userId, GameMode.Background, "classic", "room123");
         setSystemTime(new Date("2026-01-01T00:00:15.000Z"));
-        const second = await startGameAction(GameMode.Background, "classic", "room123");
+        const second = await startGameForUser(userId, GameMode.Background, "classic", "room123");
 
         const firstSession = JSON.parse(redisValues.get(`game_session:${first.sessionId}`)!);
         const sharedStartedAt = new Date("2026-01-01T00:00:05.000Z").toISOString();
@@ -758,7 +760,7 @@ describe("game server lifecycle", () => {
     });
 
     test("starts daily time after preloading and never resets an acknowledged timer", async () => {
-        const state = await startGameAction(GameMode.Background, "classic", undefined, "daily");
+        const state = await startGameAction(GameMode.Background, "classic", "daily");
         expect(state.dailyMedia).toHaveLength(5);
         setSystemTime(new Date("2026-01-01T00:01:00Z"));
         const ready = await beginDailyGameAction(state.sessionId);

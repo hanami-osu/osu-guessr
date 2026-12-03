@@ -274,7 +274,7 @@ export default function ScorePpGame({
                 ? await multiplayerRequest<string>("score_pp.start", { variant: gameVariant })
                 : guestAttempt?.status === "started" && guestAttempt.sessionId
                   ? guestAttempt.sessionId
-                  : await startScorePpRunAction(gameVariant, undefined, gameRunType);
+                  : await startScorePpRunAction(gameVariant, gameRunType);
             setSessionId(nextSessionId);
             if (isGuestDaily) writeGuestDailyAttempt(GameMode.ScorePp, { status: "started", sessionId: nextSessionId });
             const recovered = await recoverRun(nextSessionId);

@@ -135,7 +135,7 @@ const pair: ScorePpPairSnapshot = {
 };
 const getStoredScorePpPairsByIdsMock = mock(async (_batchId: string, ids: number[]) => ids.map((id) => ({ ...pair, id })));
 
-mock.module("@/lib/infra/redis-lock-core", () => ({
+mock.module("@/lib/infra/redis-lock", () => ({
     acquireRedisLock: async () => ({ key: "daily", token: "daily" }),
     releaseRedisLock: async () => {},
 }));

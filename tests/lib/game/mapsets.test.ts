@@ -56,7 +56,7 @@ mock.module("@/lib/database/prisma", () => ({
 mock.module("@/lib/infra/redis", () => ({ default: { sMembers: mock(async () => []) } }));
 mock.module("@/lib/media/media-data", () => ({ getMediaData: mock(async () => "media") }));
 mock.module("@/lib/infra/env", () => ({ env: { DEBUG_DAILY_REUSE_CHECK: false, OSU_API_KEY: "" } }));
-mock.module("@/lib/infra/redis-lock-core", () => ({
+mock.module("@/lib/infra/redis-lock", () => ({
     acquireRedisLock: mock(async () => ({ key: "lock", token: "token" })),
     releaseRedisLock: mock(async () => {}),
 }));

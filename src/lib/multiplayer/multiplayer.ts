@@ -1,6 +1,6 @@
-import type { GameMode, GameVariant } from "@/lib/game/config";
+import { GameMode, type GameVariant } from "@/lib/game/config";
 import redisClient from "@/lib/infra/redis";
-import { acquireRedisLock, releaseRedisLock } from "@/lib/infra/redis-lock-core";
+import { deleteIfValue, withRedisLock } from "@/lib/infra/redis-lock";
 import {
     getPresentMultiplayerUsers,
     publishMultiplayerBrowserChanged,
@@ -14,12 +14,9 @@ const LOBBY_LOCK_TTL_MS = 5_000;
 const USER_LOCK_TTL_MS = 5_000;
 const ROUND_LOCK_TTL_MS = 15_000;
 const LOBBY_INDEX_KEY = "multiplayer_lobbies";
-const CLEAR_USER_LOBBY_SCRIPT = `
-if redis.call("get", KEYS[1]) == ARGV[1] then
-    return redis.call("del", KEYS[1])
-end
-return 0
-`;
+const LOCK_ATTEMPTS = 20;
+const ROUND_LOCK_ATTEMPTS = 30;
+const MESSAGE_HISTORY_LIMIT = 100;
 
 export type MultiplayerLobbyStatus = "waiting" | "starting" | "playing" | "finished";
 
@@ -108,7 +105,7 @@ export function toPublicMultiplayerLobby(lobby: MultiplayerLobby): MultiplayerLo
                     ? { ...player, playAlongGuess: undefined }
                     : player;
             if (!player.resultRound || multiplayerRoundState(lobby, player.userId, player.resultRound).allSubmitted) return visible;
-            if (!lobby.battleRoyale && lobby.gameMode !== "score_pp") return { ...visible, resultGuess: undefined };
+            if (!lobby.battleRoyale && lobby.gameMode !== GameMode.ScorePp) return { ...visible, resultGuess: undefined };
             return {
                 ...visible,
                 resultGuess: undefined,
@@ -156,29 +153,68 @@ export function normalizeLobbyCode(code: string): string {
 export async function readMultiplayerLobby(code: string): Promise<MultiplayerLobby | null> {
     const value = await redisClient.get(lobbyKey(normalizeLobbyCode(code)));
     if (!value) return null;
-    const lobby = JSON.parse(value) as MultiplayerLobby;
+    return JSON.parse(value) as MultiplayerLobby;
+}
+
+/** A player's progress at the start of a match, or before their first one. */
+function freshMatchProgress(round: number) {
     return {
-        ...lobby,
-        name: lobby.name ?? "Multiplayer lobby",
-        maxPlayers: lobby.maxPlayers ?? 16,
-        private: lobby.private ?? false,
-        matchId: lobby.matchId ?? lobby.code,
-        startAt: lobby.startAt ?? null,
-        setupVersion: lobby.setupVersion ?? 0,
-        notice: lobby.notice ?? null,
-        players: lobby.players.map((player) => ({
-            ...player,
-            submittedRound: player.submittedRound ?? 0,
-            readyRound: player.readyRound ?? 0,
-            resultRound: player.resultRound ?? 0,
-            resultCorrect: player.resultCorrect ?? null,
-            resultSkipped: player.resultSkipped ?? false,
-            resultPoints: player.resultPoints ?? 0,
-            scoreSessionId: player.scoreSessionId ?? null,
-            completedMatch: player.completedMatch ?? false,
-            ready: player.ready ?? false,
-        })),
+        points: 0,
+        round,
+        submittedRound: 0,
+        readyRound: 0,
+        resultRound: 0,
+        resultGuess: undefined,
+        playAlongGuess: undefined,
+        resultCorrect: null,
+        resultSkipped: false,
+        resultPoints: 0,
+        scoreSessionId: null,
+        results: null,
+        finished: false,
+        completedMatch: false,
     };
+}
+
+export function newLobbyPlayer(user: Pick<MultiplayerPlayer, "userId" | "username" | "avatarUrl">): MultiplayerPlayer {
+    return { ...user, joinedAt: new Date().toISOString(), ready: false, ...freshMatchProgress(0) };
+}
+
+export function resetPlayerForMatch(player: MultiplayerPlayer, round: number): MultiplayerPlayer {
+    return { ...player, ...freshMatchProgress(round) };
+}
+
+export function appendLobbyMessage(
+    lobby: MultiplayerLobby,
+    message: Omit<MultiplayerMessage, "id" | "sentAt"> & { sentAt?: string },
+): void {
+    lobby.messages.push({ id: crypto.randomUUID(), sentAt: new Date().toISOString(), ...message });
+    lobby.messages = lobby.messages.slice(-MESSAGE_HISTORY_LIMIT);
+}
+
+function finishLobbyWhenEveryoneIsDone(lobby: MultiplayerLobby): void {
+    if (lobby.status === "playing" && lobby.players.length > 0 && lobby.players.every((player) => player.finished)) {
+        lobby.status = "finished";
+    }
+}
+
+/** Removes a player who left, handing host to `nextHost` and deleting the lobby once nobody is left. */
+async function removeLeavingPlayer(
+    lobby: MultiplayerLobby,
+    player: MultiplayerPlayer,
+    nextHost: (remaining: MultiplayerPlayer[]) => MultiplayerPlayer,
+): Promise<void> {
+    cancelMultiplayerCountdown(lobby, `${player.username} left. Start cancelled.`);
+    appendLobbyMessage(lobby, { userId: player.userId, username: player.username, message: "left the lobby.", kind: "leave" });
+    lobby.players = lobby.players.filter((item) => item.userId !== player.userId);
+    if (lobby.players.length === 0) {
+        await deleteMultiplayerLobby(lobby.code);
+    } else {
+        if (lobby.hostId === player.userId) lobby.hostId = nextHost(lobby.players).userId;
+        finishLobbyWhenEveryoneIsDone(lobby);
+        await writeMultiplayerLobby(lobby);
+    }
+    await clearMultiplayerUserLobby(player.userId, lobby.code);
 }
 
 export function isMultiplayerLobbyHost(lobby: MultiplayerLobby, userId: number): boolean {
@@ -206,23 +242,7 @@ export async function finishMultiplayerCountdown(code: string): Promise<void> {
         } else {
             lobby.status = "playing";
             lobby.notice = null;
-            lobby.players = lobby.players.map((player) => ({
-                ...player,
-                points: 0,
-                round: 1,
-                submittedRound: 0,
-                readyRound: 0,
-                resultRound: 0,
-                resultGuess: undefined,
-                playAlongGuess: undefined,
-                resultCorrect: null,
-                resultSkipped: false,
-                resultPoints: 0,
-                scoreSessionId: null,
-                results: null,
-                finished: false,
-                completedMatch: false,
-            }));
+            lobby.players = lobby.players.map((player) => resetPlayerForMatch(player, 1));
         }
         await writeMultiplayerLobby(lobby);
     });
@@ -271,10 +291,7 @@ export async function setMultiplayerUserLobby(userId: number, code: string): Pro
 }
 
 export async function clearMultiplayerUserLobby(userId: number, code: string): Promise<void> {
-    await redisClient.eval(CLEAR_USER_LOBBY_SCRIPT, {
-        keys: [userLobbyKey(userId)],
-        arguments: [normalizeLobbyCode(code)],
-    });
+    await deleteIfValue(userLobbyKey(userId), normalizeLobbyCode(code));
 }
 
 export async function listMultiplayerLobbies(): Promise<MultiplayerLobbySummary[]> {
@@ -303,35 +320,20 @@ export async function listMultiplayerLobbies(): Promise<MultiplayerLobbySummary[
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-export async function withMultiplayerLobbyLock<T>(code: string, action: () => Promise<T>): Promise<T> {
-    const normalizedCode = normalizeLobbyCode(code);
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-        const lock = await acquireRedisLock(lobbyLockKey(normalizedCode), LOBBY_LOCK_TTL_MS);
-        if (lock) {
-            try {
-                return await action();
-            } finally {
-                await releaseRedisLock(lock);
-            }
-        }
-        await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    throw new Error("Lobby is busy, please try again");
+export function withMultiplayerLobbyLock<T>(code: string, action: () => Promise<T>): Promise<T> {
+    return withRedisLock(
+        lobbyLockKey(normalizeLobbyCode(code)),
+        { ttlMs: LOBBY_LOCK_TTL_MS, attempts: LOCK_ATTEMPTS, busyMessage: "Lobby is busy, please try again" },
+        action,
+    );
 }
 
-export async function withMultiplayerUserLock<T>(userId: number, action: () => Promise<T>): Promise<T> {
-    for (let attempt = 0; attempt < 20; attempt += 1) {
-        const lock = await acquireRedisLock(userLockKey(userId), USER_LOCK_TTL_MS);
-        if (lock) {
-            try {
-                return await action();
-            } finally {
-                await releaseRedisLock(lock);
-            }
-        }
-        await new Promise((resolve) => setTimeout(resolve, 50));
-    }
-    throw new Error("Multiplayer session is busy, please try again");
+export function withMultiplayerUserLock<T>(userId: number, action: () => Promise<T>): Promise<T> {
+    return withRedisLock(
+        userLockKey(userId),
+        { ttlMs: USER_LOCK_TTL_MS, attempts: LOCK_ATTEMPTS, busyMessage: "Multiplayer session is busy, please try again" },
+        action,
+    );
 }
 
 export async function removeMultiplayerUserFromLobby(code: string, userId: number): Promise<void> {
@@ -344,25 +346,7 @@ export async function removeMultiplayerUserFromLobby(code: string, userId: numbe
         }
 
         const leavingPlayer = lobby.players.find((player) => player.userId === userId)!;
-        cancelMultiplayerCountdown(lobby, `${leavingPlayer.username} left. Start cancelled.`);
-        lobby.messages.push({
-            id: crypto.randomUUID(),
-            userId: leavingPlayer.userId,
-            username: leavingPlayer.username,
-            message: "left the lobby.",
-            sentAt: new Date().toISOString(),
-            kind: "leave",
-        });
-        lobby.messages = lobby.messages.slice(-100);
-        lobby.players = lobby.players.filter((player) => player.userId !== userId);
-        if (lobby.players.length === 0) {
-            await deleteMultiplayerLobby(normalizedCode);
-        } else {
-            if (lobby.hostId === userId) lobby.hostId = lobby.players[0].userId;
-            if (lobby.status === "playing" && lobby.players.every((player) => player.finished)) lobby.status = "finished";
-            await writeMultiplayerLobby(lobby);
-        }
-        await clearMultiplayerUserLobby(userId, normalizedCode);
+        await removeLeavingPlayer(lobby, leavingPlayer, (remaining) => remaining[0]);
     });
 }
 
@@ -394,39 +378,17 @@ export async function cleanupDisconnectedMultiplayerPlayer(code: string, userId:
             const nextHost = lobby.players.find((item) => item.userId !== userId && present.has(item.userId));
             if (!nextHost) return;
             lobby.hostId = nextHost.userId;
-            lobby.messages.push({
-                id: crypto.randomUUID(),
+            appendLobbyMessage(lobby, {
                 userId: nextHost.userId,
                 username: nextHost.username,
                 message: `${nextHost.username} is now host because the previous host disconnected.`,
-                sentAt: new Date().toISOString(),
                 kind: "system",
             });
-            lobby.messages = lobby.messages.slice(-100);
             await writeMultiplayerLobby(lobby);
             return;
         }
 
-        cancelMultiplayerCountdown(lobby, `${player.username} left. Start cancelled.`);
-        lobby.messages.push({
-            id: crypto.randomUUID(),
-            userId: player.userId,
-            username: player.username,
-            message: "left the lobby.",
-            sentAt: new Date().toISOString(),
-            kind: "leave",
-        });
-        lobby.messages = lobby.messages.slice(-100);
-        lobby.players = lobby.players.filter((item) => item.userId !== userId);
-        if (lobby.players.length === 0) {
-            await deleteMultiplayerLobby(normalizedCode);
-        } else {
-            if (lobby.hostId === userId)
-                lobby.hostId = lobby.players.find((item) => present.has(item.userId))?.userId ?? lobby.players[0].userId;
-            if (lobby.status === "playing" && lobby.players.every((item) => item.finished)) lobby.status = "finished";
-            await writeMultiplayerLobby(lobby);
-        }
-        await clearMultiplayerUserLobby(userId, normalizedCode);
+        await removeLeavingPlayer(lobby, player, (remaining) => remaining.find((item) => present.has(item.userId)) ?? remaining[0]);
     });
 }
 
@@ -493,26 +455,17 @@ export async function getOrCreateMultiplayerRound<T>(code: string, round: number
     const existing = await redisClient.get(key);
     if (existing) return JSON.parse(existing) as T;
 
-    for (let attempt = 0; attempt < 30; attempt += 1) {
-        const lock = await acquireRedisLock(roundLockKey(normalizedCode, round), ROUND_LOCK_TTL_MS);
-        if (lock) {
-            try {
-                const current = await redisClient.get(key);
-                if (current) return JSON.parse(current) as T;
-                const value = await create();
-                await redisClient.set(key, JSON.stringify(value), { EX: LOBBY_TTL_SECONDS });
-                return value;
-            } finally {
-                await releaseRedisLock(lock);
-            }
-        }
-
-        await new Promise((resolve) => setTimeout(resolve, 50));
-        const current = await redisClient.get(key);
-        if (current) return JSON.parse(current) as T;
-    }
-
-    throw new Error("Multiplayer round is still being prepared");
+    return withRedisLock(
+        roundLockKey(normalizedCode, round),
+        { ttlMs: ROUND_LOCK_TTL_MS, attempts: ROUND_LOCK_ATTEMPTS, busyMessage: "Multiplayer round is still being prepared" },
+        async () => {
+            const current = await redisClient.get(key);
+            if (current) return JSON.parse(current) as T;
+            const value = await create();
+            await redisClient.set(key, JSON.stringify(value), { EX: LOBBY_TTL_SECONDS });
+            return value;
+        },
+    );
 }
 
 export function multiplayerRoundState(lobby: MultiplayerLobby, userId: number, round: number): MultiplayerRoundState {
@@ -567,14 +520,7 @@ export async function addMultiplayerMessage(code: string, userId: number, messag
         const player = lobby.players.find((item) => item.userId === userId);
         if (!player) throw new Error("Multiplayer lobby not found");
 
-        lobby.messages.push({
-            id: crypto.randomUUID(),
-            userId,
-            username: player.username,
-            message: parsedMessage,
-            sentAt: new Date().toISOString(),
-        });
-        lobby.messages = lobby.messages.slice(-100);
+        appendLobbyMessage(lobby, { userId, username: player.username, message: parsedMessage });
         await writeMultiplayerLobby(lobby);
     });
 }
@@ -625,9 +571,7 @@ export async function updateMultiplayerProgress(
         if (progress.results !== undefined) player.results = progress.results;
         if (progress.finished !== undefined) player.finished = progress.finished;
         if (progress.completedMatch !== undefined) player.completedMatch = progress.completedMatch;
-        if (lobby.status === "playing" && lobby.players.length > 0 && lobby.players.every((item) => item.finished)) {
-            lobby.status = "finished";
-        }
+        finishLobbyWhenEveryoneIsDone(lobby);
         await writeMultiplayerLobby(lobby);
     });
 }

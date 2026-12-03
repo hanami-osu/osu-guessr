@@ -2,11 +2,12 @@ import "server-only";
 
 import { prisma } from "@/lib/database/prisma";
 import type { Prisma } from "@/generated/prisma/client";
+import { GameMode } from "@/lib/game/config";
 import { classifyWrongGuess, type WrongGuessKind } from "./guesses";
 import { bucketKey, listBuckets, resolveRange, type AnalyticsSelection, type ResolvedRange } from "./range";
 
-export const GAME_MODES = ["background", "audio", "skin", "score_pp"] as const;
-export type AnalyticsGameMode = (typeof GAME_MODES)[number];
+export const GAME_MODES = Object.values(GameMode);
+export type AnalyticsGameMode = GameMode;
 
 const MIN_ITEM_APPEARANCES = 3;
 const DAY_MS = 86_400_000;

@@ -1,4 +1,4 @@
-import { Prisma } from "@/generated/prisma/client";
+import { isUniqueConstraintError, isWriteConflictError } from "@/lib/database/errors";
 import { prisma } from "@/lib/database/prisma";
 import fs from "fs/promises";
 import fsSync from "fs";
@@ -311,7 +311,7 @@ async function saveMapsetToDatabase(
     try {
         await save();
     } catch (error) {
-        if (!(error instanceof Prisma.PrismaClientKnownRequestError) || !["P2002", "P2034"].includes(error.code)) throw error;
+        if (!isUniqueConstraintError(error) && !isWriteConflictError(error)) throw error;
         await save();
     }
 }

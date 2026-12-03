@@ -142,7 +142,7 @@ export class GameClient {
         let initialState = await this.execute(
             () =>
                 this.request("game.start", { gameMode: this.gameMode, variant: this.gameVariant, runType: this.gameRunType }, () =>
-                    startGameAction(this.gameMode, this.gameVariant, undefined, this.gameRunType),
+                    startGameAction(this.gameMode, this.gameVariant, this.gameRunType),
                 ),
             "startGame",
             false,

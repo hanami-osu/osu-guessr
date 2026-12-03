@@ -240,6 +240,21 @@ export default function LobbyClient({
         [lobby],
     );
 
+    /** Runs one lobby request at a time, keeping its returned lobby or showing why it failed. */
+    const runLobbyAction = async (action: LobbyAction, request: () => Promise<MultiplayerLobby>, fallbackError: string) => {
+        setPendingAction(action);
+        setError(null);
+        try {
+            setLocalLobby(await request());
+            return true;
+        } catch (cause) {
+            setError(cause instanceof Error ? cause.message : fallbackError);
+            return false;
+        } finally {
+            setPendingAction(null);
+        }
+    };
+
     const saveLobby = async (nextSettings: {
         name: string;
         maxPlayers: number;
@@ -248,69 +263,37 @@ export default function LobbyClient({
         variant: MultiplayerVariant;
     }) => {
         if (!lobby || !isHost || lobby.status !== "waiting") return;
-        setPendingAction("room-settings");
-        setError(null);
-        try {
-            setLocalLobby(await updateMultiplayerLobbyAction(code, nextSettings));
-            setRoomSettingsOpen(false);
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not update lobby settings");
-        } finally {
-            setPendingAction(null);
-        }
+        const saved = await runLobbyAction(
+            "room-settings",
+            () => updateMultiplayerLobbyAction(code, nextSettings),
+            "Could not update lobby settings",
+        );
+        if (saved) setRoomSettingsOpen(false);
     };
 
     const handleStart = async () => {
         if (!lobby || !isHost || lobby.status !== "waiting" || pendingAction) return;
-        setPendingAction("start");
-        setError(null);
-        try {
-            setLocalLobby(await startMultiplayerLobbyAction(code));
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not start lobby");
-        } finally {
-            setPendingAction(null);
-        }
+        await runLobbyAction("start", () => startMultiplayerLobbyAction(code), "Could not start lobby");
     };
 
     const handleCancelStart = async () => {
         if (!lobby || !isHost || lobby.status !== "starting" || pendingAction) return;
-        setPendingAction("cancel-start");
-        setError(null);
-        try {
-            setLocalLobby(await cancelMultiplayerStartAction(code));
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not cancel start");
-        } finally {
-            setPendingAction(null);
-        }
+        await runLobbyAction("cancel-start", () => cancelMultiplayerStartAction(code), "Could not cancel start");
     };
 
     const toggleReady = async () => {
         if (!lobby || !currentPlayer || isHost || !["waiting", "starting"].includes(lobby.status) || !socketConnected || pendingAction)
             return;
-        setPendingAction("ready");
-        setError(null);
-        try {
-            setLocalLobby(await setMultiplayerReadyAction(code, !currentPlayer.ready, lobby.setupVersion));
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not update readiness");
-        } finally {
-            setPendingAction(null);
-        }
+        await runLobbyAction(
+            "ready",
+            () => setMultiplayerReadyAction(code, !currentPlayer.ready, lobby.setupVersion),
+            "Could not update readiness",
+        );
     };
 
     const resetLobby = async () => {
         if (!lobby || !isHost || lobby.status !== "finished" || pendingAction) return;
-        setPendingAction("reset");
-        setError(null);
-        try {
-            setLocalLobby(await resetMultiplayerLobbyAction(code));
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not return to lobby");
-        } finally {
-            setPendingAction(null);
-        }
+        await runLobbyAction("reset", () => resetMultiplayerLobbyAction(code), "Could not return to lobby");
     };
 
     const handleLeave = async () => {
@@ -327,28 +310,12 @@ export default function LobbyClient({
 
     const kickPlayer = async (targetUserId: number) => {
         if (!lobby || !isHost || lobby.status !== "waiting" || pendingAction) return;
-        setPendingAction(`kick:${targetUserId}`);
-        setError(null);
-        try {
-            setLocalLobby(await kickMultiplayerPlayerAction(code, targetUserId));
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not remove player");
-        } finally {
-            setPendingAction(null);
-        }
+        await runLobbyAction(`kick:${targetUserId}`, () => kickMultiplayerPlayerAction(code, targetUserId), "Could not remove player");
     };
 
     const transferHost = async (targetUserId: number) => {
-        if (!lobby || !isHost || !["waiting", "starting", "finished"].includes(lobby.status) || pendingAction) return;
-        setPendingAction(`host:${targetUserId}`);
-        setError(null);
-        try {
-            setLocalLobby(await transferMultiplayerHostAction(code, targetUserId));
-        } catch (cause) {
-            setError(cause instanceof Error ? cause.message : "Could not transfer host");
-        } finally {
-            setPendingAction(null);
-        }
+        if (!lobby || !isHost || lobby.status === "playing" || pendingAction) return;
+        await runLobbyAction(`host:${targetUserId}`, () => transferMultiplayerHostAction(code, targetUserId), "Could not transfer host");
     };
 
     const handleMessage = (event: FormEvent) => {

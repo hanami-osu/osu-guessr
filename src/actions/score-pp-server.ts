@@ -1,9 +1,9 @@
 "use server";
 
-import { requireGuestDailySessionAccess, setGuestDailySessionAccess } from "@/lib/game/guest-daily-access";
-import { authenticatedAction } from "./server";
-import type { GameRunType, GameVariant } from "@/lib/game/config";
-import type { ScorePpRoundLoad, ScorePpRunState } from "@/lib/score-pp/types";
+import { setGuestDailySessionAccess } from "@/lib/game/guest-daily-access";
+import { getActorId, getRunActorId } from "./server";
+import { GUEST_USER_ID, type GameRunType, type GameVariant } from "@/lib/game/config";
+import type { ScorePpRoundLoad, ScorePpRunEndResult, ScorePpRunState } from "@/lib/score-pp/types";
 import {
     endScorePpRunForUser,
     getScorePpRoundForUser,
@@ -12,23 +12,11 @@ import {
     submitScorePpGuessForUser,
 } from "@/lib/score-pp/server";
 
-export async function startScorePpRunAction(
-    variant: GameVariant,
-    multiplayerLobbyCode?: string,
-    runType: GameRunType = "standard",
-): Promise<string> {
-    try {
-        return await authenticatedAction((session) =>
-            startScorePpRunForUser(session.user.banchoId, variant, multiplayerLobbyCode, runType),
-        );
-    } catch (error) {
-        if (runType === "daily" && !multiplayerLobbyCode && error instanceof Error && error.message === "Unauthorized") {
-            const sessionId = await startScorePpRunForUser(0, variant, undefined, "daily");
-            await setGuestDailySessionAccess(sessionId);
-            return sessionId;
-        }
-        throw error;
-    }
+export async function startScorePpRunAction(variant: GameVariant, runType: GameRunType = "standard"): Promise<string> {
+    const userId = await getActorId(runType === "daily");
+    const sessionId = await startScorePpRunForUser(userId, variant, undefined, runType);
+    if (userId === GUEST_USER_ID) await setGuestDailySessionAccess(sessionId);
+    return sessionId;
 }
 
 export async function getScorePpRoundAction(
@@ -36,39 +24,15 @@ export async function getScorePpRoundAction(
     round: number,
     exclusions: { scoreIds: string[]; userIds: number[]; beatmapIds: number[] },
 ): Promise<ScorePpRoundLoad> {
-    try {
-        return await authenticatedAction((session) => getScorePpRoundForUser(session.user.banchoId, sessionId, round, exclusions));
-    } catch (error) {
-        if (error instanceof Error && error.message === "Unauthorized") {
-            await requireGuestDailySessionAccess(sessionId);
-            return getScorePpRoundForUser(0, sessionId, round, exclusions);
-        }
-        throw error;
-    }
+    return getScorePpRoundForUser(await getRunActorId(sessionId), sessionId, round, exclusions);
 }
 
 export async function resumeScorePpRunAction(sessionId: string): Promise<ScorePpRunState> {
-    try {
-        return await authenticatedAction((session) => resumeScorePpRunForUser(session.user.banchoId, sessionId));
-    } catch (error) {
-        if (error instanceof Error && error.message === "Unauthorized") {
-            await requireGuestDailySessionAccess(sessionId);
-            return resumeScorePpRunForUser(0, sessionId);
-        }
-        throw error;
-    }
+    return resumeScorePpRunForUser(await getRunActorId(sessionId), sessionId);
 }
 
-export async function endScorePpRunAction(sessionId: string): Promise<import("@/lib/score-pp/types").ScorePpRunEndResult> {
-    try {
-        return await authenticatedAction((session) => endScorePpRunForUser(session.user.banchoId, sessionId));
-    } catch (error) {
-        if (error instanceof Error && error.message === "Unauthorized") {
-            await requireGuestDailySessionAccess(sessionId);
-            return endScorePpRunForUser(0, sessionId);
-        }
-        throw error;
-    }
+export async function endScorePpRunAction(sessionId: string): Promise<ScorePpRunEndResult> {
+    return endScorePpRunForUser(await getRunActorId(sessionId), sessionId);
 }
 
 export async function submitScorePpGuessAction(
@@ -77,15 +41,5 @@ export async function submitScorePpGuessAction(
     selectedScoreId: string | null,
     submissionType: "guess" | "skip" | "timeout",
 ) {
-    try {
-        return await authenticatedAction((session) =>
-            submitScorePpGuessForUser(session.user.banchoId, sessionId, pairId, selectedScoreId, submissionType),
-        );
-    } catch (error) {
-        if (error instanceof Error && error.message === "Unauthorized") {
-            await requireGuestDailySessionAccess(sessionId);
-            return submitScorePpGuessForUser(0, sessionId, pairId, selectedScoreId, submissionType);
-        }
-        throw error;
-    }
+    return submitScorePpGuessForUser(await getRunActorId(sessionId), sessionId, pairId, selectedScoreId, submissionType);
 }

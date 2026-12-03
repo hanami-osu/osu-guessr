@@ -1,12 +1,17 @@
 import { DAILY_ROUNDS, DAILY_ROUND_TIME } from "./daily";
 
-export enum GameMode {
-    Background = "background",
-    Audio = "audio",
-    Skin = "skin",
-    ScorePp = "score_pp",
-}
-export type GuessGameMode = Exclude<GameMode, GameMode.ScorePp>;
+/** Signed-out players can only play the daily challenge; their runs belong to this id. */
+export const GUEST_USER_ID = 0;
+
+/** The same values as the database enum, so rows and app code share one type. */
+export const GameMode = {
+    Background: "background",
+    Audio: "audio",
+    Skin: "skin",
+    ScorePp: "score_pp",
+} as const;
+export type GameMode = (typeof GameMode)[keyof typeof GameMode];
+export type GuessGameMode = Exclude<GameMode, typeof GameMode.ScorePp>;
 
 export const GAME_VARIANTS = ["classic", "survival", "death"] as const;
 export type GameVariant = (typeof GAME_VARIANTS)[number];

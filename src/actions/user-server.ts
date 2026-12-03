@@ -89,7 +89,7 @@ export async function updateProfileBannerAction(value: string): Promise<string |
 function mapAchievement(achievement: AchievementRow): UserAchievement {
     return {
         user_id: achievement.userId,
-        game_mode: achievement.gameMode as GameMode,
+        game_mode: achievement.gameMode,
         variant: achievement.variant,
         ruleset_version: achievement.rulesetVersion,
         pp_version: achievement.ppVersion,
@@ -112,7 +112,7 @@ function mapGame(game: GameRow): Game {
     return {
         id: game.id.toString(),
         user_id: game.userId,
-        game_mode: game.gameMode as GameMode,
+        game_mode: game.gameMode,
         points: game.points,
         streak: game.streak,
         variant: game.variant,

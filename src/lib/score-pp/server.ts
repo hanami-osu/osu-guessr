@@ -55,7 +55,7 @@ import {
 } from "@/lib/game/daily";
 
 import { Prisma } from "@/generated/prisma/client";
-import { acquireRedisLock, releaseRedisLock } from "@/lib/infra/redis-lock-core";
+import { acquireRedisLock, releaseRedisLock } from "@/lib/infra/redis-lock";
 const DAILY_SESSION_TTL_SECONDS = 24 * 60 * 60;
 
 function writeScorePpSession(run: DatabaseGameSession): Promise<void> {

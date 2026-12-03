@@ -14,8 +14,6 @@ const redisSets = new Map<string, Set<string>>();
 const presence = new Map<string, Set<number>>();
 
 const authSessionMock = mock(async (): Promise<AuthSession> => sessionFor(1));
-const acquireRedisLockMock = mock(async (key: string) => ({ key, token: key }));
-const releaseRedisLockMock = mock(async () => {});
 const getPresentMultiplayerUsersMock = mock(async (code: string) => [...(presence.get(code.trim().toUpperCase()) ?? [])]);
 const publishMultiplayerLobbyMock = mock(async () => {});
 const publishMultiplayerLobbyDeletedMock = mock(async () => {});
@@ -61,10 +59,6 @@ const redisClientMock = {
 mock.module("server-only", () => ({}));
 mock.module("@/actions/server", () => ({ getAuthSession: authSessionMock }));
 mock.module("@/lib/infra/redis", () => ({ default: redisClientMock }));
-mock.module("@/lib/infra/redis-lock-core", () => ({
-    acquireRedisLock: acquireRedisLockMock,
-    releaseRedisLock: releaseRedisLockMock,
-}));
 mock.module("@/lib/multiplayer/multiplayer-realtime", () => ({
     createMultiplayerSocketToken: mock(async () => "socket-token"),
     getPresentMultiplayerUsers: getPresentMultiplayerUsersMock,
@@ -180,8 +174,7 @@ beforeEach(() => {
     redisSets.clear();
     presence.clear();
     authSessionMock.mockReset().mockImplementation(async () => sessionFor(1));
-    acquireRedisLockMock.mockClear();
-    releaseRedisLockMock.mockClear();
+    redisClientMock.set.mockClear();
     getPresentMultiplayerUsersMock.mockClear();
     publishMultiplayerLobbyMock.mockClear();
     publishMultiplayerLobbyDeletedMock.mockClear();
@@ -323,7 +316,7 @@ describe("multiplayer pre-game lifecycle", () => {
             }),
         ).rejects.toThrow("Unauthorized");
         await expect(resetMultiplayerLobbyAction(lobbyCode)).rejects.toThrow("Unauthorized");
-        expect(acquireRedisLockMock).not.toHaveBeenCalled();
+        expect(redisClientMock.set.mock.calls.some(([key]) => key.startsWith("multiplayer_lobby_lock:"))).toBe(false);
     });
 
     test.each([

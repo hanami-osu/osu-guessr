@@ -7,8 +7,9 @@ import type { MapsetTags, MapsetData, MapsetDataWithTags, SkinData } from "@/lib
 import { NoGameContentError } from "./content-errors";
 import { DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED, DAILY_EPOCH_UTC, DAILY_ROUNDS, DAILY_ROUND_TIME, getDailyItemId } from "./daily";
 import { prisma } from "@/lib/database/prisma";
+import { isUniqueConstraintError } from "@/lib/database/errors";
 import { CURRENT_PP_VERSION, CURRENT_RULESET_VERSION } from "./versioning";
-import { acquireRedisLock, releaseRedisLock } from "@/lib/infra/redis-lock-core";
+import { acquireRedisLock, releaseRedisLock } from "@/lib/infra/redis-lock";
 import { z } from "zod";
 import { type MapsetTag, Prisma, type Skin } from "@/generated/prisma/client";
 import { normalizeString as normalizeSongTitle } from "./guess-checker";
@@ -201,7 +202,7 @@ async function createDailyMapChallenge(
             return challenge;
         });
     } catch (error) {
-        if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+        if (isUniqueConstraintError(error)) {
             const existing = await prisma.gameChallenge.findUnique({
                 where: { dailyDate_gameMode_variant: { dailyDate, gameMode, variant: "classic" } },
             });
