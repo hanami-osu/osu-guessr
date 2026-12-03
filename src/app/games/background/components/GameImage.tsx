@@ -10,7 +10,7 @@ export default function GameImage({ mediaUrl, isRevealed, result, songInfo }: Ga
     const { t } = useTranslationsContext();
 
     return (
-        <div className="relative aspect-video max-h-[42dvh] overflow-hidden">
+        <div className="relative aspect-video max-h-[52dvh] w-full overflow-hidden">
             <Image src={mediaUrl || "/placeholder.svg"} alt={t.game.media.backgroundAlt} fill className="object-contain" />
             {isRevealed && result && songInfo && (
                 <MediaReveal>

@@ -253,7 +253,7 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
     const resultVisible = !multiplayerLobbyCode || Boolean(multiplayerRoundState?.allSubmitted);
     const publicStats = waitingForGuesses ? publicStatsRef.current : null;
     const canAdvanceRound = !multiplayerLobbyCode || Boolean(multiplayerRoundState?.allSubmitted);
-    const showAdvanceCountdown = revealed && canAdvanceRound;
+    const showAdvanceCountdown = revealed && canAdvanceRound && !(multiplayerLobby?.battleRoyale && multiplayerLobby.status === "finished");
     const participantCount = multiplayerRoundState?.participantCount ?? multiplayerLobby?.players.length ?? 0;
     const waitingLabel = t.game.status.waitingForPlayers.replace("{submitted}", String(multiplayerRoundState?.submittedCount ?? 0)).replace("{total}", String(participantCount));
     const readyLabel = t.game.status.readyPlayers.replace("{ready}", String(multiplayerRoundState?.readyCount ?? 0)).replace("{total}", String(participantCount));
@@ -361,7 +361,7 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
         );
 
     return (
-        <div className={`${multiplayerLobby ? "page-container-wide" : "page-container"} py-4 md:py-6`}>
+        <div className="game-container py-4 md:py-6">
             <GameHeader
                 streak={publicStats?.streak ?? gameState.score.streak}
                 points={publicStats?.points ?? gameState.score.total}
@@ -377,12 +377,7 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
                 gameOver={gameOver}
                 battleRoyale={multiplayerLobby?.battleRoyale}
             />
-            <div className={`grid items-start gap-5 md:grid-cols-[minmax(0,1.6fr)_minmax(320px,1fr)] lg:gap-8 ${multiplayerLobby ? "lg:grid-cols-[13rem_minmax(0,1.6fr)_minmax(320px,1fr)]" : ""}`}>
-                {multiplayerLobby && (
-                    <div className="md:col-span-2 lg:col-span-1 lg:sticky lg:top-6">
-                        <MultiplayerStandings lobby={multiplayerLobby} presenceUserIds={presenceUserIds} currentUserId={multiplayerUserId} currentRound={currentRound} />
-                    </div>
-                )}
+            <div className={`grid items-start gap-5 lg:gap-x-8 ${multiplayerLobbyCode ? "lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] xl:grid-cols-[minmax(0,1fr)_minmax(17rem,22%)_minmax(14rem,18%)]" : "md:grid-cols-[minmax(0,1fr)_minmax(18rem,30%)]"}`}>
                 <div
                     className="relative min-w-0 bg-muted/30"
                     onMouseEnter={() => {
@@ -407,7 +402,7 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
                     {isLoading && !revealed && <LoadingScreen />}
                 </div>
                 <div
-                    className="flex min-w-0 flex-col gap-4"
+                    className={`flex min-w-0 flex-col gap-4 ${multiplayerLobbyCode ? "lg:col-start-1 xl:col-start-2 xl:row-start-1" : ""}`}
                     onMouseEnter={() => {
                         advancePausedRef.current = true;
                     }}
@@ -451,7 +446,6 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
                         nextRoundLabel={nextRoundLabel}
                         gameClient={gameClient.current!}
                     />
-                    <MultiplayerChat lobby={multiplayerLobby} sendMessage={sendChat} />
                     <GameShortcuts hasSuggestions />
                     <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-4">
                         {!gameOver && (
@@ -464,6 +458,12 @@ export default function GameScreen({ onExit, gameVariant, gameRunType, gameMode,
                         )}
                     </div>
                 </div>
+                {multiplayerLobby && (
+                    <aside className="min-w-0 space-y-5 lg:col-start-2 lg:row-start-1 lg:row-span-2 xl:col-start-3 xl:row-span-1">
+                        <MultiplayerStandings lobby={multiplayerLobby} presenceUserIds={presenceUserIds} currentUserId={multiplayerUserId} currentRound={currentRound} />
+                        <MultiplayerChat lobby={multiplayerLobby} sendMessage={sendChat} />
+                    </aside>
+                )}
             </div>
 
             <LeaveGameDialog

@@ -200,19 +200,21 @@ beforeEach(() => {
 afterEach(() => setSystemTime());
 
 describe("multiplayer pre-game lifecycle", () => {
-    test("withholds Score PP outcomes from lobby responses until every player submits", async () => {
+    test.each([GameMode.ScorePp, GameMode.Background])("reveals submitted guesses together in %s", async (gameMode) => {
         seedLobby({
-            gameMode: GameMode.ScorePp,
+            gameMode,
             status: "playing",
-            players: [player(1, { round: 1, submittedRound: 1, resultRound: 1, resultCorrect: true, resultPoints: 140, points: 640 }), player(2, { round: 1 })],
+            players: [player(1, { round: 1, submittedRound: 1, resultRound: 1, resultCorrect: true, resultPoints: 140, resultGuess: "First answer", points: 640 }), player(2, { round: 1 })],
         });
 
         const pending = await joinMultiplayerLobbyAction(lobbyCode);
-        expect(pending.players[0]).toMatchObject({ points: 500, resultCorrect: null, resultPoints: 0 });
+        expect(pending.players[0].resultGuess).toBeUndefined();
+        if (gameMode === GameMode.ScorePp) expect(pending.players[0]).toMatchObject({ points: 500, resultCorrect: null, resultPoints: 0 });
 
-        await updateMultiplayerProgress(lobbyCode, 2, { round: 1, submittedRound: 1, resultRound: 1, resultCorrect: false, resultPoints: -50, points: -50 }, "match-old");
+        await updateMultiplayerProgress(lobbyCode, 2, { round: 1, submittedRound: 1, resultRound: 1, resultCorrect: false, resultPoints: -50, resultGuess: "Other answer", points: -50 }, "match-old");
         const revealed = await joinMultiplayerLobbyAction(lobbyCode);
-        expect(revealed.players[0]).toMatchObject({ points: 640, resultCorrect: true, resultPoints: 140 });
+        expect(revealed.players[0]).toMatchObject({ points: 640, resultCorrect: true, resultPoints: 140, resultGuess: "First answer" });
+        expect(revealed.players[1].resultGuess).toBe("Other answer");
     });
 
     test("switching a Battle Royale room to Death clears readiness even though both use one life", async () => {
@@ -229,7 +231,7 @@ describe("multiplayer pre-game lifecycle", () => {
     });
 
     test("eliminated players see the shared round, then its answer only after the survivors submit", async () => {
-        const { getPlayAlongRound } = await import("@/lib/multiplayer/play-along");
+        const { getPlayAlongRound, submitPlayAlongGuess } = await import("@/lib/multiplayer/play-along");
         const lobby = seedLobby({
             gameMode: GameMode.ScorePp,
             variant: "death",
@@ -248,9 +250,13 @@ describe("multiplayer pre-game lifecycle", () => {
         await expect(getPlayAlongRound(lobbyCode, 2, lobby.matchId, 2)).rejects.toThrow();
         await expect(getPlayAlongRound(lobbyCode, 1, lobby.matchId, 3)).rejects.toThrow();
         await expect(getPlayAlongRound(lobbyCode, 1, "previous-match", 2)).rejects.toThrow();
+        await submitPlayAlongGuess(lobbyCode, 1, lobby.matchId, 2, "Score B");
+        expect((await getPlayAlongRound(lobbyCode, 1, lobby.matchId, 2)).guess).toBe("Score B");
+        expect((await joinMultiplayerLobbyAction(lobbyCode)).players[0].playAlongGuess).toBeUndefined();
         await updateMultiplayerProgress(lobbyCode, 2, { points: 100, round: 2, submittedRound: 2 });
         expect((await getPlayAlongRound(lobbyCode, 1, lobby.matchId, 2)).answer).toBe("A");
-        expect((await storedLobby()).players[0]).toEqual(lobby.players[0]);
+        expect((await joinMultiplayerLobbyAction(lobbyCode)).players[0]).toMatchObject({ ...lobby.players[0], playAlongGuess: { round: 2, guess: "Score B" } });
+        expect(await submitPlayAlongGuess(lobbyCode, 1, lobby.matchId, 2, "Score A")).toBe("Score B");
     });
 
     test("adds a join event to lobby chat", async () => {

@@ -1,8 +1,8 @@
 import GameActionButton from "./GameActionButton";
-import { useState, useEffect, useId, useRef } from "react";
+import { useState, useCallback, useEffect, useId, useRef } from "react";
 import { GameMode, type GameVariant } from "@/actions/types";
 import { isOnLastLife } from "@/app/games/config";
-import { GameClient } from "@/lib/game/client";
+import type { GameClient } from "@/lib/game/client";
 import { useTranslationsContext } from "@/context/translations-provider";
 import { createLatestRequestGate } from "@/lib/latest-request";
 
@@ -23,7 +23,72 @@ interface GuessInputProps {
     gameClient: GameClient;
 }
 
-export default function GuessInput({ gameMode, gameVariant, mistakes, guess, setGuess, isRevealed, revealedGuess, isBusy, onGuess, onSkip, onNextRound, nextRoundLabel, loadingLabel, gameClient }: GuessInputProps) {
+export default function GuessInput({
+    gameMode,
+    gameVariant,
+    mistakes,
+    guess,
+    setGuess,
+    isRevealed,
+    revealedGuess,
+    isBusy,
+    onGuess,
+    onSkip,
+    onNextRound,
+    nextRoundLabel,
+    loadingLabel,
+    gameClient,
+}: GuessInputProps) {
+    const { t } = useTranslationsContext();
+    const getSuggestions = useCallback((query: string) => gameClient.getSuggestions(query), [gameClient]);
+    if (isRevealed) {
+        return (
+            <div className="motion-fade-up">
+                <h2 className="mb-3 text-base font-semibold tracking-tight lg:text-lg">{t.game.input.yourGuess}</h2>
+                <input
+                    type="text"
+                    value={revealedGuess}
+                    readOnly
+                    aria-label={t.game.input.yourGuess}
+                    className="w-full rounded-md border border-border bg-muted/30 px-3 py-3 text-base text-foreground outline-none lg:py-3.5 lg:text-lg"
+                />
+                <div className="mt-3">
+                    <GameActionButton loadingLabel={loadingLabel} className="w-full" onClick={onNextRound} disabled={isBusy}>
+                        {nextRoundLabel}
+                    </GameActionButton>
+                </div>
+            </div>
+        );
+    }
+
+    return (
+        <GuessEntry
+            gameMode={gameMode}
+            guess={guess}
+            setGuess={setGuess}
+            isBusy={isBusy}
+            onGuess={onGuess}
+            onSkip={onSkip}
+            skipLabel={isOnLastLife(gameVariant, mistakes) ? t.game.input.giveUp : t.game.input.skip}
+            getSuggestions={getSuggestions}
+        />
+    );
+}
+
+export function GuessEntry({
+    gameMode,
+    guess,
+    setGuess,
+    isBusy,
+    onGuess,
+    onSkip,
+    skipLabel,
+    getSuggestions,
+}: Pick<GuessInputProps, "gameMode" | "guess" | "setGuess" | "isBusy" | "onGuess"> & {
+    onSkip?: () => void;
+    skipLabel?: string;
+    getSuggestions: (query: string) => Promise<string[]>;
+}) {
     const { t } = useTranslationsContext();
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
@@ -38,10 +103,10 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
     const requestGate = useRef(createLatestRequestGate());
 
     useEffect(() => {
-        if (!isRevealed && !isBusy && inputRef.current) {
+        if (!isBusy && inputRef.current) {
             inputRef.current.focus();
         }
-    }, [isRevealed, isBusy]);
+    }, [isBusy]);
 
     useEffect(() => {
         if (!guess) {
@@ -54,14 +119,14 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
     useEffect(() => {
         const request = requestGate.current.begin();
 
-        if (!isSelectingRef.current && guess.trim() && !isRevealed && !isBusy) {
+        if (!isSelectingRef.current && guess.trim() && !isBusy) {
             if (debounceTimeoutRef.current) {
                 clearTimeout(debounceTimeoutRef.current);
             }
 
             debounceTimeoutRef.current = setTimeout(async () => {
                 try {
-                    const newSuggestions = await gameClient.getSuggestions(guess);
+                    const newSuggestions = await getSuggestions(guess);
                     if (request.isCurrent()) {
                         setSuggestions(newSuggestions);
                         setShowSuggestions(newSuggestions.length > 0);
@@ -86,14 +151,14 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
             }
             request.cancel();
         };
-    }, [guess, gameClient, isRevealed, isBusy, t.game.input.suggestionsAvailable]);
+    }, [guess, getSuggestions, isBusy, t.game.input.suggestionsAvailable]);
 
     useEffect(() => {
         setSuggestions([]);
         setShowSuggestions(false);
         setSelectedIndex(-1);
         isSelectingRef.current = false;
-    }, [isRevealed, isBusy]);
+    }, [isBusy]);
 
     useEffect(() => {
         if (suggestions.length > 0) {
@@ -110,7 +175,7 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
     }, [selectedIndex, showSuggestions, suggestions, t.game.input.suggestionSelected]);
 
     const handleSuggestionSelect = (suggestion: string) => {
-        if (isRevealed || isBusy) return;
+        if (isBusy) return;
 
         isSelectingRef.current = true;
         setGuess(suggestion);
@@ -123,9 +188,9 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
     };
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (isRevealed || isBusy) return;
+        if (isBusy) return;
 
-        if (e.key.toLowerCase() === "s" && (e.ctrlKey || e.metaKey)) {
+        if (onSkip && e.key.toLowerCase() === "s" && (e.ctrlKey || e.metaKey)) {
             e.preventDefault();
             onSkip();
             return;
@@ -141,9 +206,9 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
                 setSelectedIndex((prev) => Math.max(prev - 1, -1));
                 break;
             case "Enter":
-                if (selectedIndex >= 0 && suggestions[selectedIndex]) {
+                if (showSuggestions && selectedIndex >= 0 && suggestions[selectedIndex]) {
                     handleSuggestionSelect(suggestions[selectedIndex]);
-                } else if (!isRevealed) {
+                } else if (guess.trim()) {
                     onGuess();
                 }
                 break;
@@ -163,33 +228,14 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
         }
     };
 
-    if (isRevealed) {
-        return (
-            <div className="motion-fade-up">
-                <h2 className="mb-3 text-base font-semibold tracking-tight lg:text-lg">{t.game.input.yourGuess}</h2>
-                <input
-                    type="text"
-                    value={revealedGuess}
-                    readOnly
-                    aria-label={t.game.input.yourGuess}
-                    className="w-full rounded-md border border-border bg-muted/30 px-3 py-3 text-base text-foreground outline-none lg:py-3.5 lg:text-lg"
-                />
-                <div className="mt-3">
-                    <GameActionButton loadingLabel={loadingLabel} className="w-full" onClick={onNextRound} disabled={isBusy}>
-                        {nextRoundLabel}
-                    </GameActionButton>
-                </div>
-            </div>
-        );
-    }
-
     return (
-        <div className="motion-fade-up">
-            <h2 className="mb-3 text-base font-semibold tracking-tight lg:text-lg">{t.game.input.title}</h2>
+        <div className={onSkip ? "motion-fade-up" : "motion-fade-up sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-3"}>
+            <h2 className="col-span-full mb-3 text-base font-semibold tracking-tight lg:text-lg">{t.game.input.title}</h2>
             <div className="relative">
                 <input
                     type="text"
                     ref={inputRef}
+                    maxLength={200}
                     value={guess}
                     onChange={handleChange}
                     onKeyDown={handleKeyDown}
@@ -203,7 +249,7 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
                     }}
                     className="w-full rounded-md border border-border bg-background px-3 py-3 text-base text-foreground transition-[border-color,opacity] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60 lg:py-3.5 lg:text-lg"
                     placeholder={gameMode === GameMode.Skin ? t.game.input.skinPlaceholder : t.game.input.placeholder}
-                    disabled={isRevealed || isBusy}
+                    disabled={isBusy}
                     role="combobox"
                     aria-label={t.game.input.title}
                     aria-autocomplete="list"
@@ -217,7 +263,7 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
                         id={listboxId}
                         role="listbox"
                         aria-label={t.game.input.suggestions}
-                        className="motion-scale-in absolute z-50 mt-1 w-full origin-top overflow-hidden border border-border/60 bg-background shadow-lg"
+                        className={`motion-scale-in absolute z-50 w-full overflow-hidden border border-border/60 bg-background shadow-lg ${onSkip ? "mt-1 origin-top" : "bottom-full mb-1 origin-bottom"}`}
                     >
                         <div className="max-h-[min(240px,35dvh)] divide-y divide-border/40 overflow-y-auto backdrop-blur-sm">
                             {suggestions.map((suggestion, index) => (
@@ -247,13 +293,15 @@ export default function GuessInput({ gameMode, gameVariant, mistakes, guess, set
             <span className="sr-only" role="status" aria-live="polite" aria-atomic="true">
                 {announcement}
             </span>
-            <div className="mt-3 flex gap-2">
+            <div className={onSkip ? "mt-3 flex gap-2" : "mt-3 flex gap-2 sm:mt-0 sm:min-w-28"}>
                 <GameActionButton className="flex-1" onClick={onGuess} disabled={!guess.trim() || isBusy}>
                     {t.game.input.submit}
                 </GameActionButton>
-                <GameActionButton intent="skip" onClick={onSkip} disabled={isBusy} className="flex-1">
-                    {isOnLastLife(gameVariant, mistakes) ? t.game.input.giveUp : t.game.input.skip}
-                </GameActionButton>
+                {onSkip && (
+                    <GameActionButton intent="skip" onClick={onSkip} disabled={isBusy} className="flex-1">
+                        {skipLabel}
+                    </GameActionButton>
+                )}
             </div>
         </div>
     );

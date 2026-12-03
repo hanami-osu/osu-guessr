@@ -746,6 +746,7 @@ export async function submitScorePpGuessForUser(
                     resultRound: nextRun.current_round,
                     resultCorrect: correct,
                     resultSkipped: resultType === "skip",
+                    resultGuess: selected ? (selected === pair.left ? "Score A" : "Score B") : null,
                     resultPoints: pointsEarned,
                     finished: terminal,
                 },

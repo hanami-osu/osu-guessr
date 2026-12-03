@@ -50,6 +50,13 @@
         padding-inline: 1rem;
     }
 
+    .game-container {
+        width: 100%;
+        max-width: 104rem;
+        margin-inline: auto;
+        padding-inline: clamp(1rem, 2.5vw, 3rem);
+    }
+
     .page-container-wide {
         width: 100%;
         max-width: 88rem;

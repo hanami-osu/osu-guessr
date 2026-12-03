@@ -1,6 +1,6 @@
 import type { GameRoundAction } from "@/lib/game/types";
 
-export type MultiplayerRpcAction = "battle_royale.round" | "game.start" | "game.submit" | "game.state" | "game.end" | "game.suggestions" | "score_pp.start" | "score_pp.round" | "score_pp.state" | "score_pp.submit" | "score_pp.end";
+export type MultiplayerRpcAction = "battle_royale.round" | "battle_royale.guess" | "game.start" | "game.submit" | "game.state" | "game.end" | "game.suggestions" | "score_pp.start" | "score_pp.round" | "score_pp.state" | "score_pp.submit" | "score_pp.end";
 
 export type MultiplayerRpcRequest = {
     type: "rpc";

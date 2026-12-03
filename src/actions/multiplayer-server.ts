@@ -336,6 +336,8 @@ export async function resetMultiplayerLobbyAction(code: string): Promise<Multipl
             submittedRound: 0,
             readyRound: 0,
             resultRound: 0,
+            resultGuess: undefined,
+            playAlongGuess: undefined,
             resultCorrect: null,
             resultSkipped: false,
             resultPoints: 0,

@@ -6,7 +6,7 @@ import { GameMode, type GameVariant } from "@/actions/types";
 import { applyGameRoundForUser, endGameForUser, getSuggestions, resumeGameForUser, startGameForUser } from "@/lib/game/server";
 import { readOwnedGameSession } from "@/lib/game/session-storage";
 import { endScorePpRunForUser, getScorePpRoundForUser, resumeScorePpRunForUser, startScorePpRunForUser, submitScorePpGuessForUser } from "@/lib/score-pp/server";
-import { getPlayAlongRound } from "./play-along";
+import { getPlayAlongRound, submitPlayAlongGuess } from "./play-along";
 import { decodeRoundAction, parseMultiplayerMessage, stringifyMultiplayerMessage, type MultiplayerRpcRequest } from "./multiplayer-protocol";
 import {
     addMultiplayerMessage,
@@ -164,6 +164,8 @@ async function requireMultiplayerSession(context: SocketContext, value: unknown)
 async function handleRpc(context: SocketContext, message: MultiplayerRpcRequest): Promise<unknown> {
     const payload = message.payload;
     switch (message.action) {
+        case "battle_royale.guess":
+            return submitPlayAlongGuess(context.code, context.userId, payload.matchId, payload.round, payload.guess);
         case "battle_royale.round":
             return getPlayAlongRound(context.code, context.userId, payload.matchId, payload.round);
         case "game.start":

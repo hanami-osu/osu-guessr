@@ -11,7 +11,7 @@ export default function GameSkin({ mediaUrl, isRevealed, result, songInfo }: Gam
     const { t } = useTranslationsContext();
 
     return (
-        <div className="relative aspect-video max-h-[42dvh] overflow-hidden">
+        <div className="relative aspect-video max-h-[52dvh] w-full overflow-hidden">
             <Image src={mediaUrl || "/placeholder.svg"} alt={t.game.media.skinAlt} fill className="object-contain" priority />
 
             {isRevealed && result && songInfo && (

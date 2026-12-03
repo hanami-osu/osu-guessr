@@ -348,7 +348,7 @@ export default function ScorePpGame({ gameVariant, gameRunType = "standard", isG
     const gameOver = isContinuousVariant(gameVariant) && terminalRound && Boolean(visibleResolution);
     const publicStats = waitingForGuesses ? publicStatsRef.current : null;
     const canAdvanceRound = !multiplayerLobbyCode || Boolean(multiplayerRoundState?.allSubmitted);
-    const showAdvanceCountdown = Boolean(resolution && canAdvanceRound);
+    const showAdvanceCountdown = Boolean(resolution && canAdvanceRound && !(multiplayerLobby?.battleRoyale && multiplayerLobby.status === "finished"));
     const participantCount = multiplayerRoundState?.participantCount ?? multiplayerLobby?.players.length ?? 0;
     const waitingLabel = t.game.status.waitingForPlayers.replace("{submitted}", String(multiplayerRoundState?.submittedCount ?? 0)).replace("{total}", String(participantCount));
     const readyLabel = t.game.status.readyPlayers.replace("{ready}", String(multiplayerRoundState?.readyCount ?? 0)).replace("{total}", String(participantCount));
@@ -441,7 +441,7 @@ export default function ScorePpGame({ gameVariant, gameRunType = "standard", isG
     }
 
     return (
-        <div className="page-container py-2 lg:py-3 [&>header]:mb-3">
+        <div className="game-container py-4 md:py-6 [&>header]:mb-3">
             <GameHeader
                 streak={publicStats?.streak ?? streak}
                 points={publicStats?.points ?? points}
@@ -457,146 +457,149 @@ export default function ScorePpGame({ gameVariant, gameRunType = "standard", isG
                 gameOver={gameOver}
                 battleRoyale={multiplayerLobby?.battleRoyale}
             />
-            {multiplayerLobby && (
-                <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_15rem]">
-                    <MultiplayerChat lobby={multiplayerLobby} sendMessage={sendChat} />
-                    <MultiplayerStandings lobby={multiplayerLobby} presenceUserIds={presenceUserIds} currentUserId={multiplayerUserId} currentRound={round} />
-                </div>
-            )}
+            <div className={multiplayerLobbyCode ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] xl:gap-8" : ""}>
+                <div className="min-w-0">
+                    {error && (
+                        <Alert variant="destructive" className="mb-4">
+                            <AlertCircle className="size-4" />
+                            <AlertTitle>{t.game.scorePp.unavailable}</AlertTitle>
+                            <AlertDescription className="mt-2 flex flex-wrap items-center gap-3">
+                                <span>{t.game.scorePp.errors[error]}</span>
+                                {sessionId && (
+                                    <Button size="sm" variant="outline" onClick={() => void loadRound(sessionId, requestedRound)}>
+                                        {t.game.actions.retry}
+                                    </Button>
+                                )}
+                            </AlertDescription>
+                        </Alert>
+                    )}
+                    {multiplayerError && !error && (
+                        <Alert variant="destructive" className="mb-4">
+                            <AlertCircle className="size-4" />
+                            <AlertTitle>{t.game.scorePp.unavailable}</AlertTitle>
+                            <AlertDescription>{multiplayerError}</AlertDescription>
+                        </Alert>
+                    )}
 
-            {error && (
-                <Alert variant="destructive" className="mb-4">
-                    <AlertCircle className="size-4" />
-                    <AlertTitle>{t.game.scorePp.unavailable}</AlertTitle>
-                    <AlertDescription className="mt-2 flex flex-wrap items-center gap-3">
-                        <span>{t.game.scorePp.errors[error]}</span>
-                        {sessionId && (
-                            <Button size="sm" variant="outline" onClick={() => void loadRound(sessionId, requestedRound)}>
-                                {t.game.actions.retry}
-                            </Button>
+                    <div className="mb-3">
+                        <h2 className="text-base font-semibold tracking-tight sm:text-lg">{t.game.scorePp.question}</h2>
+                    </div>
+
+                    {pair ? (
+                        <div
+                            className="grid items-stretch md:grid-cols-[minmax(0,1fr)_2rem_minmax(0,1fr)]"
+                            onMouseEnter={() => {
+                                advancePausedRef.current = true;
+                            }}
+                            onMouseLeave={() => {
+                                advancePausedRef.current = false;
+                            }}
+                            onFocusCapture={() => {
+                                advancePausedRef.current = true;
+                            }}
+                            onBlurCapture={(event) => {
+                                if (!event.currentTarget.contains(event.relatedTarget)) advancePausedRef.current = false;
+                            }}
+                        >
+                            <ScorePpCard
+                                key={`${pair.id}-${pair.left.sourceScoreId}`}
+                                score={pair.left}
+                                side="A"
+                                pp={scorePp(visibleResolution, pair.left)}
+                                isHigher={visibleResolution?.higherScoreId === pair.left.sourceScoreId}
+                                selected={selectedScoreId === pair.left.sourceScoreId}
+                                revealed={Boolean(visibleResolution)}
+                                disabled={Boolean(resolution) || hasSubmittedRound || isLoading || isSubmitting}
+                                onChoose={() => void resolveGuess(pair.left.sourceScoreId, "guess")}
+                            />
+                            <div className="flex items-center gap-3 py-1 text-xs font-bold text-muted-foreground md:flex-col md:py-0">
+                                <div className="h-px flex-1 bg-border/60 md:h-auto md:w-px" />
+                                <span className="shrink-0 px-1 text-sm">VS</span>
+                                <div className="h-px flex-1 bg-border/60 md:h-auto md:w-px" />
+                            </div>
+                            <ScorePpCard
+                                key={`${pair.id}-${pair.right.sourceScoreId}`}
+                                score={pair.right}
+                                side="B"
+                                pp={scorePp(visibleResolution, pair.right)}
+                                isHigher={visibleResolution?.higherScoreId === pair.right.sourceScoreId}
+                                selected={selectedScoreId === pair.right.sourceScoreId}
+                                revealed={Boolean(visibleResolution)}
+                                disabled={Boolean(resolution) || hasSubmittedRound || isLoading || isSubmitting}
+                                onChoose={() => void resolveGuess(pair.right.sourceScoreId, "guess")}
+                            />
+                        </div>
+                    ) : !error ? (
+                        <div className="flex min-h-80 items-center justify-center border border-border/50 bg-muted/20 text-sm text-muted-foreground">{t.game.scorePp.loading}</div>
+                    ) : null}
+
+                    <div className="mt-4 grid grid-cols-2 items-center gap-3 border-t border-border/60 pt-4 sm:grid-cols-[1fr_auto_1fr]">
+                        {!gameOver && (
+                            <GameActionButton className="w-full sm:w-auto sm:justify-self-start" intent="exit" onClick={requestExit} disabled={isLoading || isSubmitting}>
+                                {isContinuousVariant(gameVariant) ? t.game.actions.endRun : t.game.actions.exitGame}
+                            </GameActionButton>
                         )}
-                    </AlertDescription>
-                </Alert>
-            )}
-            {multiplayerError && !error && (
-                <Alert variant="destructive" className="mb-4">
-                    <AlertCircle className="size-4" />
-                    <AlertTitle>{t.game.scorePp.unavailable}</AlertTitle>
-                    <AlertDescription>{multiplayerError}</AlertDescription>
-                </Alert>
-            )}
-
-            <div className="mb-3">
-                <h2 className="text-base font-semibold tracking-tight sm:text-lg">{t.game.scorePp.question}</h2>
-            </div>
-
-            {pair ? (
-                <div
-                    className="grid items-stretch lg:grid-cols-[minmax(0,1fr)_3rem_minmax(0,1fr)]"
-                    onMouseEnter={() => {
-                        advancePausedRef.current = true;
-                    }}
-                    onMouseLeave={() => {
-                        advancePausedRef.current = false;
-                    }}
-                    onFocusCapture={() => {
-                        advancePausedRef.current = true;
-                    }}
-                    onBlurCapture={(event) => {
-                        if (!event.currentTarget.contains(event.relatedTarget)) advancePausedRef.current = false;
-                    }}
-                >
-                    <ScorePpCard
-                        key={`${pair.id}-${pair.left.sourceScoreId}`}
-                        score={pair.left}
-                        side="A"
-                        pp={scorePp(visibleResolution, pair.left)}
-                        isHigher={visibleResolution?.higherScoreId === pair.left.sourceScoreId}
-                        selected={selectedScoreId === pair.left.sourceScoreId}
-                        revealed={Boolean(visibleResolution)}
-                        disabled={Boolean(resolution) || hasSubmittedRound || isLoading || isSubmitting}
-                        onChoose={() => void resolveGuess(pair.left.sourceScoreId, "guess")}
-                    />
-                    <div className="flex items-center gap-3 py-1 text-xs font-bold text-muted-foreground lg:flex-col lg:py-0">
-                        <div className="h-px flex-1 bg-border/60 lg:h-auto lg:w-px" />
-                        <span className="shrink-0 px-1 text-sm">VS</span>
-                        <div className="h-px flex-1 bg-border/60 lg:h-auto lg:w-px" />
+                        {visibleResolution ? (
+                            <div
+                                className={`col-span-2 row-start-1 text-center text-sm sm:col-span-1 sm:col-start-2 ${visibleResolution.resultType === "skip" ? "text-warning" : "text-muted-foreground"}`}
+                                role="status"
+                                aria-live="polite"
+                            >
+                                {visibleResolution.resultType === "skip"
+                                    ? t.game.result.skipped
+                                    : visibleResolution.resultType === "timeout"
+                                      ? t.game.scorePp.timeUp
+                                      : visibleResolution.correct
+                                        ? t.game.scorePp.correct
+                                        : t.game.scorePp.wrong}
+                            </div>
+                        ) : (
+                            <span className="hidden sm:block" aria-hidden="true" />
+                        )}
+                        {(resolution || waitingForGuesses) && (
+                            <GameActionButton
+                                loadingLabel={isLoading ? t.game.status.loading : undefined}
+                                className={`w-full sm:col-start-3 sm:row-start-1 sm:w-auto sm:min-w-44 sm:justify-self-end ${gameOver ? "col-span-2 sm:col-span-1" : ""}`}
+                                onClick={() => void nextRound()}
+                                disabled={isLoading || isSubmitting || waitingForGuesses || waitingForReady}
+                            >
+                                {nextRoundLabel}
+                            </GameActionButton>
+                        )}
+                        {!resolution && pair && !hasSubmittedRound && (
+                            <GameActionButton intent="skip" className="w-full sm:w-auto sm:min-w-44 sm:justify-self-end" onClick={() => void resolveGuess(null, "skip")} disabled={isLoading || isSubmitting}>
+                                {isOnLastLife(gameVariant, mistakes) ? t.game.input.giveUp : t.game.input.skip}
+                            </GameActionButton>
+                        )}
                     </div>
-                    <ScorePpCard
-                        key={`${pair.id}-${pair.right.sourceScoreId}`}
-                        score={pair.right}
-                        side="B"
-                        pp={scorePp(visibleResolution, pair.right)}
-                        isHigher={visibleResolution?.higherScoreId === pair.right.sourceScoreId}
-                        selected={selectedScoreId === pair.right.sourceScoreId}
-                        revealed={Boolean(visibleResolution)}
-                        disabled={Boolean(resolution) || hasSubmittedRound || isLoading || isSubmitting}
-                        onChoose={() => void resolveGuess(pair.right.sourceScoreId, "guess")}
-                    />
+
+                    <div className="flex items-start justify-between gap-3">
+                        <GameShortcuts />
+                        {visibleResolution && pair && (
+                            <div className="pt-3">
+                                <ReportDialog
+                                    mapsetId={pair.left.beatmap.beatmapsetId}
+                                    mapsetTitle={`${pair.left.beatmap.artist} - ${pair.left.beatmap.title}`}
+                                    alternatives={[
+                                        {
+                                            mapsetId: pair.right.beatmap.beatmapsetId,
+                                            mapsetTitle: `${pair.right.beatmap.artist} - ${pair.right.beatmap.title}`,
+                                        },
+                                    ]}
+                                    onOpenChange={setIsReportDialogOpen}
+                                />
+                            </div>
+                        )}
+                    </div>
+
                 </div>
-            ) : !error ? (
-                <div className="flex min-h-80 items-center justify-center border border-border/50 bg-muted/20 text-sm text-muted-foreground">{t.game.scorePp.loading}</div>
-            ) : null}
-
-            <div className="mt-4 grid grid-cols-2 items-center gap-3 border-t border-border/60 pt-4 sm:grid-cols-[1fr_auto_1fr]">
-                {!gameOver && (
-                    <GameActionButton className="w-full sm:w-auto sm:justify-self-start" intent="exit" onClick={requestExit} disabled={isLoading || isSubmitting}>
-                        {isContinuousVariant(gameVariant) ? t.game.actions.endRun : t.game.actions.exitGame}
-                    </GameActionButton>
-                )}
-                {visibleResolution ? (
-                    <div
-                        className={`col-span-2 row-start-1 text-center text-sm sm:col-span-1 sm:col-start-2 ${visibleResolution.resultType === "skip" ? "text-warning" : "text-muted-foreground"}`}
-                        role="status"
-                        aria-live="polite"
-                    >
-                        {visibleResolution.resultType === "skip"
-                            ? t.game.result.skipped
-                            : visibleResolution.resultType === "timeout"
-                              ? t.game.scorePp.timeUp
-                              : visibleResolution.correct
-                                ? t.game.scorePp.correct
-                                : t.game.scorePp.wrong}
-                    </div>
-                ) : (
-                    <span className="hidden sm:block" aria-hidden="true" />
-                )}
-                {(resolution || waitingForGuesses) && (
-                    <GameActionButton
-                        loadingLabel={isLoading ? t.game.status.loading : undefined}
-                        className={`w-full sm:col-start-3 sm:row-start-1 sm:w-auto sm:min-w-44 sm:justify-self-end ${gameOver ? "col-span-2 sm:col-span-1" : ""}`}
-                        onClick={() => void nextRound()}
-                        disabled={isLoading || isSubmitting || waitingForGuesses || waitingForReady}
-                    >
-                        {nextRoundLabel}
-                    </GameActionButton>
-                )}
-                {!resolution && pair && !hasSubmittedRound && (
-                    <GameActionButton intent="skip" className="w-full sm:w-auto sm:min-w-44 sm:justify-self-end" onClick={() => void resolveGuess(null, "skip")} disabled={isLoading || isSubmitting}>
-                        {isOnLastLife(gameVariant, mistakes) ? t.game.input.giveUp : t.game.input.skip}
-                    </GameActionButton>
+                {multiplayerLobby && (
+                    <aside className="min-w-0 space-y-5">
+                        <MultiplayerStandings lobby={multiplayerLobby} presenceUserIds={presenceUserIds} currentUserId={multiplayerUserId} currentRound={round} />
+                        <MultiplayerChat lobby={multiplayerLobby} sendMessage={sendChat} />
+                    </aside>
                 )}
             </div>
-
-            <div className="flex items-start justify-between gap-3">
-                <GameShortcuts />
-                {visibleResolution && pair && (
-                    <div className="pt-3">
-                        <ReportDialog
-                            mapsetId={pair.left.beatmap.beatmapsetId}
-                            mapsetTitle={`${pair.left.beatmap.artist} - ${pair.left.beatmap.title}`}
-                            alternatives={[
-                                {
-                                    mapsetId: pair.right.beatmap.beatmapsetId,
-                                    mapsetTitle: `${pair.right.beatmap.artist} - ${pair.right.beatmap.title}`,
-                                },
-                            ]}
-                            onOpenChange={setIsReportDialogOpen}
-                        />
-                    </div>
-                )}
-            </div>
-
             <LeaveGameDialog
                 open={exitDialogOpen || pendingLeaveHref !== null}
                 onOpenChange={(open) => {

@@ -1,12 +1,12 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { GameMode } from "@/actions/types";
 import GameAudio from "@/app/games/audio/components/GameAudio";
 import ScorePpCard from "@/app/games/score-pp/components/ScorePpCard";
+import { GuessEntry } from "@/app/games/shared/components/GuessInput";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { checkGuess } from "@/lib/game/guess-checker";
 import type { PlayAlongRound } from "@/lib/multiplayer/battle-royale";
 import type { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
@@ -15,33 +15,40 @@ export default function BattleRoyalePlayAlong({
     gameMode,
     round,
     matchId,
+    eliminationRound,
     revealed,
     connected,
     request,
+    onViewStandings,
 }: {
     gameMode: GameMode;
     round: number;
     matchId: string;
+    eliminationRound: number;
     revealed: boolean;
     connected: boolean;
+    onViewStandings?: () => void;
     request: ReturnType<typeof useMultiplayerSocket>["request"];
 }) {
     const [content, setContent] = useState<PlayAlongRound | null>(null);
     const [input, setInput] = useState("");
-    const [guess, setGuess] = useState<string | null>(null);
-    const [error, setError] = useState(false);
+    const [submitted, setSubmitted] = useState<string | null>(null);
+    const [saving, setSaving] = useState(false);
+    const [submitError, setSubmitError] = useState("");
+    const [loadError, setLoadError] = useState(false);
     const [attempt, setAttempt] = useState(0);
+    const getSuggestions = useCallback((query: string) => request<string[]>("game.suggestions", { query, gameMode }), [gameMode, request]);
 
     useEffect(() => {
         if (!connected) return;
         let active = true;
-        setError(false);
+        setLoadError(false);
         void request<PlayAlongRound>("battle_royale.round", { matchId, round }).then(
             (result) => {
                 if (active) setContent(result);
             },
             () => {
-                if (active) setError(true);
+                if (active) setLoadError(true);
             },
         );
         return () => {
@@ -49,17 +56,37 @@ export default function BattleRoyalePlayAlong({
         };
     }, [attempt, connected, matchId, request, revealed, round]);
 
-    const closed = revealed || guess !== null;
+    const guess = submitted ?? content?.guess;
     const answer = content?.answer;
-    const correct = guess !== null && answer !== undefined && (content?.kind === "media" ? checkGuess(guess, answer) : guess === answer);
-    const answerLabel = content?.kind === "score_pp" ? (answer === content.pair.left.sourceScoreId ? "Score A" : "Score B") : answer;
+    const finishedRound = revealed || answer !== undefined;
+    const closed = finishedRound || round === eliminationRound || guess != null;
+    const answerLabel = answer !== undefined && content?.kind === "score_pp" ? (answer === content.pair.left.sourceScoreId ? "Score A" : "Score B") : answer;
+    const correct = guess && answerLabel && (content?.kind === "media" ? checkGuess(guess, answerLabel) : guess === answerLabel);
+
+    async function submit(value: string) {
+        if (closed || saving || !connected || !value.trim()) return;
+        setSaving(true);
+        setSubmitError("");
+        try {
+            setSubmitted(await request<string>("battle_royale.guess", { round, matchId, guess: value }));
+        } catch (error) {
+            setSubmitError(error instanceof Error ? error.message : "Couldn’t submit guess.");
+        } finally {
+            setSaving(false);
+        }
+    }
 
     return (
-        <section className="mb-6 space-y-3 border-b border-border/60 pb-6" aria-label="Play along">
-            <h2 className="text-xl font-semibold">Play along · Round {round}</h2>
-            {error ? (
+        <section aria-label="Play along" className="min-w-0 space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="font-display text-xl font-semibold">Round {round}</h2>
+                <p role="status" className="text-sm text-muted-foreground">
+                    {onViewStandings ? "Match complete" : !connected ? "Connecting…" : finishedRound ? "Waiting for the next round…" : round === eliminationRound || guess ? "Waiting for players…" : "Playing along · Unscored"}
+                </p>
+            </div>
+            {loadError ? (
                 <div role="alert" className="flex items-center gap-3 text-sm">
-                    Couldn’t load this round.{" "}
+                    Couldn’t load this round.
                     <Button variant="outline" size="sm" onClick={() => setAttempt(attempt + 1)}>
                         Retry
                     </Button>
@@ -67,53 +94,54 @@ export default function BattleRoyalePlayAlong({
             ) : !content ? (
                 <p role="status">Loading round…</p>
             ) : content.kind === "score_pp" ? (
-                <div className="grid gap-3 sm:grid-cols-2">
-                    {([content.pair.left, content.pair.right] as const).map((score, index) => (
-                        <ScorePpCard
-                            key={score.sourceScoreId}
-                            score={score}
-                            side={index === 0 ? "A" : "B"}
-                            revealed={answer !== undefined}
-                            selected={guess === score.sourceScoreId}
-                            isHigher={answer === score.sourceScoreId}
-                            disabled={closed}
-                            onChoose={() => setGuess(score.sourceScoreId)}
-                        />
-                    ))}
+                <div className="grid gap-3 md:grid-cols-2">
+                    {([content.pair.left, content.pair.right] as const).map((score, index) => {
+                        const side = index === 0 ? "A" : "B";
+                        const choice = `Score ${side}`;
+                        return (
+                            <ScorePpCard
+                                key={score.sourceScoreId}
+                                score={score}
+                                side={side}
+                                revealed={answer !== undefined}
+                                selected={guess === choice}
+                                isHigher={answer === score.sourceScoreId}
+                                disabled={closed || saving || !connected}
+                                onChoose={() => void submit(choice)}
+                            />
+                        );
+                    })}
                 </div>
             ) : (
                 <>
                     {gameMode === GameMode.Audio ? (
-                        <GameAudio mediaUrl={content.media} isRevealed={revealed} />
+                        <GameAudio mediaUrl={content.media} isRevealed={finishedRound} />
                     ) : (
-                        <div className="relative aspect-video max-h-[38dvh] overflow-hidden rounded-md bg-muted/30">
+                        <div className="relative aspect-video max-h-[44dvh] lg:max-h-[clamp(10rem,calc(100dvh-25rem),46dvh)] w-full overflow-hidden rounded-md bg-muted/30">
                             <Image src={content.media} alt={gameMode === GameMode.Skin ? "Skin to guess" : "Beatmap background to guess"} fill unoptimized className="object-contain" />
                         </div>
                     )}
-                    <form
-                        className="flex gap-2"
-                        onSubmit={(event) => {
-                            event.preventDefault();
-                            if (!closed && input.trim()) setGuess(input.trim());
-                        }}
-                    >
-                        <Input
-                            aria-label="Your private guess"
-                            placeholder={gameMode === GameMode.Skin ? "Guess the skin" : "Guess the song"}
-                            value={input}
-                            maxLength={200}
-                            disabled={closed}
-                            onChange={(event) => setInput(event.target.value)}
-                        />
-                        <Button type="submit" disabled={closed || !input.trim()}>
-                            Guess
-                        </Button>
-                    </form>
+                    {!closed && <GuessEntry gameMode={gameMode} guess={input} setGuess={setInput} isBusy={saving || !connected} getSuggestions={getSuggestions} onGuess={() => void submit(input)} />}
                 </>
             )}
-            <p role="status" className="text-sm font-medium">
-                {answer !== undefined ? `${guess === null ? "Answer" : correct ? "Correct" : "Incorrect"} · ${answerLabel}` : guess !== null ? "Guess locked." : ""}
-            </p>
+            {answerLabel !== undefined ? (
+                <p role="status" className="break-words text-lg font-medium">
+                    {guess && <span className={correct ? "text-success" : "text-destructive"}>{correct ? "Correct" : "Incorrect"} · </span>}
+                    {answerLabel}
+                </p>
+            ) : (
+                guess && (
+                    <p role="status" className="break-words text-sm">
+                        Your guess · {guess}
+                    </p>
+                )
+            )}
+            {onViewStandings && <Button onClick={onViewStandings}>View final standings</Button>}
+            {submitError && !finishedRound && (
+                <p role="alert" className="text-sm text-destructive">
+                    {submitError}
+                </p>
+            )}
         </section>
     );
 }

@@ -29,6 +29,8 @@ export interface MultiplayerPlayer {
     readyRound: number;
     resultRound: number;
     resultCorrect: boolean | null;
+    resultGuess?: string | null;
+    playAlongGuess?: { round: number; guess: string };
     resultSkipped: boolean;
     resultPoints: number;
     scoreSessionId: string | null;
@@ -91,14 +93,16 @@ export interface MultiplayerLobbySummary {
 }
 
 export function toPublicMultiplayerLobby(lobby: MultiplayerLobby): MultiplayerLobby {
-    if (!lobby.battleRoyale && lobby.gameMode !== "score_pp") return lobby;
-
     return {
         ...lobby,
         players: lobby.players.map((player) => {
-            if (!player.resultRound || multiplayerRoundState(lobby, player.userId, player.resultRound).allSubmitted) return player;
+            const playAlong = player.playAlongGuess;
+            const visible = playAlong && !multiplayerRoundState(lobby, player.userId, playAlong.round).allSubmitted ? { ...player, playAlongGuess: undefined } : player;
+            if (!player.resultRound || multiplayerRoundState(lobby, player.userId, player.resultRound).allSubmitted) return visible;
+            if (!lobby.battleRoyale && lobby.gameMode !== "score_pp") return { ...visible, resultGuess: undefined };
             return {
-                ...player,
+                ...visible,
+                resultGuess: undefined,
                 points: player.points - player.resultPoints,
                 resultCorrect: null,
                 resultSkipped: false,
@@ -197,6 +201,8 @@ export async function finishMultiplayerCountdown(code: string): Promise<void> {
                 submittedRound: 0,
                 readyRound: 0,
                 resultRound: 0,
+                resultGuess: undefined,
+                playAlongGuess: undefined,
                 resultCorrect: null,
                 resultSkipped: false,
                 resultPoints: 0,
@@ -555,6 +561,7 @@ export async function updateMultiplayerProgress(
         readyRound?: number;
         resultRound?: number;
         resultCorrect?: boolean;
+        resultGuess?: string | null;
         resultSkipped?: boolean;
         resultPoints?: number;
         scoreSessionId?: string | null;
@@ -577,6 +584,7 @@ export async function updateMultiplayerProgress(
         if (progress.resultRound !== undefined && progress.resultCorrect !== undefined) {
             player.resultRound = progress.resultRound;
             player.resultCorrect = progress.resultCorrect;
+            player.resultGuess = progress.resultGuess;
             player.resultSkipped = progress.resultSkipped ?? false;
             player.resultPoints = progress.resultPoints ?? 0;
         }

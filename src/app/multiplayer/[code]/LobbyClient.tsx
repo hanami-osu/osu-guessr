@@ -27,6 +27,8 @@ import { Switch } from "@/components/ui/switch";
 import type { MultiplayerLobby, MultiplayerPlayer } from "@/lib/multiplayer/multiplayer";
 import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
 import { liveBattleRoyaleRound, roundsSurvived } from "@/lib/multiplayer/battle-royale";
+import MultiplayerStandings, { roundGuessLabel } from "@/app/games/shared/components/MultiplayerStandings";
+import MultiplayerChat from "@/app/games/shared/components/MultiplayerChat";
 import BattleRoyalePlayAlong from "./BattleRoyalePlayAlong";
 
 type LobbyAction = "start" | "cancel-start" | "ready" | "room-settings" | "reset" | "leave" | "copy" | `kick:${number}` | `host:${number}`;
@@ -95,6 +97,11 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
     const lobby = realtimeLobby ?? localLobby;
     const isHost = lobby?.hostId === userId;
     const currentPlayer = lobby?.players.find((player) => player.userId === userId);
+    const liveSpectatedMatchId = lobby?.battleRoyale && lobby.status === "playing" && currentPlayer?.finished ? lobby.matchId : null;
+    const [spectatedMatchId, setSpectatedMatchId] = useState<string | null>(null);
+    useEffect(() => {
+        if (liveSpectatedMatchId) setSpectatedMatchId(liveSpectatedMatchId);
+    }, [liveSpectatedMatchId]);
     const isCurrentPlayerFinished = currentPlayer?.finished ?? false;
     const guests = lobby?.players.filter((player) => player.userId !== lobby.hostId) ?? [];
     const readyGuestCount = guests.filter((player) => player.ready).length;
@@ -360,7 +367,6 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
     }
 
     const liveRound = liveBattleRoyaleRound(lobby);
-    const playAlong = lobby.battleRoyale && currentPlayer?.finished && liveRound > currentPlayer.round;
     const isWaiting = lobby.status === "waiting";
     const isStarting = lobby.status === "starting";
     const isFinished = lobby.status === "finished";
@@ -369,9 +375,43 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
     const startDisabled = Boolean(pendingAction || lobby.players.length < 2 || !allGuestsReady || !everyonePresent);
     const readyPlayerCount = Math.min(lobby.players.length, readyGuestCount + 1);
 
+    if (currentPlayer && (liveSpectatedMatchId || (isFinished && spectatedMatchId === lobby.matchId))) {
+        return (
+            <div className="game-container py-3 md:py-4">
+                <header className="mb-3 flex items-center justify-between gap-4 border-b border-border/60 pb-3">
+                    <div className="min-w-0">
+                        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Battle Royale · Spectating</p>
+                        <h1 className="truncate font-display text-2xl font-semibold">{lobby.name}</h1>
+                    </div>
+                    <Button variant="ghost" onClick={() => void handleLeave()} disabled={pendingAction !== null}>
+                        <DoorOpen className="size-4" /> Leave lobby
+                    </Button>
+                </header>
+                <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] lg:gap-8">
+                    <BattleRoyalePlayAlong
+                        key={`${lobby.matchId}:${liveRound}`}
+                        round={liveRound}
+                        matchId={lobby.matchId}
+                        gameMode={lobby.gameMode}
+                        eliminationRound={currentPlayer.round}
+                        connected={socketConnected}
+                        request={request}
+                        revealed={isFinished || Boolean(getRoundState(liveRound)?.allSubmitted)}
+                        onViewStandings={isFinished ? () => setSpectatedMatchId(null) : undefined}
+                    />
+                    <aside className="min-w-0 space-y-4 lg:max-h-[calc(100dvh-15rem)] lg:overflow-y-auto">
+                        <MultiplayerStandings lobby={lobby} currentRound={liveRound} currentUserId={userId} presenceUserIds={presenceUserIds} />
+                        <MultiplayerChat lobby={lobby} sendMessage={sendChat} />
+                        {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
+                    </aside>
+                </div>
+            </div>
+        );
+    }
+
     return (
-        <div className="page-container pb-16 pt-7">
-            <div className="page-container">
+        <div className={isFinished ? "game-container pb-16 pt-7" : "page-container pb-16 pt-7"}>
+            <div>
                 <header className="flex flex-wrap items-center justify-between gap-5 pb-8">
                     <div className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2">
                         <h1 className="font-display truncate text-2xl font-semibold tracking-tight md:text-3xl">{lobby.name}</h1>
@@ -481,17 +521,6 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                 <div className="grid lg:grid-cols-[minmax(0,1fr)_20rem]">
                     <section className="contents lg:block lg:min-w-0 lg:pr-10">
                         <div className="order-1 border-b border-border/60 pb-6 lg:order-none">
-                            {playAlong && (
-                                <BattleRoyalePlayAlong
-                                    key={`${lobby.matchId}:${liveRound}`}
-                                    round={liveRound}
-                                    matchId={lobby.matchId}
-                                    gameMode={lobby.gameMode}
-                                    connected={socketConnected}
-                                    request={request}
-                                    revealed={isFinished || Boolean(getRoundState(liveRound)?.allSubmitted)}
-                                />
-                            )}
                             {isFinished ? (
                                 <div className="space-y-5">
                                     <div className="flex items-end justify-between gap-4">
@@ -527,17 +556,20 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                 </div>
                                                 <div className="shrink-0 text-right">
                                                     <div className="text-xl font-semibold tabular-nums">
-                                                        {lobby.battleRoyale ? roundsSurvived(player) : player.points.toLocaleString()}{" "}
-                                                        <span className="text-xs font-normal text-muted-foreground">
-                                                            {lobby.battleRoyale ? (roundsSurvived(player) === 1 ? "round survived" : "rounds survived") : "pts"}
-                                                        </span>
+                                                        {player.points.toLocaleString()} <span className="text-xs font-normal text-muted-foreground">pts</span>
                                                     </div>
+                                                    {lobby.battleRoyale && <div className="text-xs text-muted-foreground">{roundsSurvived(player)} {roundsSurvived(player) === 1 ? "round survived" : "rounds survived"}</div>}
                                                     {player.scoreSessionId && (
                                                         <Link href={`/scores/${player.scoreSessionId}?lobby=${encodeURIComponent(code)}`} className="text-xs text-muted-foreground hover:text-foreground">
                                                             View score
                                                         </Link>
                                                     )}
                                                 </div>
+                                                {roundGuessLabel(player, liveRound) && (
+                                                    <p className="col-span-3 min-w-0 break-words text-sm sm:col-start-2 sm:col-span-2">
+                                                        <span className="text-muted-foreground">{player.playAlongGuess?.round === liveRound ? "Final play-along guess" : "Final round guess"} · </span>{roundGuessLabel(player, liveRound)}
+                                                    </p>
+                                                )}
                                                 {player.results ? (
                                                     <dl className="col-span-3 grid grid-cols-4 gap-2 sm:col-start-2 sm:col-span-2">
                                                         {[
@@ -810,13 +842,9 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                 <div className="flex items-start gap-3">
                                     <RotateCcw className="mt-0.5 size-6 text-primary" />
                                     <div>
-                                        <h3 className="font-semibold">{isCurrentPlayerFinished ? (lobby.battleRoyale ? "You’re out" : "Your result is in") : "Match in progress"}</h3>
+                                        <h3 className="font-semibold">{isCurrentPlayerFinished ? "Your result is in" : "Match in progress"}</h3>
                                         <p className="mt-1 text-sm text-muted-foreground">
-                                            {lobby.battleRoyale && isCurrentPlayerFinished
-                                                ? `${lobby.players.filter((player) => !player.finished).length} still playing.`
-                                                : isCurrentPlayerFinished
-                                                  ? `You scored ${currentPlayer?.points.toLocaleString() ?? 0} points. Waiting for the others.`
-                                                  : "Opening the match..."}
+                                            {isCurrentPlayerFinished ? `You scored ${currentPlayer?.points.toLocaleString() ?? 0} points. Waiting for the others.` : "Opening the match..."}
                                         </p>
                                     </div>
                                 </div>
