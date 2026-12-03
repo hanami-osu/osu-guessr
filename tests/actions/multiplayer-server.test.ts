@@ -258,7 +258,10 @@ describe("multiplayer pre-game lifecycle", () => {
         });
         const left = { sourceScoreId: "A", pp: 200, beatmap: { maxCombo: 100 } };
         const right = { sourceScoreId: "B", pp: 150, beatmap: { maxCombo: 100 } };
-        await getOrCreateMultiplayerRound(`${lobbyCode}:${lobby.matchId}`, 2, async () => ({ id: 42, left, right }));
+        await getOrCreateMultiplayerRound(`${lobbyCode}:${lobby.matchId}`, 2, async () => ({
+            item: { type: "score_pair", pair: { id: 42, left, right } },
+            difficulty: 1,
+        }));
         const pending = await getPlayAlongRound(lobbyCode, 1, lobby.matchId, 2);
         expect(pending.answer).toBeUndefined();
         expect(pending).toMatchObject({ kind: "score_pp", pair: { id: 42, left: { sourceScoreId: "A" }, right: { sourceScoreId: "B" } } });

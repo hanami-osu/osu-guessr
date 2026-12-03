@@ -3,9 +3,8 @@
 import { z } from "zod";
 import { GameMode } from "@/lib/game/config";
 import { requireAdmin } from "@/actions/require-admin";
-import { createManualDailyChallenge } from "@/lib/game/mapsets";
+import { createManualDailyChallenge } from "@/lib/game/daily-challenges";
 import { parseFutureDailyDate } from "@/lib/game/daily";
-import { createManualScorePpDailyChallenge } from "@/lib/score-pp/server";
 import type { ScorePpScoreSnapshot } from "@/lib/score-pp/types";
 import { prisma } from "@/lib/database/prisma";
 
@@ -119,10 +118,6 @@ export async function setManualDailyChallenge(
         overwrite,
     });
     const date = parseFutureDailyDate(input.dateText);
-    if (input.gameMode === GameMode.ScorePp) {
-        await createManualScorePpDailyChallenge(date, input.selectedItemIds, input.overwrite);
-    } else {
-        await createManualDailyChallenge(date, input.gameMode, input.ignoreRepetitionChecks, input.selectedItemIds, input.overwrite);
-    }
+    await createManualDailyChallenge(date, input.gameMode, input.ignoreRepetitionChecks, input.selectedItemIds, input.overwrite);
     return `Set the ${input.gameMode} daily challenge for ${date.toISOString().slice(0, 10)}.`;
 }

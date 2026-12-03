@@ -49,7 +49,8 @@ mock.module("@/lib/database/prisma", () => ({
         },
         mapsetData: { findUnique: async ({ where }: { where: { mapsetId: number } }) => mapset(where.mapsetId), findMany: metadata },
         skin: { findMany: skinPool, findUnique: findSkin },
-        contentStat: { findMany: async () => [] },
+        contentStat: { findMany: async () => [], findUnique: async () => null },
+        scorePpBatch: { findFirst: async () => ({ id: "batch-1" }) },
         $transaction: transactionMock,
     },
 }));
@@ -57,12 +58,47 @@ mock.module("@/lib/infra/redis", () => ({ default: { sMembers: mock(async () => 
 mock.module("@/lib/media/media-data", () => ({ getMediaData: mock(async () => "media") }));
 mock.module("@/lib/infra/env", () => ({ env: { DEBUG_DAILY_REUSE_CHECK: false, OSU_API_KEY: "" } }));
 mock.module("@/lib/infra/redis-lock", () => ({
-    acquireRedisLock: mock(async () => ({ key: "lock", token: "token" })),
-    releaseRedisLock: mock(async () => {}),
+    withRedisLock: async (_key: string, _options: unknown, action: () => Promise<unknown>) => action(),
 }));
 mock.module("@/lib/game/versioning", () => ({ CURRENT_PP_VERSION: 1, CURRENT_RULESET_VERSION: 1 }));
+mock.module("@/lib/score-pp/store", () => ({
+    getStoredScorePpPairsByIds: async (batchId: string, ids: number[]) => ids.map((id) => scorePpPair(id, batchId)),
+    selectStoredScorePpPair: async (round: number) => scorePpPair(200 + round, "batch-1"),
+}));
 
-const { createManualDailyChallenge, getDailySkin } = await import("@/lib/game/mapsets");
+function scorePpPair(id: number, batchId: string) {
+    const score = (side: string, userId: number) => ({
+        sourceScoreId: `${side}-${id}`,
+        player: { userId: userId * 1000 + id, username: side, avatarUrl: "", globalRank: null },
+        beatmap: {
+            beatmapId: userId * 1000 + id,
+            beatmapsetId: id,
+            artist: "Artist",
+            title: "Track",
+            difficultyName: "Hard",
+            starRating: 5,
+            backgroundUrl: "",
+            beatmapUrl: "",
+        },
+        mods: [],
+        score: "1000000",
+        accuracy: 1,
+        maxCombo: 100,
+        statistics: { great: 100, ok: 0, meh: 0, miss: 0 },
+        pp: side === "left" ? 120 : 100,
+        endedAt: "2026-01-01T00:00:00.000Z",
+    });
+    return { id, batchId, left: score("left", 1), right: score("right", 2), ppGap: 20 };
+}
+
+const { createManualDailyChallenge, getDailyRoundItem, getOrCreateDailyChallenge } = await import("@/lib/game/daily-challenges");
+
+async function dailySkinId(dailyDate: Date): Promise<number> {
+    const { id } = await getOrCreateDailyChallenge(GameMode.Skin, dailyDate);
+    const { item } = await getDailyRoundItem(id, GameMode.Skin, 1);
+    if (item.type !== "skin") throw new Error("Expected a skin round");
+    return item.skin.id;
+}
 
 describe("manual daily mapset choices", () => {
     beforeEach(() => {
@@ -141,10 +177,61 @@ describe("manual daily mapset choices", () => {
         );
         skinPool.mockImplementation(async () => skins);
         findSkin.mockImplementation(async ({ where }) => skins.find(({ id }) => id === where.id) ?? null);
-        const first = await getDailySkin(3, 1);
+        const dailyDate = new Date("2026-11-17T00:00:00.000Z");
+        const first = await dailySkinId(dailyDate);
         expect(saved).toHaveLength(5);
         skins = [...skins, skin(100)];
-        expect((await getDailySkin(3, 1)).data.id).toBe(first.data.id);
+        expect(await dailySkinId(dailyDate)).toBe(first);
+    });
+
+    test("saves five Score pp pairs for a manual daily in the chosen order", async () => {
+        const dailyDate = new Date("2026-11-18T00:00:00.000Z");
+        await createManualDailyChallenge(dailyDate, GameMode.ScorePp, false, [105, 101, 103, 102, 104]);
+
+        const saved = challengeRoundCreateManyMock.mock.calls[0]?.[0].data;
+        expect(saved?.map((round) => round.itemId)).toEqual([105, 101, 103, 102, 104]);
+        expect(saved?.every((round) => round.itemType === "score_pair")).toBe(true);
+        expect(challengeCreateMock.mock.calls[0]?.[0].data).toMatchObject({
+            gameMode: GameMode.ScorePp,
+            dailyDate,
+            configSnapshot: { manuallySet: true, batchId: "batch-1" },
+        });
+    });
+
+    test("asks before replacing a day that already has a challenge", async () => {
+        challengeFindUniqueMock.mockResolvedValueOnce({ id: "old-challenge" });
+
+        await expect(
+            createManualDailyChallenge(new Date("2026-11-18T00:00:00.000Z"), GameMode.ScorePp, false, [101, 102, 103, 104, 105]),
+        ).rejects.toMatchObject({ code: "daily_exists" });
+        expect(challengeCreateMock).not.toHaveBeenCalled();
+    });
+
+    test("builds the day's Score pp challenge once and serves its scheduled pairs", async () => {
+        let challenge: { id: string } | null = null;
+        let saved: Array<Record<string, unknown>> = [];
+        challengeFindUniqueMock.mockImplementation(async () => challenge);
+        challengeCreateMock.mockImplementation(async ({ data }) => {
+            challenge = { id: String(data.id) };
+            return data;
+        });
+        challengeRoundCreateManyMock.mockImplementation(async ({ data }) => {
+            saved = data;
+            return { count: data.length };
+        });
+        challengeRoundFindUniqueMock.mockImplementation(
+            async ({ where }) => saved.find((round) => round.roundNumber === where.challengeId_roundNumber.roundNumber) ?? null,
+        );
+
+        const dailyDate = new Date("2026-11-18T00:00:00.000Z");
+        const first = await getOrCreateDailyChallenge(GameMode.ScorePp, dailyDate);
+        const second = await getOrCreateDailyChallenge(GameMode.ScorePp, dailyDate);
+        const { item } = await getDailyRoundItem(first.id, GameMode.ScorePp, 2);
+
+        expect(second.id).toBe(first.id);
+        expect(challengeCreateMock).toHaveBeenCalledTimes(1);
+        expect(saved.map((round) => round.itemId)).toEqual([201, 202, 203, 204, 205]);
+        expect(item.type === "score_pair" && item.pair.id).toBe(202);
     });
 
     test("rejects a different mapset containing a song already used that day", async () => {

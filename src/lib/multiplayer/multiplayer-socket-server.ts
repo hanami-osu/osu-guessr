@@ -4,7 +4,8 @@ import { WebSocket, WebSocketServer, type RawData } from "ws";
 import redisClient from "@/lib/infra/redis";
 import { GameMode, type GameVariant } from "@/lib/game/config";
 import { applyGameRoundForUser, endGameForUser, getSuggestions, resumeGameForUser, startGameForUser } from "@/lib/game/server";
-import { readOwnedGameSession } from "@/lib/game/session-storage";
+import { UserFacingError } from "@/lib/errors";
+import { readRun } from "@/lib/game/run-state";
 import {
     endScorePpRunForUser,
     getScorePpRoundForUser,
@@ -51,12 +52,6 @@ type SocketContext = {
     userId: number;
     connectionId: string;
     alive: boolean;
-};
-
-type MultiplayerGameSession = {
-    user_id: number;
-    multiplayer_lobby_id?: string | null;
-    multiplayer_match_id?: string | null;
 };
 
 type ClientMessage =
@@ -168,14 +163,14 @@ function parseClientMessage(data: RawData): ClientMessage | null {
 }
 
 async function requireMultiplayerSession(context: SocketContext, value: unknown): Promise<string> {
-    if (typeof value !== "string") throw new Error("Invalid game session");
-    const session = await readOwnedGameSession<MultiplayerGameSession>(value, context.userId, "Game session not found or expired");
-    if (!session.multiplayer_lobby_id || normalizeLobbyCode(session.multiplayer_lobby_id) !== context.code) {
-        throw new Error("Game session does not belong to this lobby");
-    }
+    if (typeof value !== "string") throw new UserFacingError("Invalid game session");
+    const run = await readRun(value);
+    if (!run || run.userId !== context.userId) throw new UserFacingError("Game session not found or expired", "session_expired");
+    if (!run.lobby || normalizeLobbyCode(run.lobby.code) !== context.code)
+        throw new UserFacingError("Game session does not belong to this lobby");
     const lobby = await readMultiplayerLobby(context.code);
-    if (!lobby || lobby.matchId !== session.multiplayer_match_id || (lobby.status !== "playing" && lobby.status !== "finished")) {
-        throw new Error("Game session belongs to a previous match");
+    if (!lobby || lobby.matchId !== run.lobby.matchId || (lobby.status !== "playing" && lobby.status !== "finished")) {
+        throw new UserFacingError("Game session belongs to a previous match", "session_expired");
     }
     return value;
 }
@@ -211,12 +206,7 @@ async function handleRpc(context: SocketContext, message: MultiplayerRpcRequest)
         }
         case "score_pp.round": {
             const sessionId = await requireMultiplayerSession(context, payload.sessionId);
-            return getScorePpRoundForUser(
-                context.userId,
-                sessionId,
-                payload.round as number,
-                payload.exclusions as { scoreIds: string[]; userIds: number[]; beatmapIds: number[] },
-            );
+            return getScorePpRoundForUser(context.userId, sessionId, payload.round as number);
         }
         case "score_pp.submit": {
             const sessionId = await requireMultiplayerSession(context, payload.sessionId);

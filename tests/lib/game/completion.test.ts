@@ -6,7 +6,7 @@ const finalRound: GameState = {
     sessionId: "00000000-0000-4000-8000-000000000000",
     currentBeatmap: { revealed: false },
     score: { total: 0, current: 0, streak: 0, highestStreak: 0 },
-    rounds: { current: 15, total: 15, correctGuesses: 0, totalTimeUsed: 0, mistakes: 0 },
+    rounds: { current: 15, total: 15, correctGuesses: 0, mistakes: 0 },
     timeLeft: 30,
     gameStatus: "active",
     runType: "standard",

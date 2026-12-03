@@ -49,24 +49,7 @@ import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
 import { useLeaveGameGuard } from "@/hooks/useLeaveGameGuard";
 import { readGuestDailyAttempt, writeGuestDailyAttempt } from "@/lib/game/daily-client";
 
-interface Exclusions {
-    scoreIds: string[];
-    userIds: number[];
-    beatmapIds: number[];
-}
-
 type ScorePpError = "start" | "load" | "submit" | "end" | "unavailable";
-
-const EMPTY_EXCLUSIONS: Exclusions = { scoreIds: [], userIds: [], beatmapIds: [] };
-
-function addPairToExclusions(exclusions: Exclusions, pair: ScorePpPublicPair): Exclusions {
-    if (exclusions.scoreIds.includes(pair.left.sourceScoreId) || exclusions.scoreIds.includes(pair.right.sourceScoreId)) return exclusions;
-    return {
-        scoreIds: [...new Set([...exclusions.scoreIds, pair.left.sourceScoreId, pair.right.sourceScoreId])],
-        userIds: [...new Set([...exclusions.userIds, pair.left.player.userId, pair.right.player.userId])],
-        beatmapIds: [...new Set([...exclusions.beatmapIds, pair.left.beatmap.beatmapId, pair.right.beatmap.beatmapId])],
-    };
-}
 
 function scorePp(resolution: ScorePpResolution | null, score: ScorePpPublicScore): number | undefined {
     return resolution?.scorePp[score.sourceScoreId];
@@ -110,7 +93,6 @@ export default function ScorePpGame({
     const [pendingLeaveHref, setPendingLeaveHref] = useState<string | null>(null);
     const [terminalRound, setTerminalRound] = useState(false);
     const [error, setError] = useState<ScorePpError | null>(null);
-    const exclusions = useRef<Exclusions>(EMPTY_EXCLUSIONS);
     const deadline = useRef(0);
     const advancePausedRef = useRef(false);
     const publicStatsRef = useRef<{ points: number; streak: number; maxStreak: number; mistakes: number } | null>(null);
@@ -213,12 +195,8 @@ export default function ScorePpGame({
 
             try {
                 const loaded = multiplayerLobbyCode
-                    ? await multiplayerRequest<ScorePpRoundLoad>("score_pp.round", {
-                          sessionId: runSessionId,
-                          round: roundNumber,
-                          exclusions: exclusions.current,
-                      })
-                    : await getScorePpRoundAction(runSessionId, roundNumber, exclusions.current);
+                    ? await multiplayerRequest<ScorePpRoundLoad>("score_pp.round", { sessionId: runSessionId, round: roundNumber })
+                    : await getScorePpRoundAction(runSessionId, roundNumber);
                 if (loaded.terminal) {
                     setTerminalRound(true);
                     if (isGuestDaily) {
@@ -255,7 +233,6 @@ export default function ScorePpGame({
     const startRun = useCallback(async () => {
         if (starting.current) return;
         starting.current = true;
-        exclusions.current = EMPTY_EXCLUSIONS;
         setSessionId(null);
         setPoints(0);
         setStreak(0);
@@ -347,11 +324,6 @@ export default function ScorePpGame({
         const interval = window.setInterval(poll, 1000);
         return () => window.clearInterval(interval);
     }, [multiplayerLobbyCode, recoverRun, resolution, sessionId, submittedRound]);
-
-    useEffect(() => {
-        if (!pair || !resolution || multiplayerLobby?.battleRoyale) return;
-        exclusions.current = addPairToExclusions(exclusions.current, pair);
-    }, [multiplayerLobby?.battleRoyale, pair, resolution]);
 
     useEffect(() => {
         if (!pair || resolution || submittedRound || multiplayerRoundState?.submitted || isLoading) return;

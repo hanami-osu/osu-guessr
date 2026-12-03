@@ -1,5 +1,4 @@
-import type { ScorePpPairSnapshot } from "@/lib/score-pp/types";
-import type { GameEndReason, GameItemType, GameMode, GameRoundResult, GameRunType, GameVariant } from "./config";
+import type { GameItemType, GameRoundResult, GameRunType, GameVariant } from "./config";
 
 export type GameRoundAction = { type: "guess"; guess: string } | { type: "skip" } | { type: "timeout" } | { type: "advance" };
 
@@ -57,7 +56,6 @@ export interface GameState {
         current: number;
         total: number;
         correctGuesses: number;
-        totalTimeUsed: number;
         mistakes: number;
     };
     timeLeft: number;
@@ -67,53 +65,6 @@ export interface GameState {
     runType: GameRunType;
     dailyDay?: number;
     dailyMedia?: string[];
-}
-
-export interface DatabaseGameSession {
-    id: string;
-    pp?: number;
-    user_id: number;
-    game_mode: GameMode;
-    total_points: number;
-    current_streak: number;
-    highest_streak: number;
-    current_round: number;
-    current_item_id: number;
-    current_difficulty_snapshot?: number;
-    time_left: number;
-    last_action_at: string | Date;
-    last_guess: string | null;
-    last_guess_correct: number | null;
-    last_points: number | null;
-    correct_guesses: number;
-    total_time_used: number;
-    total_response_time_ms: number;
-    is_active: boolean;
-    end_pending?: boolean;
-    end_reason?: GameEndReason;
-    variant: GameVariant;
-    run_type: GameRunType;
-    daily_started_at?: string | null;
-    daily_day?: number;
-    daily_date?: string;
-    challenge_id: string | null;
-    seed: string | null;
-    config_snapshot: Record<string, unknown> | null;
-    ranked: boolean;
-    ruleset_version: number;
-    pp_version: number;
-    started_at: string | Date;
-    round_history: PersistedGameRound[];
-    title: string;
-    artist: string;
-    mapper: string;
-    image_filename: string;
-    audio_filename: string | null;
-    has_guessed_current_round: boolean;
-    multiplayer_lobby_id?: string | null;
-    multiplayer_match_id?: string | null;
-    score_pp_batch_id?: string | null;
-    current_score_pp_pair?: ScorePpPairSnapshot | null;
 }
 
 export interface PersistedGameRound {
@@ -126,12 +77,12 @@ export interface PersistedGameRound {
     correct: boolean;
     response_time_ms: number;
     time_limit_ms: number;
-    /** ISO time the answer, skip or timeout was received. Missing on rounds recorded before it existed. */
-    answered_at?: string;
+    /** ISO time the answer, skip or timeout was received. */
+    answered_at: string;
     points_earned: number;
     streak_before: number;
     streak_after: number;
-    difficulty_snapshot: number | null;
+    difficulty_snapshot: number;
     content_snapshot: Record<string, unknown> | null;
 }
 

@@ -19,12 +19,8 @@ export async function startScorePpRunAction(variant: GameVariant, runType: GameR
     return sessionId;
 }
 
-export async function getScorePpRoundAction(
-    sessionId: string,
-    round: number,
-    exclusions: { scoreIds: string[]; userIds: number[]; beatmapIds: number[] },
-): Promise<ScorePpRoundLoad> {
-    return getScorePpRoundForUser(await getRunActorId(sessionId), sessionId, round, exclusions);
+export async function getScorePpRoundAction(sessionId: string, round: number): Promise<ScorePpRoundLoad> {
+    return getScorePpRoundForUser(await getRunActorId(sessionId), sessionId, round);
 }
 
 export async function resumeScorePpRunAction(sessionId: string): Promise<ScorePpRunState> {
