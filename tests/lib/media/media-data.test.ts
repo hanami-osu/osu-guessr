@@ -1,6 +1,6 @@
 import { describe, expect, spyOn, test } from "bun:test";
-import { GameMode } from "@/actions/types";
-import { getMediaData } from "@/actions/media";
+import { GameMode } from "@/lib/game/config";
+import { getMediaData } from "@/lib/media/media-data";
 import { MediaUnavailableError } from "@/lib/media/media-format";
 
 describe("getMediaData", () => {

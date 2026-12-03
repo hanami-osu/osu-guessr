@@ -1,5 +1,4 @@
-import { GameMode } from "@/actions/types";
-import { GAME_VARIANTS, GameVariant } from "@/app/games/config";
+import { GameMode, GAME_VARIANTS, type GameVariant } from "@/lib/game/config";
 import { z } from "zod";
 
 const profileModeSchema = z.nativeEnum(GameMode).catch(GameMode.Background);

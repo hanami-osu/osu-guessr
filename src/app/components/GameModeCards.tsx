@@ -5,9 +5,9 @@ import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTranslationsContext } from "@/context/translations-provider";
 import { GAME_MODES } from "@/app/games/config";
+import { GameMode } from "@/lib/game/config";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import PreGameMenu from "@/app/games/shared/pages/PreGameMenu";
-import { GameMode } from "@/actions/types";
 
 function ScorePpPreview() {
     return (

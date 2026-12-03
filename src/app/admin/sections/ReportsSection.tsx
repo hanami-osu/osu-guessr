@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Report } from "@/actions/types";
+import type { Report } from "@/lib/reports/report-validation";
 import { listReports, updateReportStatus } from "../actions/reports";
 import { AdminGroup, AdminSection, EmptyRow, useAdminAction } from "../ui";
 

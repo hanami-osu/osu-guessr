@@ -1,5 +1,5 @@
-import type { DatabaseGameSession, PersistedGameRound } from "@/actions/types";
-import { AUTO_ADVANCE_DELAY_MS } from "@/app/games/config";
+import type { DatabaseGameSession, PersistedGameRound } from "@/lib/game/types";
+import { AUTO_ADVANCE_DELAY_MS } from "@/lib/game/config";
 import { calculateArcadeScore } from "./arcade-score";
 import { DAILY_ROUNDS, DAILY_ROUND_TIME } from "./daily";
 

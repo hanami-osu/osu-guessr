@@ -2,7 +2,7 @@ import type { IncomingMessage, Server } from "node:http";
 import type { Duplex } from "node:stream";
 import { WebSocket, WebSocketServer, type RawData } from "ws";
 import redisClient from "@/lib/infra/redis";
-import { GameMode, type GameVariant } from "@/actions/types";
+import { GameMode, type GameVariant } from "@/lib/game/config";
 import { applyGameRoundForUser, endGameForUser, getSuggestions, resumeGameForUser, startGameForUser } from "@/lib/game/server";
 import { readOwnedGameSession } from "@/lib/game/session-storage";
 import {

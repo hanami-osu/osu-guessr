@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 import { CURRENT_PP_VERSION, CURRENT_RULESET_VERSION } from "@/lib/game/versioning";
 
 type Row = Record<string, unknown>;

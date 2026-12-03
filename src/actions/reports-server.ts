@@ -2,11 +2,10 @@
 
 import { prisma } from "@/lib/database/prisma";
 import { authenticatedAction } from "./server";
-import { ReportType } from "./types";
 import redisClient from "@/lib/infra/redis";
 
 import { env } from "@/lib/infra/env";
-import { reportSchema } from "@/lib/reports/report-validation";
+import { reportSchema, type ReportType } from "@/lib/reports/report-validation";
 import { createReportRecord } from "@/lib/reports/report-service";
 
 export type { ReportType };

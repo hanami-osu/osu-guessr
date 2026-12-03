@@ -1,8 +1,9 @@
 import { env } from "@/lib/infra/env";
 import redisClient from "@/lib/infra/redis";
-import { getMediaData } from "@/actions/media";
+import { getMediaData } from "@/lib/media/media-data";
 
-import { GameMode, type MapsetTags, type MapsetData, type MapsetDataWithTags, type SkinData } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
+import type { MapsetTags, MapsetData, MapsetDataWithTags, SkinData } from "@/lib/game/types";
 import { NoGameContentError } from "./content-errors";
 import { DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED, DAILY_EPOCH_UTC, DAILY_ROUNDS, DAILY_ROUND_TIME, getDailyItemId } from "./daily";
 import { prisma } from "@/lib/database/prisma";

@@ -1,7 +1,6 @@
 import GameActionButton from "./GameActionButton";
 import { useState, useCallback, useEffect, useId, useRef } from "react";
-import { GameMode, type GameVariant } from "@/actions/types";
-import { isOnLastLife } from "@/app/games/config";
+import { GameMode, type GameVariant, isOnLastLife } from "@/lib/game/config";
 import type { GameClient } from "@/lib/game/client";
 import { useTranslationsContext } from "@/context/translations-provider";
 import { createLatestRequestGate } from "@/lib/latest-request";

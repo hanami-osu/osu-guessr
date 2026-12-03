@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { GameMode, UserAchievement } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
+import type { UserAchievement } from "@/lib/users/types";
 import { hasPlayedGame } from "@/lib/users/user-stats";
 
 const audioAchievement: UserAchievement = {

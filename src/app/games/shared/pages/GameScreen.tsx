@@ -4,9 +4,15 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { GameClient } from "@/lib/game/client";
-import { GameState, GameMode, type GameRunType } from "@/actions/types";
+import {
+    GameMode,
+    type GameRunType,
+    AUTO_ADVANCE_DELAY_MS,
+    type GameVariant,
+    getGameRoundLimit,
+    isContinuousVariant,
+} from "@/lib/game/config";
 
-import { AUTO_ADVANCE_DELAY_MS, GameVariant, getGameRoundLimit, isContinuousVariant } from "@/app/games/config";
 import GuessInput from "@/app/games/shared/components/GuessInput";
 import LoadingScreen from "@/app/games/shared/components/LoadingScreen";
 import GameHeader from "@/app/games/shared/components/Header";
@@ -15,7 +21,7 @@ import { LeaveGameDialog } from "@/components/LeaveGameDialog";
 import { useTranslationsContext } from "@/context/translations-provider";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { AlertCircle } from "lucide-react";
-import type { GameMediaProps } from "@/lib/game/types";
+import type { GameMediaProps, GameState } from "@/lib/game/types";
 import { canPersistGameResult, isClassicGameIncomplete } from "@/lib/game/completion";
 import { DAILY_CHALLENGE_ALREADY_PLAYED } from "@/lib/game/daily";
 import { getDailyStatusAction } from "@/actions/game-server";
@@ -30,8 +36,7 @@ import { usePreventUnload } from "@/app/games/shared/hooks/usePreventUnload";
 import { liveBattleRoyaleRound } from "@/lib/multiplayer/battle-royale";
 import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
 import { useLeaveGameGuard } from "@/hooks/useLeaveGameGuard";
-import { writeGuestDailyAttempt } from "@/lib/game/daily-client";
-import { readGuestDailyAttempt } from "@/lib/game/daily-client";
+import { readGuestDailyAttempt, writeGuestDailyAttempt } from "@/lib/game/daily-client";
 
 interface GameScreenProps {
     onExit(): void;

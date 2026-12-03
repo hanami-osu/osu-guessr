@@ -1,7 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 import { requireAdmin } from "@/actions/require-admin";
 import { createManualDailyChallenge } from "@/lib/game/mapsets";
 import { parseFutureDailyDate } from "@/lib/game/daily";

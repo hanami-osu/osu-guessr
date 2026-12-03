@@ -1,4 +1,4 @@
-import { BASE_POINTS, ROUND_TIME, SKIP_PENALTY, STREAK_BONUS, TIME_BONUS_MULTIPLIER } from "@/app/games/config";
+import { BASE_POINTS, ROUND_TIME, SKIP_PENALTY, STREAK_BONUS, TIME_BONUS_MULTIPLIER } from "@/lib/game/config";
 
 export function calculateArcadeScore(isCorrect: boolean, timeLeftSeconds: number, streakBefore: number): number {
     const timeLeft = Number(timeLeftSeconds) || 0;

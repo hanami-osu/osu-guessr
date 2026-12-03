@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 import type { MultiplayerLobby, MultiplayerPlayer } from "@/lib/multiplayer/multiplayer";
 
 type AuthSession = {

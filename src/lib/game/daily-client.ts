@@ -1,4 +1,4 @@
-import type { GameMode } from "@/actions/types";
+import type { GameMode } from "@/lib/game/config";
 
 export interface GuestDailyAttempt {
     status: "started" | "completed";

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
     description: "Game modes, rules, scoring, and credits for osu!guessr.",
 };
 
-import { BASE_POINTS, MAX_ROUNDS, ROUND_TIME, SKIP_PENALTY, STREAK_BONUS, SURVIVAL_LIVES, TIME_BONUS_MULTIPLIER } from "@/app/games/config";
+import { BASE_POINTS, MAX_ROUNDS, ROUND_TIME, SKIP_PENALTY, STREAK_BONUS, SURVIVAL_LIVES, TIME_BONUS_MULTIPLIER } from "@/lib/game/config";
 import React from "react";
 import { cookies } from "next/headers";
 import { getTranslations, isLocale } from "@/lib/i18n/translations";

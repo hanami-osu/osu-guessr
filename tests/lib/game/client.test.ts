@@ -1,5 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { GameMode, type GameState } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
+import type { GameState } from "@/lib/game/types";
 
 Object.assign(process.env, {
     DATABASE_URL: "mysql://root@localhost:3306/test",

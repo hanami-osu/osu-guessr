@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { GameState } from "@/actions/types";
+import type { GameState } from "@/lib/game/types";
 import { isClassicGameIncomplete } from "@/lib/game/completion";
 
 const finalRound: GameState = {

@@ -1,5 +1,5 @@
 import path from "path";
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 
 const MIME_TYPES: Record<string, string> = {
     ".webp": "image/webp",

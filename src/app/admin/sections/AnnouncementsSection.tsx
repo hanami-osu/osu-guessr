@@ -6,8 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { addAnnouncement, listAnnouncements, removeAnnouncement } from "@/actions/announcements";
-import type { Announcement } from "@/actions/types";
+import { addAnnouncement, listAnnouncements, removeAnnouncement, type Announcement } from "@/actions/announcements";
 import { AdminGroup, AdminSection, EmptyRow, useAdminAction } from "../ui";
 
 export default function AnnouncementsSection() {

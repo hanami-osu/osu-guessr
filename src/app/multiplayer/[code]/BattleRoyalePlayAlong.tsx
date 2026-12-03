@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 import GameAudio from "@/app/games/audio/components/GameAudio";
 import ScorePpCard from "@/app/games/score-pp/components/ScorePpCard";
 import { GuessEntry } from "@/app/games/shared/components/GuessInput";

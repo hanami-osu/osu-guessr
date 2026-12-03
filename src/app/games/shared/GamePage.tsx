@@ -1,4 +1,4 @@
-import { GAME_VARIANTS, type GameRunType, type GameVariant, type GuessGameMode } from "@/actions/types";
+import { GAME_VARIANTS, type GameRunType, type GameVariant, type GuessGameMode } from "@/lib/game/config";
 import { auth } from "@/lib/auth/auth";
 import { redirect } from "next/navigation";
 import MenuManager from "./MenuManager";

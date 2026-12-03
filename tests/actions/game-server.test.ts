@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
-import { GameMode, type DatabaseGameSession } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
+import type { DatabaseGameSession } from "@/lib/game/types";
 import type { MapsetData as MapsetRow } from "@/generated/prisma/client";
 import { NoGameContentError } from "@/lib/game/content-errors";
 import { MediaUnavailableError } from "@/lib/media/media-format";
@@ -181,7 +182,7 @@ mock.module("@/lib/game/mapsets", () => ({
     getRandomBackground: getRandomActionMock,
     getRandomSkin: getRandomActionMock,
 }));
-mock.module("@/actions/media", () => ({ getMediaData: getMediaDataMock }));
+mock.module("@/lib/media/media-data", () => ({ getMediaData: getMediaDataMock }));
 mock.module("@/lib/database/prisma", () => ({ prisma: prismaMock }));
 mock.module("@/lib/infra/redis", () => ({ default: redisClientMock }));
 mock.module("@/lib/multiplayer/multiplayer", () => ({

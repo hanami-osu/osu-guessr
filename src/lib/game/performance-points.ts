@@ -1,4 +1,4 @@
-import { SURVIVAL_LIVES, type GameVariant } from "@/app/games/config";
+import { SURVIVAL_LIVES, type GameVariant } from "@/lib/game/config";
 
 const PROFILE_WEIGHT = 0.95;
 const PROFILE_PLAY_LIMIT = 100;

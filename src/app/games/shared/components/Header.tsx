@@ -1,5 +1,4 @@
-import { getRoundTime, getVariantLives } from "@/app/games/config";
-import { GameMode, type GameRunType, type GameVariant } from "@/actions/types";
+import { getRoundTime, getVariantLives, GameMode, type GameRunType, type GameVariant } from "@/lib/game/config";
 import { useTranslationsContext } from "@/context/translations-provider";
 import { Heart, HeartCrack } from "lucide-react";
 

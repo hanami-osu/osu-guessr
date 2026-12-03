@@ -1,5 +1,5 @@
 import { type RefObject, useEffect, useRef } from "react";
-import { AUTO_ADVANCE_DELAY_MS } from "@/app/games/config";
+import { AUTO_ADVANCE_DELAY_MS } from "@/lib/game/config";
 
 interface RoundAdvanceCountdownOptions {
     enabled: boolean;

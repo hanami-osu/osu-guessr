@@ -2,7 +2,7 @@
 
 import { requireGuestDailySessionAccess, setGuestDailySessionAccess } from "@/lib/game/guest-daily-access";
 import { authenticatedAction } from "./server";
-import type { GameRunType, GameVariant } from "./types";
+import type { GameRunType, GameVariant } from "@/lib/game/config";
 import type { ScorePpRoundLoad, ScorePpRunState } from "@/lib/score-pp/types";
 import {
     endScorePpRunForUser,

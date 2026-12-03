@@ -1,6 +1,6 @@
 "use client";
 
-import { GameMode, type GameRunType, type GameVariant, type GuessGameMode } from "@/actions/types";
+import { GameMode, type GameRunType, type GameVariant, type GuessGameMode } from "@/lib/game/config";
 import { useRouter } from "next/navigation";
 import GameAudio from "@/app/games/audio/components/GameAudio";
 import GameImage from "@/app/games/background/components/GameImage";

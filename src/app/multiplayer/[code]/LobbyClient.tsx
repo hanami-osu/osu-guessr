@@ -31,8 +31,8 @@ import {
     transferMultiplayerHostAction,
     updateMultiplayerLobbyAction,
 } from "@/actions/multiplayer-server";
-import { GameMode } from "@/actions/types";
-import { GAME_MODES, MULTIPLAYER_VARIANTS, MULTIPLAYER_VARIANT_LABELS, type MultiplayerVariant } from "@/app/games/config";
+import { GameMode, MULTIPLAYER_VARIANTS, type MultiplayerVariant } from "@/lib/game/config";
+import { GAME_MODES, MULTIPLAYER_VARIANT_LABELS } from "@/app/games/config";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";

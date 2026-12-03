@@ -6,11 +6,29 @@ import {
     startGameAction,
     applyGameRoundAction,
 } from "@/actions/game-server";
-import { GameMode, type GameRunType, type GameState, type GameVariant } from "@/actions/types";
+import { GameMode, type GameRunType, type GameVariant } from "@/lib/game/config";
+import type { GameState } from "@/lib/game/types";
 import { encodeRoundAction, type MultiplayerRpcAction } from "@/lib/multiplayer/multiplayer-protocol";
 import { preloadDailyMedia } from "./daily-client";
 import { GameError, handleGameError } from "./errors";
-import type { GameClientConfig, GameClientEvents, GameRoundAction, GameSession } from "./types";
+import type { GameRoundAction } from "./types";
+
+interface GameSession {
+    id: string;
+    state: GameState;
+    timer: NodeJS.Timeout | null;
+    isActive: boolean;
+}
+
+interface GameClientConfig {
+    maxRetries: number;
+    retryDelay: number;
+}
+
+interface GameClientEvents {
+    onStateUpdate: (state: GameState) => void;
+    onError?: (error: Error) => void;
+}
 
 const DEFAULT_CONFIG: GameClientConfig = {
     maxRetries: 3,

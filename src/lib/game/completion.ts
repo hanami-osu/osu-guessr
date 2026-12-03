@@ -1,5 +1,5 @@
-import type { GameState } from "@/actions/types";
-import { isContinuousVariant } from "@/app/games/config";
+import type { GameState } from "@/lib/game/types";
+import { isContinuousVariant } from "@/lib/game/config";
 
 interface PersistableGameState {
     variant: GameState["variant"];

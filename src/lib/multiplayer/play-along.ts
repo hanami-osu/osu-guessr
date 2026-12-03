@@ -1,5 +1,6 @@
-import { GameMode, type MapsetDataWithTags, type SkinData } from "@/actions/types";
-import { getMediaData } from "@/actions/media";
+import { GameMode } from "@/lib/game/config";
+import type { MapsetDataWithTags, SkinData } from "@/lib/game/types";
+import { getMediaData } from "@/lib/media/media-data";
 import type { ScorePpPairSnapshot } from "@/lib/score-pp/types";
 import { toPublicPair } from "@/lib/score-pp/server";
 import { liveBattleRoyaleRound, type PlayAlongRound } from "./battle-royale";

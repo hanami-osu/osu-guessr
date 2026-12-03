@@ -1,6 +1,6 @@
 "use client";
 
-import { DAILY_ROUND_TIME } from "@/lib/game/daily";
+import { DAILY_ROUND_TIME, DAILY_ROUNDS } from "@/lib/game/daily";
 
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
@@ -9,9 +9,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import {
     BASE_POINTS,
-    DAILY_ROUNDS,
-    GAME_MODES,
-    GameVariant,
+    type GameVariant,
     MAX_ROUNDS,
     ROUND_TIME,
     SKIP_PENALTY,
@@ -19,10 +17,12 @@ import {
     SURVIVAL_LIVES,
     TIME_BONUS_MULTIPLIER,
     isContinuousVariant,
-} from "@/app/games/config";
+    GameMode,
+    type GameRunType,
+} from "@/lib/game/config";
+import { GAME_MODES } from "@/app/games/config";
 import { useTranslationsContext } from "@/context/translations-provider";
 import { SectionLabel } from "@/components/page-heading";
-import { GameMode, type GameRunType } from "@/actions/types";
 import { ChevronDown } from "lucide-react";
 import { getDailyStatusAction } from "@/actions/game-server";
 import DailyResetCountdown from "@/app/games/shared/components/DailyResetCountdown";

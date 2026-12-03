@@ -1,4 +1,4 @@
-import type { GameMode, GameVariant } from "@/actions/types";
+import type { GameMode, GameVariant } from "@/lib/game/config";
 import redisClient from "@/lib/infra/redis";
 import { acquireRedisLock, releaseRedisLock } from "@/lib/infra/redis-lock-core";
 import {

@@ -1,4 +1,4 @@
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 import GamePage from "@/app/games/shared/GamePage";
 import type { Metadata } from "next";
 import { createPageMetadata } from "@/lib/seo/social-metadata";

@@ -1,8 +1,14 @@
 "use server";
 
 import { prisma } from "@/lib/database/prisma";
-import { Announcement } from "./types";
 import { requireAdmin } from "./require-admin";
+
+export interface Announcement {
+    id: number;
+    title: string;
+    content: string;
+    created_at: string;
+}
 
 export async function listAnnouncements(): Promise<Announcement[]> {
     try {

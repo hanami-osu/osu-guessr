@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { ApiRateLimitError, ApiValidationServiceError, InvalidApiKeyError, MissingApiKeyError } from "@/lib/api/errors";
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 
 const validateApiKeyMock = mock(async () => 123);
 const getTopPlayersMock = mock(async () => []);

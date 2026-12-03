@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
-import { GameMode, type DatabaseGameSession, type PersistedGameRound } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
+import type { DatabaseGameSession, PersistedGameRound } from "@/lib/game/types";
 import type { ScorePpPairSnapshot } from "@/lib/score-pp/types";
 
 const sessionId = "00000000-0000-4000-8000-000000000001";

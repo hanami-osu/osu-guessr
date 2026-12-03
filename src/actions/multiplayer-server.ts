@@ -1,8 +1,7 @@
 "use server";
 
 import { z } from "zod";
-import { GameMode } from "./types";
-import { MULTIPLAYER_VARIANTS } from "@/app/games/config";
+import { GameMode, MULTIPLAYER_VARIANTS } from "@/lib/game/config";
 import { getAuthSession } from "./server";
 import {
     createMultiplayerLobby,

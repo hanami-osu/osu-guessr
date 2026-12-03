@@ -1,17 +1,8 @@
 "use server";
 
-import { GAME_VARIANTS, GameVariant } from "@/app/games/config";
-import { prisma } from "@/lib/database/prisma";
-import { CURRENT_PP_VERSION, CURRENT_RULESET_VERSION } from "@/lib/game/versioning";
-import { calculateProfilePp } from "@/lib/game/performance-points";
-import { hasPlayedGame } from "@/lib/users/user-stats";
-import { getHiddenUserIds, isUserVisible, visibleUserWhere } from "@/lib/users/user-visibility";
-import { SUPPORTER_BADGE } from "@/lib/users/supporter";
-import { authenticatedAction } from "./server";
-import { z } from "zod";
-import {
+import { GAME_VARIANTS, type GameVariant, GameMode } from "@/lib/game/config";
+import type {
     Game,
-    GameMode,
     HighestStats,
     TopPlayer,
     User,
@@ -21,7 +12,15 @@ import {
     UserLifetimeModeStats,
     UserRankHistoryPoint,
     UserWithStats,
-} from "./types";
+} from "@/lib/users/types";
+import { prisma } from "@/lib/database/prisma";
+import { CURRENT_PP_VERSION, CURRENT_RULESET_VERSION } from "@/lib/game/versioning";
+import { calculateProfilePp } from "@/lib/game/performance-points";
+import { hasPlayedGame } from "@/lib/users/user-stats";
+import { getHiddenUserIds, isUserVisible, visibleUserWhere } from "@/lib/users/user-visibility";
+import { SUPPORTER_BADGE } from "@/lib/users/supporter";
+import { authenticatedAction } from "./server";
+import { z } from "zod";
 import { DAILY_ROUNDS, getDailyDate, getDailyStreaks } from "@/lib/game/daily";
 import { env } from "@/lib/infra/env";
 

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getTopPlayersAction } from "@/actions/user-server";
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 import { z } from "zod";
 import { normalizeDatabaseValue } from "@/lib/database/normalize";
 import { withApiKey } from "@/app/api/_lib/handler";

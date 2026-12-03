@@ -2,12 +2,16 @@ import { z } from "zod";
 import { finishGameSession, getRoundDifficultySnapshot } from "@/lib/game/server";
 import {
     GameMode,
-    type DatabaseGameSession,
     type GameRoundResult,
     type GameRunType,
     type GameVariant,
-    type PersistedGameRound,
-} from "@/actions/types";
+    GAME_VARIANTS,
+    MAX_ROUNDS,
+    getRoundTime,
+    getVariantLives,
+    isContinuousVariant,
+} from "@/lib/game/config";
+import type { DatabaseGameSession, PersistedGameRound } from "@/lib/game/types";
 import type {
     ScorePpPairSnapshot,
     ScorePpPublicPair,
@@ -23,7 +27,6 @@ import { getStoredScorePpPairsByIds, selectStoredScorePpPair } from "./store";
 import { calculateArcadeScore } from "@/lib/game/arcade-score";
 import { catchUpDailyRounds } from "@/lib/game/daily-timing";
 import { CURRENT_PP_VERSION, CURRENT_RULESET_VERSION } from "@/lib/game/versioning";
-import { DAILY_ROUNDS, GAME_VARIANTS, MAX_ROUNDS, getRoundTime, getVariantLives, isContinuousVariant } from "@/app/games/config";
 import {
     acquireGameSessionLock,
     deleteGameSession,
@@ -48,6 +51,7 @@ import {
     getDailyChallengeDay,
     getDailyDate,
     DAILY_ROUND_TIME,
+    DAILY_ROUNDS,
 } from "@/lib/game/daily";
 
 import { Prisma } from "@/generated/prisma/client";

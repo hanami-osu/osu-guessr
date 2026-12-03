@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, mock, test } from "bun:test";
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 
 const selectedTags = [1, 2, 3, 4, 5].map((mapsetId) => ({ mapsetId, imageFilename: `${mapsetId}.webp`, audioFilename: `${mapsetId}.mp3` }));
 function mapset(mapsetId: number) {
@@ -54,7 +54,7 @@ mock.module("@/lib/database/prisma", () => ({
     },
 }));
 mock.module("@/lib/infra/redis", () => ({ default: { sMembers: mock(async () => []) } }));
-mock.module("@/actions/media", () => ({ getMediaData: mock(async () => "media") }));
+mock.module("@/lib/media/media-data", () => ({ getMediaData: mock(async () => "media") }));
 mock.module("@/lib/infra/env", () => ({ env: { DEBUG_DAILY_REUSE_CHECK: false, OSU_API_KEY: "" } }));
 mock.module("@/lib/infra/redis-lock-core", () => ({
     acquireRedisLock: mock(async () => ({ key: "lock", token: "token" })),

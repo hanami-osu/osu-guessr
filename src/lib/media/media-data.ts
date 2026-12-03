@@ -1,6 +1,6 @@
 import path from "path";
 import fs from "fs/promises";
-import { GameMode } from "./types";
+import { GameMode } from "@/lib/game/config";
 import { getMediaMimeType, MediaUnavailableError } from "@/lib/media/media-format";
 
 export async function getMediaData(gameMode: GameMode, filename: string | null): Promise<string> {

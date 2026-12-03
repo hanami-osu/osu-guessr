@@ -1,4 +1,4 @@
-import type { GameRoundResult, GameRunType } from "@/actions/types";
+import type { GameRoundResult, GameRunType } from "@/lib/game/config";
 
 export interface ScorePpPlayerSnapshot {
     userId: number;

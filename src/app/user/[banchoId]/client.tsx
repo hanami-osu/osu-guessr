@@ -1,7 +1,7 @@
 "use client";
 
-import { Game, GameMode, UserDailyStats, UserLifetimeModeStats, UserRankHistoryPoint, UserWithStats } from "@/actions/types";
-import { GAME_VARIANTS, GameVariant, isContinuousVariant } from "@/app/games/config";
+import type { Game, UserDailyStats, UserLifetimeModeStats, UserRankHistoryPoint, UserWithStats } from "@/lib/users/types";
+import { GameMode, GAME_VARIANTS, type GameVariant, isContinuousVariant } from "@/lib/game/config";
 import type { ProfileVariant } from "@/lib/users/profile-params";
 import { useTranslationsContext } from "@/context/translations-provider";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Clock3, Expand } from "lucide-react";

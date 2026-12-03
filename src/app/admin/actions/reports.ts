@@ -1,9 +1,8 @@
 "use server";
 
 import { prisma } from "@/lib/database/prisma";
-import { Report } from "@/actions/types";
 import { requireAdmin } from "@/actions/require-admin";
-import { reportStatusUpdateSchema } from "@/lib/reports/report-validation";
+import { reportStatusUpdateSchema, type Report } from "@/lib/reports/report-validation";
 
 export async function listReports(): Promise<Report[]> {
     try {

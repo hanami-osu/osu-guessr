@@ -1,7 +1,7 @@
 import { Metadata } from "next";
 import LeaderboardClient from "./client";
 import { getDailyTopPlayersAction, getTopPlayersAction } from "@/actions/user-server";
-import { GAME_VARIANTS, GameMode } from "@/actions/types";
+import { GAME_VARIANTS, GameMode } from "@/lib/game/config";
 import { createPageMetadata } from "@/lib/seo/social-metadata";
 
 export const dynamic = "force-dynamic";

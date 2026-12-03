@@ -6,7 +6,17 @@ import { AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { useTranslationsContext } from "@/context/translations-provider";
-import { GameMode, type GameRunType, type GameVariant } from "@/actions/types";
+import {
+    GameMode,
+    type GameRunType,
+    type GameVariant,
+    AUTO_ADVANCE_DELAY_MS,
+    MAX_ROUNDS,
+    getRoundTime,
+    isContinuousVariant,
+    isOnLastLife,
+} from "@/lib/game/config";
+import { DAILY_ROUNDS } from "@/lib/game/daily";
 import {
     endScorePpRunAction,
     getScorePpRoundAction,
@@ -33,7 +43,6 @@ import { usePreventUnload } from "@/app/games/shared/hooks/usePreventUnload";
 import GameHeader from "@/app/games/shared/components/Header";
 import MultiplayerStandings from "@/app/games/shared/components/MultiplayerStandings";
 import MultiplayerChat from "@/app/games/shared/components/MultiplayerChat";
-import { AUTO_ADVANCE_DELAY_MS, DAILY_ROUNDS, MAX_ROUNDS, getRoundTime, isContinuousVariant, isOnLastLife } from "@/app/games/config";
 import ScorePpCard from "./ScorePpCard";
 import { liveBattleRoyaleRound } from "@/lib/multiplayer/battle-royale";
 import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";

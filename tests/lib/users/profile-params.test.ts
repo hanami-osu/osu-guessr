@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { GameMode } from "@/actions/types";
+import { GameMode } from "@/lib/game/config";
 import { parseProfileFilters } from "@/lib/users/profile-params";
 
 describe("parseProfileFilters", () => {

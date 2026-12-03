@@ -4,9 +4,12 @@ import { authenticatedAction } from "./server";
 import { prisma } from "@/lib/database/prisma";
 import crypto from "crypto";
 
-import type { ApiKey } from "./types";
-
-export type { ApiKey };
+export interface ApiKey {
+    id: string;
+    name: string;
+    created_at: Date;
+    last_used: Date | null;
+}
 
 function hashApiKey(apiKey: string): string {
     return crypto.createHash("sha256").update(apiKey).digest("hex");

@@ -1,9 +1,8 @@
 "use server";
 
 import { getAuthSession } from "./server";
-import { GameMode, type GameRunType, type GameState } from "./types";
-import type { GameRoundAction } from "@/lib/game/types";
-import type { GameVariant } from "@/app/games/config";
+import { GameMode, type GameRunType, type GameVariant } from "@/lib/game/config";
+import type { GameRoundAction, GameState } from "@/lib/game/types";
 import {
     beginDailyGameForUser,
     claimGuestDailyResult,

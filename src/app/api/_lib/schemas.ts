@@ -1,4 +1,4 @@
-import { GAME_VARIANTS, GameMode } from "@/actions/types";
+import { GAME_VARIANTS, GameMode } from "@/lib/game/config";
 import { z } from "zod";
 
 export const apiGameModeSchema = z.nativeEnum(GameMode);
