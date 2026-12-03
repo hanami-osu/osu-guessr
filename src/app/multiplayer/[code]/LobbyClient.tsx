@@ -4,7 +4,22 @@ import { FormEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, us
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Copy, Crown, DoorOpen, Globe, Lock, MoreHorizontal, Play, RotateCcw, Send, Settings, UserMinus, Users, X } from "lucide-react";
+import {
+    Check,
+    Copy,
+    Crown,
+    DoorOpen,
+    Globe,
+    Lock,
+    MoreHorizontal,
+    Play,
+    RotateCcw,
+    Send,
+    Settings,
+    UserMinus,
+    Users,
+    X,
+} from "lucide-react";
 import {
     cancelMultiplayerStartAction,
     joinMultiplayerLobbyAction,
@@ -38,14 +53,20 @@ function gameUrl(lobby: MultiplayerLobby): string {
     return `${mode?.url ?? "/"}?variant=${lobby.variant}&lobby=${lobby.code}`;
 }
 
-function playerIsPresent(player: MultiplayerPlayer, userId: number, presenceUserIds: Set<number> | null, socketConnected: boolean): boolean {
+function playerIsPresent(
+    player: MultiplayerPlayer,
+    userId: number,
+    presenceUserIds: Set<number> | null,
+    socketConnected: boolean,
+): boolean {
     if (player.userId === userId && socketConnected) return true;
     return presenceUserIds?.has(player.userId) ?? false;
 }
 
 function playerStatus(player: MultiplayerPlayer, lobby: MultiplayerLobby, userId: number, isPresent: boolean): string {
     const isCurrent = player.userId === userId;
-    if (lobby.battleRoyale && lobby.status === "playing") return player.finished ? `Out · Round ${player.round}` : `Alive · Round ${player.round}`;
+    if (lobby.battleRoyale && lobby.status === "playing")
+        return player.finished ? `Out · Round ${player.round}` : `Alive · Round ${player.round}`;
     if (lobby.status === "playing") return `${player.finished ? "Finished" : "Playing"} · ${player.points.toLocaleString()} pts`;
     if (lobby.status === "finished") return `${player.points.toLocaleString()} pts`;
     if (player.userId === lobby.hostId) {
@@ -74,7 +95,15 @@ function statusDotClass(player: MultiplayerPlayer, lobby: MultiplayerLobby, user
     return player.ready ? "bg-success" : "bg-muted-foreground";
 }
 
-export default function LobbyClient({ code, userId, initialLobby }: { code: string; userId: number; initialLobby?: MultiplayerLobby | null }) {
+export default function LobbyClient({
+    code,
+    userId,
+    initialLobby,
+}: {
+    code: string;
+    userId: number;
+    initialLobby?: MultiplayerLobby | null;
+}) {
     const router = useRouter();
     const [localLobby, setLocalLobby] = useState<MultiplayerLobby | null>(initialLobby ?? null);
     const [socketEnabled, setSocketEnabled] = useState(Boolean(initialLobby));
@@ -93,7 +122,16 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
     const [countdownNow, setCountdownNow] = useState<number | null>(null);
     const chatScrollRef = useRef<HTMLDivElement>(null);
     const chatStickToBottomRef = useRef(true);
-    const { lobby: realtimeLobby, connected: socketConnected, presenceUserIds, error: socketError, unavailable, sendChat, request, getRoundState } = useMultiplayerSocket(code, undefined, socketEnabled);
+    const {
+        lobby: realtimeLobby,
+        connected: socketConnected,
+        presenceUserIds,
+        error: socketError,
+        unavailable,
+        sendChat,
+        request,
+        getRoundState,
+    } = useMultiplayerSocket(code, undefined, socketEnabled);
     const lobby = realtimeLobby ?? localLobby;
     const isHost = lobby?.hostId === userId;
     const currentPlayer = lobby?.players.find((player) => player.userId === userId);
@@ -105,9 +143,14 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
     const isCurrentPlayerFinished = currentPlayer?.finished ?? false;
     const guests = lobby?.players.filter((player) => player.userId !== lobby.hostId) ?? [];
     const readyGuestCount = guests.filter((player) => player.ready).length;
-    const everyonePresent = Boolean(lobby && socketConnected && lobby.players.every((player) => playerIsPresent(player, userId, presenceUserIds, socketConnected)));
+    const everyonePresent = Boolean(
+        lobby && socketConnected && lobby.players.every((player) => playerIsPresent(player, userId, presenceUserIds, socketConnected)),
+    );
     const allGuestsReady = guests.length > 0 && guests.every((player) => player.ready);
-    const countdown = lobby?.status === "starting" && lobby.startAt !== null && countdownNow !== null ? Math.max(0, Math.ceil((lobby.startAt - countdownNow) / 1000)) : null;
+    const countdown =
+        lobby?.status === "starting" && lobby.startAt !== null && countdownNow !== null
+            ? Math.max(0, Math.ceil((lobby.startAt - countdownNow) / 1000))
+            : null;
     const shouldEnterGame = useCallback(
         (nextLobby: MultiplayerLobby) => {
             const player = nextLobby.players.find((item) => item.userId === userId);
@@ -180,13 +223,30 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
         return () => window.clearInterval(timer);
     }, [lobby?.startAt, lobby?.status]);
 
-    const sortedPlayers = useMemo(() => [...(lobby?.players ?? [])].sort((a, b) => Number(b.userId === lobby?.hostId) - Number(a.userId === lobby?.hostId) || a.joinedAt.localeCompare(b.joinedAt)), [lobby]);
+    const sortedPlayers = useMemo(
+        () =>
+            [...(lobby?.players ?? [])].sort(
+                (a, b) => Number(b.userId === lobby?.hostId) - Number(a.userId === lobby?.hostId) || a.joinedAt.localeCompare(b.joinedAt),
+            ),
+        [lobby],
+    );
     const finalStandings = useMemo(
-        () => [...(lobby?.players ?? [])].sort((a, b) => (lobby?.battleRoyale ? roundsSurvived(b) - roundsSurvived(a) : b.points - a.points) || a.joinedAt.localeCompare(b.joinedAt)),
+        () =>
+            [...(lobby?.players ?? [])].sort(
+                (a, b) =>
+                    (lobby?.battleRoyale ? roundsSurvived(b) - roundsSurvived(a) : b.points - a.points) ||
+                    a.joinedAt.localeCompare(b.joinedAt),
+            ),
         [lobby],
     );
 
-    const saveLobby = async (nextSettings: { name: string; maxPlayers: number; private: boolean; gameMode: GameMode; variant: MultiplayerVariant }) => {
+    const saveLobby = async (nextSettings: {
+        name: string;
+        maxPlayers: number;
+        private: boolean;
+        gameMode: GameMode;
+        variant: MultiplayerVariant;
+    }) => {
         if (!lobby || !isHost || lobby.status !== "waiting") return;
         setPendingAction("room-settings");
         setError(null);
@@ -227,7 +287,8 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
     };
 
     const toggleReady = async () => {
-        if (!lobby || !currentPlayer || isHost || !["waiting", "starting"].includes(lobby.status) || !socketConnected || pendingAction) return;
+        if (!lobby || !currentPlayer || isHost || !["waiting", "starting"].includes(lobby.status) || !socketConnected || pendingAction)
+            return;
         setPendingAction("ready");
         setError(null);
         try {
@@ -352,7 +413,9 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
         return (
             <div className="page-container py-16">
                 <div className="mx-auto max-w-2xl space-y-4 border-t border-border/60 pt-5">
-                    <p className="text-sm text-muted-foreground">{error ?? socketError ?? (socketEnabled ? "Connecting to lobby..." : "Joining lobby...")}</p>
+                    <p className="text-sm text-muted-foreground">
+                        {error ?? socketError ?? (socketEnabled ? "Connecting to lobby..." : "Joining lobby...")}
+                    </p>
                     {(error || socketError) && (
                         <div className="flex flex-wrap gap-2">
                             <Button onClick={() => setJoinAttempt((attempt) => attempt + 1)}>Try again</Button>
@@ -400,9 +463,18 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                         onViewStandings={isFinished ? () => setSpectatedMatchId(null) : undefined}
                     />
                     <aside className="min-w-0 space-y-4 lg:max-h-[calc(100dvh-15rem)] lg:overflow-y-auto">
-                        <MultiplayerStandings lobby={lobby} currentRound={liveRound} currentUserId={userId} presenceUserIds={presenceUserIds} />
+                        <MultiplayerStandings
+                            lobby={lobby}
+                            currentRound={liveRound}
+                            currentUserId={userId}
+                            presenceUserIds={presenceUserIds}
+                        />
                         <MultiplayerChat lobby={lobby} sendMessage={sendChat} />
-                        {actionError && <p role="alert" className="text-sm text-destructive">{actionError}</p>}
+                        {actionError && (
+                            <p role="alert" className="text-sm text-destructive">
+                                {actionError}
+                            </p>
+                        )}
                     </aside>
                 </div>
             </div>
@@ -455,7 +527,12 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                         >
                                             <label className="block space-y-1.5 text-sm font-medium">
                                                 Lobby name
-                                                <Input value={roomName} onChange={(event) => setRoomName(event.target.value)} maxLength={40} required />
+                                                <Input
+                                                    value={roomName}
+                                                    onChange={(event) => setRoomName(event.target.value)}
+                                                    maxLength={40}
+                                                    required
+                                                />
                                             </label>
                                             <label className="block space-y-1.5 text-sm font-medium">
                                                 Player capacity
@@ -470,7 +547,10 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                             </label>
                                             <label className="block space-y-1.5 text-sm font-medium">
                                                 Game mode
-                                                <Select value={setupGameMode} onValueChange={(value) => setSetupGameMode(value as GameMode)}>
+                                                <Select
+                                                    value={setupGameMode}
+                                                    onValueChange={(value) => setSetupGameMode(value as GameMode)}
+                                                >
                                                     <SelectTrigger>
                                                         <SelectValue />
                                                     </SelectTrigger>
@@ -485,7 +565,10 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                             </label>
                                             <label className="block space-y-1.5 text-sm font-medium">
                                                 Variant
-                                                <Select value={setupVariant} onValueChange={(value) => setSetupVariant(value as MultiplayerVariant)}>
+                                                <Select
+                                                    value={setupVariant}
+                                                    onValueChange={(value) => setSetupVariant(value as MultiplayerVariant)}
+                                                >
                                                     <SelectTrigger>
                                                         <SelectValue />
                                                     </SelectTrigger>
@@ -501,7 +584,9 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                             <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-4">
                                                 <div>
                                                     <div className="text-sm font-medium">Private lobby</div>
-                                                    <div className="mt-1 text-xs text-muted-foreground">Keep this room out of the public browser.</div>
+                                                    <div className="mt-1 text-xs text-muted-foreground">
+                                                        Keep this room out of the public browser.
+                                                    </div>
                                                 </div>
                                                 <Switch checked={roomPrivate} onCheckedChange={setRoomPrivate} aria-label="Private lobby" />
                                             </div>
@@ -536,11 +621,22 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                 className={`grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-4 rounded-xl px-3 py-4 sm:px-4 ${player.userId === userId ? "bg-primary/10" : "bg-muted/20"}`}
                                             >
                                                 <span className="w-7 shrink-0 text-center text-sm font-semibold tabular-nums text-muted-foreground">
-                                                    {lobby.battleRoyale ? finalStandings.findIndex((other) => roundsSurvived(other) === roundsSurvived(player)) + 1 : index + 1}
+                                                    {lobby.battleRoyale
+                                                        ? finalStandings.findIndex(
+                                                              (other) => roundsSurvived(other) === roundsSurvived(player),
+                                                          ) + 1
+                                                        : index + 1}
                                                 </span>
                                                 <div className="flex min-w-0 items-center gap-3">
                                                     <div className="relative size-10 shrink-0 overflow-hidden rounded-full bg-muted">
-                                                        <Image src={player.avatarUrl || "/default-avatar.svg"} alt="" fill unoptimized sizes="40px" className="object-cover" />
+                                                        <Image
+                                                            src={player.avatarUrl || "/default-avatar.svg"}
+                                                            alt=""
+                                                            fill
+                                                            unoptimized
+                                                            sizes="40px"
+                                                            className="object-cover"
+                                                        />
                                                     </div>
                                                     <div className="flex min-w-0 items-center gap-2">
                                                         <Link
@@ -551,23 +647,40 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                         >
                                                             {player.username}
                                                         </Link>
-                                                        {player.userId === userId && <span className="text-xs font-medium text-primary">You</span>}
+                                                        {player.userId === userId && (
+                                                            <span className="text-xs font-medium text-primary">You</span>
+                                                        )}
                                                     </div>
                                                 </div>
                                                 <div className="shrink-0 text-right">
                                                     <div className="text-xl font-semibold tabular-nums">
-                                                        {player.points.toLocaleString()} <span className="text-xs font-normal text-muted-foreground">pts</span>
+                                                        {player.points.toLocaleString()}{" "}
+                                                        <span className="text-xs font-normal text-muted-foreground">pts</span>
                                                     </div>
-                                                    {lobby.battleRoyale && <div className="text-xs text-muted-foreground">{roundsSurvived(player)} {roundsSurvived(player) === 1 ? "round survived" : "rounds survived"}</div>}
+                                                    {lobby.battleRoyale && (
+                                                        <div className="text-xs text-muted-foreground">
+                                                            {roundsSurvived(player)}{" "}
+                                                            {roundsSurvived(player) === 1 ? "round survived" : "rounds survived"}
+                                                        </div>
+                                                    )}
                                                     {player.scoreSessionId && (
-                                                        <Link href={`/scores/${player.scoreSessionId}?lobby=${encodeURIComponent(code)}`} className="text-xs text-muted-foreground hover:text-foreground">
+                                                        <Link
+                                                            href={`/scores/${player.scoreSessionId}?lobby=${encodeURIComponent(code)}`}
+                                                            className="text-xs text-muted-foreground hover:text-foreground"
+                                                        >
                                                             View score
                                                         </Link>
                                                     )}
                                                 </div>
                                                 {roundGuessLabel(player, liveRound) && (
                                                     <p className="col-span-3 min-w-0 break-words text-sm sm:col-start-2 sm:col-span-2">
-                                                        <span className="text-muted-foreground">{player.playAlongGuess?.round === liveRound ? "Final play-along guess" : "Final round guess"} · </span>{roundGuessLabel(player, liveRound)}
+                                                        <span className="text-muted-foreground">
+                                                            {player.playAlongGuess?.round === liveRound
+                                                                ? "Final play-along guess"
+                                                                : "Final round guess"}{" "}
+                                                            ·{" "}
+                                                        </span>
+                                                        {roundGuessLabel(player, liveRound)}
                                                     </p>
                                                 )}
                                                 {player.results ? (
@@ -576,7 +689,11 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                             { label: "Correct", count: player.results.correct, color: "text-green-400" },
                                                             { label: "Wrong", count: player.results.incorrect, color: "text-red-400" },
                                                             { label: "Skipped", count: player.results.skipped, color: "text-amber-400" },
-                                                            { label: "Timed out", count: player.results.timedOut, color: "text-muted-foreground" },
+                                                            {
+                                                                label: "Timed out",
+                                                                count: player.results.timedOut,
+                                                                color: "text-muted-foreground",
+                                                            },
                                                         ].map(({ label, count, color }) => (
                                                             <div key={label} className="flex flex-col gap-1">
                                                                 <dt className="text-xs text-muted-foreground">{label}</dt>
@@ -585,7 +702,9 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                         ))}
                                                     </dl>
                                                 ) : (
-                                                    <p className="col-span-3 text-xs text-muted-foreground sm:col-start-2 sm:col-span-2">Round breakdown unavailable</p>
+                                                    <p className="col-span-3 text-xs text-muted-foreground sm:col-start-2 sm:col-span-2">
+                                                        Round breakdown unavailable
+                                                    </p>
                                                 )}
                                             </div>
                                         ))}
@@ -595,13 +714,25 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                 <div className="flex flex-wrap gap-x-6 gap-y-5">
                                     {sortedPlayers.map((player) => {
                                         const present = playerIsPresent(player, userId, presenceUserIds, socketConnected);
-                                        const canTransfer = isHost && player.userId !== userId && ["waiting", "starting", "finished"].includes(lobby.status);
+                                        const canTransfer =
+                                            isHost &&
+                                            player.userId !== userId &&
+                                            ["waiting", "starting", "finished"].includes(lobby.status);
                                         const canKick = isHost && isWaiting && player.userId !== userId;
                                         return (
                                             <div key={player.userId} className="flex w-[10.5rem] items-center gap-3">
                                                 <div className="relative size-12 shrink-0 overflow-hidden rounded-full border border-border/70 bg-muted">
-                                                    <Image src={player.avatarUrl || "/default-avatar.svg"} alt="" fill unoptimized sizes="48px" className="object-cover" />
-                                                    <span className={`absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-background ${statusDotClass(player, lobby, userId, present)}`} />
+                                                    <Image
+                                                        src={player.avatarUrl || "/default-avatar.svg"}
+                                                        alt=""
+                                                        fill
+                                                        unoptimized
+                                                        sizes="48px"
+                                                        className="object-cover"
+                                                    />
+                                                    <span
+                                                        className={`absolute bottom-0 right-0 size-2.5 rounded-full border-2 border-background ${statusDotClass(player, lobby, userId, present)}`}
+                                                    />
                                                 </div>
                                                 <div className="min-w-0 flex-1">
                                                     <div className="flex items-center gap-1.5">
@@ -613,9 +744,13 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                         >
                                                             {player.username}
                                                         </Link>
-                                                        {player.userId === lobby.hostId && <Crown className="size-3.5 shrink-0 text-primary" aria-label="Host" />}
+                                                        {player.userId === lobby.hostId && (
+                                                            <Crown className="size-3.5 shrink-0 text-primary" aria-label="Host" />
+                                                        )}
                                                     </div>
-                                                    <div className={`mt-0.5 truncate text-xs font-medium ${playerStatusClass(player, lobby, userId, present)}`}>
+                                                    <div
+                                                        className={`mt-0.5 truncate text-xs font-medium ${playerStatusClass(player, lobby, userId, present)}`}
+                                                    >
                                                         {playerStatus(player, lobby, userId, present)}
                                                     </div>
                                                 </div>
@@ -636,13 +771,20 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                             {canTransfer && (
                                                                 <DropdownMenuItem onSelect={() => void transferHost(player.userId)}>
                                                                     <Crown className="size-4" />
-                                                                    {pendingAction === `host:${player.userId}` ? "Transferring..." : "Make host"}
+                                                                    {pendingAction === `host:${player.userId}`
+                                                                        ? "Transferring..."
+                                                                        : "Make host"}
                                                                 </DropdownMenuItem>
                                                             )}
                                                             {canKick && (
-                                                                <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void kickPlayer(player.userId)}>
+                                                                <DropdownMenuItem
+                                                                    className="text-destructive focus:text-destructive"
+                                                                    onSelect={() => void kickPlayer(player.userId)}
+                                                                >
                                                                     <UserMinus className="size-4" />
-                                                                    {pendingAction === `kick:${player.userId}` ? "Removing..." : "Remove player"}
+                                                                    {pendingAction === `kick:${player.userId}`
+                                                                        ? "Removing..."
+                                                                        : "Remove player"}
                                                                 </DropdownMenuItem>
                                                             )}
                                                         </DropdownMenuContent>
@@ -661,7 +803,8 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                 className="scrollbar-thin scrollbar-thumb-primary/20 scrollbar-track-transparent min-h-0 flex-1 overflow-y-auto pr-2"
                                 onScroll={(event) => {
                                     const container = event.currentTarget;
-                                    chatStickToBottomRef.current = container.scrollHeight - container.scrollTop - container.clientHeight <= 24;
+                                    chatStickToBottomRef.current =
+                                        container.scrollHeight - container.scrollTop - container.clientHeight <= 24;
                                 }}
                             >
                                 {lobby.messages.length === 0 ? (
@@ -670,7 +813,10 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                     lobby.messages.map((item, index) => {
                                         if (item.kind === "join" || item.kind === "leave" || item.kind === "system") {
                                             return (
-                                                <div key={item.id} className={`${index === 0 ? "" : "mt-5"} flex items-center gap-3 text-sm text-muted-foreground`}>
+                                                <div
+                                                    key={item.id}
+                                                    className={`${index === 0 ? "" : "mt-5"} flex items-center gap-3 text-sm text-muted-foreground`}
+                                                >
                                                     <span className="flex size-9 shrink-0 items-center justify-center">
                                                         <Users className="size-4" />
                                                     </span>
@@ -696,7 +842,8 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                         }
 
                                         const previous = lobby.messages[index - 1];
-                                        const previousIsChat = previous && previous.kind !== "join" && previous.kind !== "leave" && previous.kind !== "system";
+                                        const previousIsChat =
+                                            previous && previous.kind !== "join" && previous.kind !== "leave" && previous.kind !== "system";
                                         const groupedWithPrevious = Boolean(previousIsChat && previous.userId === item.userId);
                                         if (groupedWithPrevious) {
                                             return (
@@ -710,7 +857,14 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                         return (
                                             <div key={item.id} className={`${index === 0 ? "" : "mt-5"} flex items-start gap-3`}>
                                                 <div className="relative size-9 shrink-0 overflow-hidden rounded-full bg-muted">
-                                                    <Image src={sender?.avatarUrl || "/default-avatar.svg"} alt="" fill unoptimized sizes="36px" className="object-cover" />
+                                                    <Image
+                                                        src={sender?.avatarUrl || "/default-avatar.svg"}
+                                                        alt=""
+                                                        fill
+                                                        unoptimized
+                                                        sizes="36px"
+                                                        className="object-cover"
+                                                    />
                                                 </div>
                                                 <div className="min-w-0 pt-0.5">
                                                     <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
@@ -722,7 +876,12 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                                         >
                                                             {item.username}
                                                         </Link>
-                                                        <span className="text-xs text-muted-foreground">{new Date(item.sentAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</span>
+                                                        <span className="text-xs text-muted-foreground">
+                                                            {new Date(item.sentAt).toLocaleTimeString([], {
+                                                                hour: "numeric",
+                                                                minute: "2-digit",
+                                                            })}
+                                                        </span>
                                                     </div>
                                                     <p className="mt-1 break-words text-sm text-foreground/85">{item.message}</p>
                                                 </div>
@@ -731,7 +890,9 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                     })
                                 )}
                                 {lobby.notice && (
-                                    <div className={`${lobby.messages.length === 0 ? "" : "mt-5"} flex items-center gap-3 text-sm text-muted-foreground`}>
+                                    <div
+                                        className={`${lobby.messages.length === 0 ? "" : "mt-5"} flex items-center gap-3 text-sm text-muted-foreground`}
+                                    >
                                         <span className="flex size-9 shrink-0 items-center justify-center">
                                             <Users className="size-4" />
                                         </span>
@@ -760,13 +921,23 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
 
                     <aside className="order-2 mt-10 self-start border-t border-border/60 pt-8 lg:order-none lg:sticky lg:top-6 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-5">
                         <div className="border-b border-border/60 pb-8">
-                            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">{isFinished ? "Match complete" : "Next match"}</div>
-                            <h2 className="mt-3 text-3xl font-semibold tracking-tight">{GAME_MODES.find((mode) => mode.id === lobby.gameMode)?.label ?? lobby.gameMode}</h2>
-                            <p className="mt-2 text-lg text-muted-foreground">{MULTIPLAYER_VARIANT_LABELS[lobby.battleRoyale ? "battle_royale" : lobby.variant]}</p>
+                            <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                                {isFinished ? "Match complete" : "Next match"}
+                            </div>
+                            <h2 className="mt-3 text-3xl font-semibold tracking-tight">
+                                {GAME_MODES.find((mode) => mode.id === lobby.gameMode)?.label ?? lobby.gameMode}
+                            </h2>
+                            <p className="mt-2 text-lg text-muted-foreground">
+                                {MULTIPLAYER_VARIANT_LABELS[lobby.battleRoyale ? "battle_royale" : lobby.variant]}
+                            </p>
                         </div>
 
                         <div className="border-b border-border/60 py-8">
-                            {actionError && <div className="mb-5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">{actionError}</div>}
+                            {actionError && (
+                                <div className="mb-5 rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-sm text-destructive">
+                                    {actionError}
+                                </div>
+                            )}
 
                             {isWaiting && (
                                 <div className="space-y-5">
@@ -774,7 +945,13 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                         <Users className="mt-0.5 size-6 text-primary" />
                                         <div>
                                             <h3 className="font-semibold">
-                                                {isHost ? (allGuestsReady && everyonePresent ? "Everyone is ready" : "Waiting for players") : currentPlayer?.ready ? "You are ready" : "Ready when you are"}
+                                                {isHost
+                                                    ? allGuestsReady && everyonePresent
+                                                        ? "Everyone is ready"
+                                                        : "Waiting for players"
+                                                    : currentPlayer?.ready
+                                                      ? "You are ready"
+                                                      : "Ready when you are"}
                                             </h3>
                                             <p className="mt-1 text-sm text-muted-foreground">
                                                 {isHost
@@ -787,13 +964,28 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                     </div>
                                     {isHost ? (
                                         <>
-                                            <Button className="w-full" size="lg" onClick={() => void handleStart()} disabled={startDisabled}>
+                                            <Button
+                                                className="w-full"
+                                                size="lg"
+                                                onClick={() => void handleStart()}
+                                                disabled={startDisabled}
+                                            >
                                                 <Play className="size-4" />
                                                 {pendingAction === "start" ? "Starting..." : "Start game"}
                                             </Button>
-                                            {!allGuestsReady && guests.length > 0 && <p className="text-xs text-muted-foreground">Everyone must be ready before the host can start.</p>}
-                                            {!everyonePresent && <p className="text-xs text-muted-foreground">Everyone must be connected before the match can start.</p>}
-                                            {lobby.players.length < 2 && <p className="text-xs text-muted-foreground">Invite at least one more player.</p>}
+                                            {!allGuestsReady && guests.length > 0 && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    Everyone must be ready before the host can start.
+                                                </p>
+                                            )}
+                                            {!everyonePresent && (
+                                                <p className="text-xs text-muted-foreground">
+                                                    Everyone must be connected before the match can start.
+                                                </p>
+                                            )}
+                                            {lobby.players.length < 2 && (
+                                                <p className="text-xs text-muted-foreground">Invite at least one more player.</p>
+                                            )}
                                         </>
                                     ) : (
                                         <Button
@@ -830,7 +1022,12 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                         </Button>
                                     )}
                                     {isHost && (
-                                        <Button className="w-full" variant="outline" onClick={() => void handleCancelStart()} disabled={pendingAction !== null}>
+                                        <Button
+                                            className="w-full"
+                                            variant="outline"
+                                            onClick={() => void handleCancelStart()}
+                                            disabled={pendingAction !== null}
+                                        >
                                             <X className="size-4" />
                                             {pendingAction === "cancel-start" ? "Cancelling..." : "Cancel start"}
                                         </Button>
@@ -842,9 +1039,13 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                                 <div className="flex items-start gap-3">
                                     <RotateCcw className="mt-0.5 size-6 text-primary" />
                                     <div>
-                                        <h3 className="font-semibold">{isCurrentPlayerFinished ? "Your result is in" : "Match in progress"}</h3>
+                                        <h3 className="font-semibold">
+                                            {isCurrentPlayerFinished ? "Your result is in" : "Match in progress"}
+                                        </h3>
                                         <p className="mt-1 text-sm text-muted-foreground">
-                                            {isCurrentPlayerFinished ? `You scored ${currentPlayer?.points.toLocaleString() ?? 0} points. Waiting for the others.` : "Opening the match..."}
+                                            {isCurrentPlayerFinished
+                                                ? `You scored ${currentPlayer?.points.toLocaleString() ?? 0} points. Waiting for the others.`
+                                                : "Opening the match..."}
                                         </p>
                                     </div>
                                 </div>
@@ -864,7 +1065,12 @@ export default function LobbyClient({ code, userId, initialLobby }: { code: stri
                             )}
                         </div>
 
-                        <Button variant="ghost" className="mt-6 w-full justify-start text-muted-foreground hover:text-foreground" onClick={() => void handleLeave()} disabled={pendingAction !== null}>
+                        <Button
+                            variant="ghost"
+                            className="mt-6 w-full justify-start text-muted-foreground hover:text-foreground"
+                            onClick={() => void handleLeave()}
+                            disabled={pendingAction !== null}
+                        >
                             <DoorOpen className="size-4" />
                             {pendingAction === "leave" ? "Leaving..." : "Leave lobby"}
                         </Button>

@@ -26,7 +26,13 @@ interface LeaderboardClientProps {
 type LeaderboardVariant = GameVariant | "daily";
 const DAILY_SORTS = ["streak", "played"] as const;
 
-export default function LeaderboardClient({ initialData, initialMode, initialVariant, initialDailySort = "streak", initialError = null }: LeaderboardClientProps) {
+export default function LeaderboardClient({
+    initialData,
+    initialMode,
+    initialVariant,
+    initialDailySort = "streak",
+    initialError = null,
+}: LeaderboardClientProps) {
     const { t, locale } = useTranslationsContext();
     const { data: session } = useSession();
     const [dailySort, setDailySort] = useState<"streak" | "played">(initialDailySort);
@@ -65,9 +71,10 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
 
             try {
                 const offset = (page - 1) * pageSize;
-                const data = selectedVariant === "daily"
-                    ? await getDailyTopPlayersAction(selectedMode, pageSize, offset, dailySort)
-                    : await getTopPlayersAction(selectedMode, selectedVariant, pageSize, offset);
+                const data =
+                    selectedVariant === "daily"
+                        ? await getDailyTopPlayersAction(selectedMode, pageSize, offset, dailySort)
+                        : await getTopPlayersAction(selectedMode, selectedVariant, pageSize, offset);
                 if (request.isCurrent()) {
                     setLeaderboardData(data);
                 }
@@ -93,11 +100,17 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
         <div className="page-container pb-5 pt-3 md:pb-8 md:pt-4">
             <div>
                 <header className="py-5 sm:py-6">
-                    <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">{t.leaderboard.title}</h1>
+                    <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                        {t.leaderboard.title}
+                    </h1>
                 </header>
 
                 <div className="rounded-t-lg bg-card/60 px-4 pt-2 sm:px-5">
-                    <div className="grid grid-cols-2 gap-x-3 border-b border-border/50 sm:flex sm:flex-wrap sm:gap-x-2" role="group" aria-label={t.user.profile.variantLabel}>
+                    <div
+                        className="grid grid-cols-2 gap-x-3 border-b border-border/50 sm:flex sm:flex-wrap sm:gap-x-2"
+                        role="group"
+                        aria-label={t.user.profile.variantLabel}
+                    >
                         {([...GAME_VARIANTS, "daily"] as const).map((variant) => (
                             <button
                                 key={variant}
@@ -116,7 +129,11 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
                     </div>
 
                     {isDaily ? (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3" role="group" aria-label={t.leaderboard.daily.rankBy}>
+                        <div
+                            className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3"
+                            role="group"
+                            aria-label={t.leaderboard.daily.rankBy}
+                        >
                             <span className="text-xs font-medium text-muted-foreground">{t.leaderboard.daily.rankBy}</span>
                             <div className="flex flex-wrap gap-2">
                                 {DAILY_SORTS.map((sort) => (
@@ -138,7 +155,11 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
                             </div>
                         </div>
                     ) : (
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3" role="group" aria-label={t.user.profile.modeLabel}>
+                        <div
+                            className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3"
+                            role="group"
+                            aria-label={t.user.profile.modeLabel}
+                        >
                             <span className="text-xs font-medium text-muted-foreground">{t.user.profile.modeLabel}</span>
                             <div className="flex flex-wrap gap-2">
                                 {gameModes.map((mode) => (
@@ -197,13 +218,22 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
                                                         className={`w-32 px-3 py-2.5 text-right sm:w-auto sm:px-5 ${dailySort === sort ? "text-foreground" : "hidden md:table-cell"}`}
                                                     >
                                                         {t.leaderboard.daily[sort].column}
-                                                        {dailySort === sort && <ArrowDown aria-hidden="true" className="ml-1 hidden size-3 align-text-bottom text-primary sm:inline-block" />}
+                                                        {dailySort === sort && (
+                                                            <ArrowDown
+                                                                aria-hidden="true"
+                                                                className="ml-1 hidden size-3 align-text-bottom text-primary sm:inline-block"
+                                                            />
+                                                        )}
                                                     </th>
                                                 ))
                                             ) : (
                                                 <>
-                                                    <th scope="col" className="w-24 px-3 py-2.5 text-right sm:w-auto sm:px-5">{t.leaderboard.table.profilePp}</th>
-                                                    <th scope="col" className="hidden px-5 py-2.5 text-right lg:table-cell">{t.leaderboard.table.bestRunPp}</th>
+                                                    <th scope="col" className="w-24 px-3 py-2.5 text-right sm:w-auto sm:px-5">
+                                                        {t.leaderboard.table.profilePp}
+                                                    </th>
+                                                    <th scope="col" className="hidden px-5 py-2.5 text-right lg:table-cell">
+                                                        {t.leaderboard.table.bestRunPp}
+                                                    </th>
                                                 </>
                                             )}
                                             {selectedVariant !== "classic" && selectedVariant !== "daily" && (
@@ -211,14 +241,19 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
                                                     {t.leaderboard.table.bestStreak}
                                                 </th>
                                             )}
-                                            {selectedVariant !== "daily" && <th scope="col" className="hidden px-5 py-2.5 text-right md:table-cell">
-                                                {t.leaderboard.table.gamesPlayed}
-                                            </th>}
+                                            {selectedVariant !== "daily" && (
+                                                <th scope="col" className="hidden px-5 py-2.5 text-right md:table-cell">
+                                                    {t.leaderboard.table.gamesPlayed}
+                                                </th>
+                                            )}
                                         </tr>
                                     </thead>
                                     <tbody className="divide-y divide-border/25">
                                         {leaderboardData.map((player, index) => (
-                                            <tr key={player.bancho_id} className={`transition-colors hover:bg-muted/45 ${session?.user?.name === player.username ? "bg-primary/10" : ""}`}>
+                                            <tr
+                                                key={player.bancho_id}
+                                                className={`transition-colors hover:bg-muted/45 ${session?.user?.name === player.username ? "bg-primary/10" : ""}`}
+                                            >
                                                 <td className="px-3 py-3 sm:px-5 sm:py-3.5">
                                                     <span
                                                         className={`${index + 1 <= 3 && page === 1 ? "rounded-md bg-primary/15 px-2 py-1 font-bold text-primary" : "text-muted-foreground"} font-mono text-sm tabular-nums`}
@@ -227,7 +262,10 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
                                                     </span>
                                                 </td>
                                                 <td className="min-w-0 px-2 py-3 sm:px-5 sm:py-3.5">
-                                                    <Link href={`/user/${player.bancho_id}`} className="group flex min-w-0 items-center gap-2 transition-colors hover:text-primary sm:gap-3">
+                                                    <Link
+                                                        href={`/user/${player.bancho_id}`}
+                                                        className="group flex min-w-0 items-center gap-2 transition-colors hover:text-primary sm:gap-3"
+                                                    >
                                                         <Image
                                                             src={player.avatar_url || "/placeholder.svg"}
                                                             alt=""
@@ -237,7 +275,9 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
                                                             className="size-8 rounded-xl ring-2 ring-transparent transition-all group-hover:ring-primary/20"
                                                         />
                                                         <div className="flex min-w-0 items-center gap-2">
-                                                            <span className="truncate text-sm font-semibold text-foreground group-hover:text-primary">{player.username}</span>
+                                                            <span className="truncate text-sm font-semibold text-foreground group-hover:text-primary">
+                                                                {player.username}
+                                                            </span>
                                                             {player.badges &&
                                                                 player.badges.map((badge, badgeIndex) => (
                                                                     <Badge
@@ -258,14 +298,26 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
                                                 </td>
                                                 {isDaily ? (
                                                     DAILY_SORTS.map((sort) => (
-                                                        <td key={sort} className={`px-3 py-3 text-right text-sm tabular-nums sm:px-5 sm:py-3.5 ${dailySort === sort ? "font-mono font-bold text-primary" : "hidden text-muted-foreground md:table-cell"}`}>
-                                                            {(sort === "streak" ? (player.best_daily_streak ?? 0) : player.games_played).toLocaleString(locale)}
+                                                        <td
+                                                            key={sort}
+                                                            className={`px-3 py-3 text-right text-sm tabular-nums sm:px-5 sm:py-3.5 ${dailySort === sort ? "font-mono font-bold text-primary" : "hidden text-muted-foreground md:table-cell"}`}
+                                                        >
+                                                            {(sort === "streak"
+                                                                ? (player.best_daily_streak ?? 0)
+                                                                : player.games_played
+                                                            ).toLocaleString(locale)}
                                                         </td>
                                                     ))
                                                 ) : (
                                                     <>
-                                                        <td className="px-3 py-3 text-right font-mono text-sm font-bold tabular-nums text-primary sm:px-5 sm:py-3.5">{Number(player.profile_pp).toLocaleString(locale, { maximumFractionDigits: 1 })}</td>
-                                                        <td className="hidden px-5 py-3.5 text-right text-sm tabular-nums text-muted-foreground lg:table-cell">{Number(player.best_run_pp).toLocaleString(locale, { maximumFractionDigits: 1 })}</td>
+                                                        <td className="px-3 py-3 text-right font-mono text-sm font-bold tabular-nums text-primary sm:px-5 sm:py-3.5">
+                                                            {Number(player.profile_pp).toLocaleString(locale, { maximumFractionDigits: 1 })}
+                                                        </td>
+                                                        <td className="hidden px-5 py-3.5 text-right text-sm tabular-nums text-muted-foreground lg:table-cell">
+                                                            {Number(player.best_run_pp).toLocaleString(locale, {
+                                                                maximumFractionDigits: 1,
+                                                            })}
+                                                        </td>
                                                     </>
                                                 )}
                                                 {selectedVariant !== "classic" && selectedVariant !== "daily" && (
@@ -273,7 +325,11 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
                                                         {player.highest_streak.toLocaleString(locale)}
                                                     </td>
                                                 )}
-                                                {selectedVariant !== "daily" && <td className="hidden px-5 py-3.5 text-right text-sm tabular-nums text-muted-foreground md:table-cell">{player.games_played}</td>}
+                                                {selectedVariant !== "daily" && (
+                                                    <td className="hidden px-5 py-3.5 text-right text-sm tabular-nums text-muted-foreground md:table-cell">
+                                                        {player.games_played}
+                                                    </td>
+                                                )}
                                             </tr>
                                         ))}
                                     </tbody>
@@ -307,11 +363,25 @@ export default function LeaderboardClient({ initialData, initialMode, initialVar
                     </div>
 
                     <div className="flex items-center justify-center gap-1">
-                        <Button variant="ghost" size="sm" className="h-8" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page === 1}>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => setPage((p) => Math.max(1, p - 1))}
+                            disabled={page === 1}
+                        >
                             {t.leaderboard.pagination.previous}
                         </Button>
-                        <span className="mx-2 min-w-14 text-center text-xs text-muted-foreground">{t.leaderboard.pagination.page.replace("{page}", String(page))}</span>
-                        <Button variant="ghost" size="sm" className="h-8" onClick={() => setPage((p) => p + 1)} disabled={leaderboardData.length < pageSize}>
+                        <span className="mx-2 min-w-14 text-center text-xs text-muted-foreground">
+                            {t.leaderboard.pagination.page.replace("{page}", String(page))}
+                        </span>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => setPage((p) => p + 1)}
+                            disabled={leaderboardData.length < pageSize}
+                        >
                             {t.leaderboard.pagination.next}
                         </Button>
                     </div>

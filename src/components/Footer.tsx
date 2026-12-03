@@ -15,7 +15,12 @@ export default function Footer() {
                         <React.Fragment key={index}>
                             {part}
                             {index < array.length - 1 && (
-                                <a className="text-primary hover:text-primary/80 transition-colors duration-200" href="https://osu.ppy.sh/u/yorunoken" target="_blank" rel="noopener noreferrer">
+                                <a
+                                    className="text-primary hover:text-primary/80 transition-colors duration-200"
+                                    href="https://osu.ppy.sh/u/yorunoken"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
                                     yorunoken
                                 </a>
                             )}
@@ -26,16 +31,36 @@ export default function Footer() {
                     <Link href="/about" className="hover:text-foreground transition-colors duration-200">
                         {t.components.footer.about}
                     </Link>
-                    <a href="https://hanami.yorunoken.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors duration-200">
+                    <a
+                        href="https://hanami.yorunoken.com/legal/privacy"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-foreground transition-colors duration-200"
+                    >
                         {t.components.footer.privacy}
                     </a>
-                    <a href="https://hanami.yorunoken.com/legal/terms" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors duration-200">
+                    <a
+                        href="https://hanami.yorunoken.com/legal/terms"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-foreground transition-colors duration-200"
+                    >
                         {t.components.footer.tos}
                     </a>
-                    <a href="https://github.com/hanami-osu/osu-guessr" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors duration-200">
+                    <a
+                        href="https://github.com/hanami-osu/osu-guessr"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-foreground transition-colors duration-200"
+                    >
                         Source
                     </a>
-                    <a href="https://github.com/hanami-osu/osu-guessr/blob/main/LICENSE" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors duration-200">
+                    <a
+                        href="https://github.com/hanami-osu/osu-guessr/blob/main/LICENSE"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:text-foreground transition-colors duration-200"
+                    >
                         AGPL-3.0
                     </a>
                 </div>

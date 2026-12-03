@@ -45,14 +45,18 @@ export async function HomeAnnouncementsSection({ latestAnnouncement }: Pick<Home
 
     if (!latestAnnouncement) return null;
 
-    const preview = latestAnnouncement.content.length > 180 ? `${latestAnnouncement.content.slice(0, 180).trimEnd()}…` : latestAnnouncement.content;
+    const preview =
+        latestAnnouncement.content.length > 180 ? `${latestAnnouncement.content.slice(0, 180).trimEnd()}…` : latestAnnouncement.content;
 
     return (
         <section className="py-6">
             <div className="page-container">
                 <div className="mb-5 flex items-center justify-between gap-4">
                     <h2 className="font-display text-lg font-semibold tracking-tight">{t.home.announcements.title}</h2>
-                    <Link href="/announcements" className="subtle-link shrink-0 text-sm text-foreground/65 transition-colors hover:text-primary">
+                    <Link
+                        href="/announcements"
+                        className="subtle-link shrink-0 text-sm text-foreground/65 transition-colors hover:text-primary"
+                    >
                         {t.home.announcements.viewAll}
                     </Link>
                 </div>
@@ -67,10 +71,15 @@ export async function HomeAnnouncementsSection({ latestAnnouncement }: Pick<Home
                         <time className="mb-2 block text-sm text-muted-foreground" dateTime={latestAnnouncement.created_at}>
                             {new Date(latestAnnouncement.created_at).toLocaleDateString(locale, { timeZone: "UTC" })}
                         </time>
-                        <h3 className="text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">{latestAnnouncement.title}</h3>
+                        <h3 className="text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
+                            {latestAnnouncement.title}
+                        </h3>
                         <p className="mt-2 max-w-4xl whitespace-pre-line text-sm leading-relaxed text-muted-foreground">{preview}</p>
                     </div>
-                    <ArrowRight className="hidden h-5 w-5 text-muted-foreground transition-colors duration-150 group-hover:text-primary sm:block" aria-hidden="true" />
+                    <ArrowRight
+                        className="hidden h-5 w-5 text-muted-foreground transition-colors duration-150 group-hover:text-primary sm:block"
+                        aria-hidden="true"
+                    />
                 </Link>
             </div>
         </section>

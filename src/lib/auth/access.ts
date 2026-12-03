@@ -19,7 +19,10 @@ export async function getSessionUserAccess(userId?: number): Promise<{ active: b
     if (cached && cached.expires > Date.now()) return cached.value;
 
     const user = await prisma.user.findUnique({ where: { banchoId: userId }, select: { isAdmin: true, deletionScheduledAt: true } });
-    const access = !user || user.deletionScheduledAt ? { active: false, isAdmin: false } : { active: true, isAdmin: userId === OWNER_ID || user.isAdmin };
+    const access =
+        !user || user.deletionScheduledAt
+            ? { active: false, isAdmin: false }
+            : { active: true, isAdmin: userId === OWNER_ID || user.isAdmin };
     accessCache.set(userId, { value: access, expires: Date.now() + ACCESS_CACHE_TTL_MS });
     return access;
 }

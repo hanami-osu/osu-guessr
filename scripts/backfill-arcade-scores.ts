@@ -53,7 +53,9 @@ async function main(): Promise<void> {
         return [{ gameId: id, points: scoredRounds.reduce((total, round) => total + round.points, 0), rounds: scoredRounds }];
     });
 
-    console.log(`${dryRun ? "Would backfill" : "Backfilling"} ${backfills.length} run(s) and ${backfills.reduce((total, game) => total + game.rounds.length, 0)} round(s).`);
+    console.log(
+        `${dryRun ? "Would backfill" : "Backfilling"} ${backfills.length} run(s) and ${backfills.reduce((total, game) => total + game.rounds.length, 0)} round(s).`,
+    );
 
     if (dryRun || backfills.length === 0) return;
 

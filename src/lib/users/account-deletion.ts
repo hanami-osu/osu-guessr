@@ -1,6 +1,9 @@
 import type { PrismaClient } from "@/generated/prisma/client";
 
-type DeletionTransaction = Pick<PrismaClient, "gameRound" | "game" | "userAchievement" | "userBadge" | "apiKey" | "report" | "contentStatContribution" | "gameChallenge" | "user">;
+type DeletionTransaction = Pick<
+    PrismaClient,
+    "gameRound" | "game" | "userAchievement" | "userBadge" | "apiKey" | "report" | "contentStatContribution" | "gameChallenge" | "user"
+>;
 
 export interface AccountDeletionDependencies {
     prisma: Pick<PrismaClient, "user"> & { $transaction<T>(operation: (tx: DeletionTransaction) => Promise<T>): Promise<T> };

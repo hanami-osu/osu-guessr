@@ -87,7 +87,9 @@ export function ReportDialog({ mapsetId, mapsetTitle, alternatives = [], onOpenC
                         </RadioGroup>
                     )}
                     <div>
-                        <p className="text-sm text-muted-foreground mb-2">{t.components.report.dialog.reportingFor.replace("{title}", selectedTarget.mapsetTitle)}</p>
+                        <p className="text-sm text-muted-foreground mb-2">
+                            {t.components.report.dialog.reportingFor.replace("{title}", selectedTarget.mapsetTitle)}
+                        </p>
                     </div>
 
                     <div className="space-y-2">

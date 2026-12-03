@@ -10,7 +10,14 @@ interface RoundAdvanceCountdownOptions {
     setSeconds: (seconds: number) => void;
 }
 
-export function useRoundAdvanceCountdown({ enabled, isDaily, multiplayerRoundKey, pausedRef, onAdvance, setSeconds }: RoundAdvanceCountdownOptions): void {
+export function useRoundAdvanceCountdown({
+    enabled,
+    isDaily,
+    multiplayerRoundKey,
+    pausedRef,
+    onAdvance,
+    setSeconds,
+}: RoundAdvanceCountdownOptions): void {
     const multiplayerDeadline = useRef<{ key: string; at: number } | null>(null);
 
     useEffect(() => {

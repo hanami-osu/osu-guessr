@@ -12,13 +12,19 @@ const LOOPBACK_ALIASES = new Set(["0.0.0.0", "127.0.0.1", "[::1]"]);
 async function main(): Promise<void> {
     const app = next({ dev, hostname, port });
     await app.prepare();
-    
+
     const handle = app.getRequestHandler();
     const server = createServer((req, res) => {
         const requestHost = req.headers.host;
         // Server-to-server calls carry no auth cookies, and fetch drops their Authorization header on a cross-origin redirect.
         const isInternalApi = req.url?.startsWith("/api/internal/");
-        if (devOrigin && requestHost && !isInternalApi && requestHost !== devOrigin.host && LOOPBACK_ALIASES.has(requestHost.replace(/:\d+$/, ""))) {
+        if (
+            devOrigin &&
+            requestHost &&
+            !isInternalApi &&
+            requestHost !== devOrigin.host &&
+            LOOPBACK_ALIASES.has(requestHost.replace(/:\d+$/, ""))
+        ) {
             res.writeHead(307, { Location: new URL(req.url ?? "/", devOrigin).toString() }).end();
             return;
         }

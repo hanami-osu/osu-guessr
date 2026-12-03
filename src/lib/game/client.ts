@@ -1,4 +1,11 @@
-import { beginDailyGameAction, endGameAction, resumeGameAction, getSuggestionsAction, startGameAction, applyGameRoundAction } from "@/actions/game-server";
+import {
+    beginDailyGameAction,
+    endGameAction,
+    resumeGameAction,
+    getSuggestionsAction,
+    startGameAction,
+    applyGameRoundAction,
+} from "@/actions/game-server";
 import { GameMode, type GameRunType, type GameState, type GameVariant } from "@/actions/types";
 import { encodeRoundAction, type MultiplayerRpcAction } from "@/lib/multiplayer/multiplayer-protocol";
 import { preloadDailyMedia } from "./daily-client";
@@ -115,7 +122,10 @@ export class GameClient {
     async startGame(): Promise<void> {
         if (this.disposed) return;
         let initialState = await this.execute(
-            () => this.request("game.start", { gameMode: this.gameMode, variant: this.gameVariant, runType: this.gameRunType }, () => startGameAction(this.gameMode, this.gameVariant, undefined, this.gameRunType)),
+            () =>
+                this.request("game.start", { gameMode: this.gameMode, variant: this.gameVariant, runType: this.gameRunType }, () =>
+                    startGameAction(this.gameMode, this.gameVariant, undefined, this.gameRunType),
+                ),
             "startGame",
             false,
         );
@@ -133,7 +143,10 @@ export class GameClient {
         if (!sessionId) return false;
 
         try {
-            let state = await this.execute(() => this.request("game.state", { sessionId }, () => resumeGameAction(sessionId)), "resumeStoredGame");
+            let state = await this.execute(
+                () => this.request("game.state", { sessionId }, () => resumeGameAction(sessionId)),
+                "resumeStoredGame",
+            );
             state = await this.prepareDaily(state);
             if (this.disposed) return false;
             if (state.gameStatus !== "active" && this.gameRunType !== "daily") {
@@ -169,7 +182,10 @@ export class GameClient {
     private withDailyMedia(state: GameState): GameState {
         const url = this.dailyMedia[state.rounds.current - 1];
         if (!url) return state;
-        return { ...state, currentBeatmap: { ...state.currentBeatmap, ...(this.gameMode === GameMode.Audio ? { audioUrl: url } : { imageUrl: url }) } };
+        return {
+            ...state,
+            currentBeatmap: { ...state.currentBeatmap, ...(this.gameMode === GameMode.Audio ? { audioUrl: url } : { imageUrl: url }) },
+        };
     }
 
     private startTimer(): void {
@@ -201,7 +217,15 @@ export class GameClient {
             const previousState = this.session!.state;
             try {
                 const sessionId = this.session!.id;
-                const state = await this.execute(() => this.request("game.submit", { sessionId, guess: encodeRoundAction(action) }, () => applyGameRoundAction(sessionId, action)), action.type, false, false);
+                const state = await this.execute(
+                    () =>
+                        this.request("game.submit", { sessionId, guess: encodeRoundAction(action) }, () =>
+                            applyGameRoundAction(sessionId, action),
+                        ),
+                    action.type,
+                    false,
+                    false,
+                );
                 this.updateState(state);
                 if (advancing && state.gameStatus === "active") this.startTimer();
             } catch (error) {
@@ -254,7 +278,12 @@ export class GameClient {
 
         try {
             const sessionId = this.session.id;
-            const state = await this.execute(() => this.request("game.state", { sessionId }, () => resumeGameAction(sessionId)), "recoverState", true, false);
+            const state = await this.execute(
+                () => this.request("game.state", { sessionId }, () => resumeGameAction(sessionId)),
+                "recoverState",
+                true,
+                false,
+            );
             this.updateState(state);
             return state;
         } catch (error) {
@@ -297,7 +326,10 @@ export class GameClient {
         session.isActive = false;
 
         try {
-            const pp = await this.execute(() => this.request("game.end", { sessionId: session.id }, () => endGameAction(session.id)), "endGame");
+            const pp = await this.execute(
+                () => this.request("game.end", { sessionId: session.id }, () => endGameAction(session.id)),
+                "endGame",
+            );
             this.updateState({ ...session.state, pp: pp ?? session.state.pp, gameStatus: "finished" });
             this.cleanup();
             return pp;
@@ -317,7 +349,9 @@ export class GameClient {
         if (!this.session?.isActive || this.session.state.currentBeatmap.revealed) return [];
 
         try {
-            return await this.request("game.suggestions", { query, gameMode: this.gameMode }, () => getSuggestionsAction(query, this.gameMode));
+            return await this.request("game.suggestions", { query, gameMode: this.gameMode }, () =>
+                getSuggestionsAction(query, this.gameMode),
+            );
         } catch (error) {
             console.error("Failed to get suggestions:", error);
             return [];

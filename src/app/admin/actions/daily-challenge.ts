@@ -53,7 +53,10 @@ export async function searchManualDailyContent(rawGameMode: string, searchText: 
             orderBy: [{ artist: "asc" }, { title: "asc" }, { mapsetId: "asc" }],
             take: 30,
         });
-        return rows.map(({ mapsetId, artist, title, mapper }) => ({ id: mapsetId, label: `${artist ?? ""} - ${title ?? ""} (${mapper ?? ""})` }));
+        return rows.map(({ mapsetId, artist, title, mapper }) => ({
+            id: mapsetId,
+            label: `${artist ?? ""} - ${title ?? ""} (${mapper ?? ""})`,
+        }));
     }
 
     if (gameMode === GameMode.Skin) {
@@ -66,7 +69,11 @@ export async function searchManualDailyContent(rawGameMode: string, searchText: 
         return rows.map(({ id, name }) => ({ id, label: name }));
     }
 
-    const batch = await prisma.scorePpBatch.findFirst({ where: { status: "active" }, orderBy: { activatedAt: "desc" }, select: { id: true } });
+    const batch = await prisma.scorePpBatch.findFirst({
+        where: { status: "active" },
+        orderBy: { activatedAt: "desc" },
+        select: { id: true },
+    });
     if (!batch) return [];
     const matches: Array<{ id: number; label: string }> = [];
     const batchSize = 500;
@@ -84,7 +91,10 @@ export async function searchManualDailyContent(rawGameMode: string, searchText: 
             if (!left?.player || !left.beatmap || !right?.player || !right.beatmap) continue;
             const searchable = `${left.player.username} ${right.player.username} ${left.beatmap.title} ${right.beatmap.title}`;
             if (!matchesScoreSearch(searchable, search)) continue;
-            matches.push({ id: row.id, label: `${left.player.username} vs ${right.player.username} | ${left.beatmap.artist} - ${left.beatmap.title} vs ${right.beatmap.artist} - ${right.beatmap.title}` });
+            matches.push({
+                id: row.id,
+                label: `${left.player.username} vs ${right.player.username} | ${left.beatmap.artist} - ${left.beatmap.title} vs ${right.beatmap.artist} - ${right.beatmap.title}`,
+            });
             if (matches.length === 30) break;
         }
         if (rows.length < batchSize) break;
@@ -93,9 +103,21 @@ export async function searchManualDailyContent(rawGameMode: string, searchText: 
     return matches;
 }
 
-export async function setManualDailyChallenge(dateText: string, rawGameMode: string, rawIgnoreRepetitionChecks: boolean, selectedItemIds: number[], overwrite = false): Promise<string> {
+export async function setManualDailyChallenge(
+    dateText: string,
+    rawGameMode: string,
+    rawIgnoreRepetitionChecks: boolean,
+    selectedItemIds: number[],
+    overwrite = false,
+): Promise<string> {
     await requireAdmin();
-    const input = inputSchema.parse({ dateText, gameMode: rawGameMode, ignoreRepetitionChecks: rawIgnoreRepetitionChecks, selectedItemIds, overwrite });
+    const input = inputSchema.parse({
+        dateText,
+        gameMode: rawGameMode,
+        ignoreRepetitionChecks: rawIgnoreRepetitionChecks,
+        selectedItemIds,
+        overwrite,
+    });
     const date = parseFutureDailyDate(input.dateText);
     if (input.gameMode === GameMode.ScorePp) {
         await createManualScorePpDailyChallenge(date, input.selectedItemIds, input.overwrite);

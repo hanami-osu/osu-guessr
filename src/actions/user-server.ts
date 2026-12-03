@@ -9,7 +9,19 @@ import { getHiddenUserIds, isUserVisible, visibleUserWhere } from "@/lib/users/u
 import { SUPPORTER_BADGE } from "@/lib/users/supporter";
 import { authenticatedAction } from "./server";
 import { z } from "zod";
-import { Game, GameMode, HighestStats, TopPlayer, User, UserAchievement, UserBadge, UserDailyStats, UserLifetimeModeStats, UserRankHistoryPoint, UserWithStats } from "./types";
+import {
+    Game,
+    GameMode,
+    HighestStats,
+    TopPlayer,
+    User,
+    UserAchievement,
+    UserBadge,
+    UserDailyStats,
+    UserLifetimeModeStats,
+    UserRankHistoryPoint,
+    UserWithStats,
+} from "./types";
 import { DAILY_ROUNDS, getDailyDate, getDailyStreaks } from "@/lib/game/daily";
 import { env } from "@/lib/infra/env";
 
@@ -209,7 +221,9 @@ export async function getUserByIdAction(banchoId: number): Promise<UserWithStats
         ...mapUser(userRow, badgesByUser.get(banchoId) ?? []),
         achievements,
         ranks: {
-            globalRank: Object.fromEntries(GAME_VARIANTS.map((variant, index) => [variant, hasPlayedGame(achievements, variant) ? globalRanks[index] : undefined])),
+            globalRank: Object.fromEntries(
+                GAME_VARIANTS.map((variant, index) => [variant, hasPlayedGame(achievements, variant) ? globalRanks[index] : undefined]),
+            ),
             modeRanks,
         },
     };
@@ -229,7 +243,13 @@ export async function getUserStatsAction(banchoId: number, variant?: GameVariant
     return rows.map(mapAchievement);
 }
 
-export async function getUserLatestGamesAction(banchoId: number, gameMode?: GameMode, variant: GameVariant = "classic", limit?: number, offset: number = 0): Promise<Array<Game>> {
+export async function getUserLatestGamesAction(
+    banchoId: number,
+    gameMode?: GameMode,
+    variant: GameVariant = "classic",
+    limit?: number,
+    offset: number = 0,
+): Promise<Array<Game>> {
     const validatedMode = gameMode ? gameModeSchema.parse(gameMode) : undefined;
     const validatedVariant = gameVariantSchema.parse(variant);
     const pagination = z
@@ -266,7 +286,11 @@ export async function getUserGamesCountAction(banchoId: number, gameMode?: GameM
     });
 }
 
-export async function getUserLifetimeModeStatsAction(banchoId: number, gameMode: GameMode, variant: GameVariant = "classic"): Promise<UserLifetimeModeStats> {
+export async function getUserLifetimeModeStatsAction(
+    banchoId: number,
+    gameMode: GameMode,
+    variant: GameVariant = "classic",
+): Promise<UserLifetimeModeStats> {
     const validatedMode = gameModeSchema.parse(gameMode);
     const validatedVariant = gameVariantSchema.parse(variant);
     if (!(await isUserVisible(banchoId))) {
@@ -301,17 +325,27 @@ export async function getUserLifetimeModeStatsAction(banchoId: number, gameMode:
 
 export async function getUserDailyStatsAction(banchoId: number, gameMode: GameMode): Promise<UserDailyStats> {
     gameModeSchema.parse(gameMode);
-    if (!(await isUserVisible(banchoId))) return { dailies_played: 0, total_points: 0n, best_streak: 0, current_streak: 0, total_response_time_ms: 0n, calendar: [] };
+    if (!(await isUserVisible(banchoId)))
+        return { dailies_played: 0, total_points: 0n, best_streak: 0, current_streak: 0, total_response_time_ms: 0n, calendar: [] };
     const attempts = await prisma.dailyGameAttempt.findMany({
         where: { userId: banchoId },
         select: { dailyDate: true, sessionId: true },
         orderBy: { dailyDate: "asc" },
     });
-    const games = attempts.length === 0 ? [] : await prisma.game.findMany({
-        where: { userId: banchoId, runType: "daily", endReason: "completed", roundsPlayed: DAILY_ROUNDS, sessionId: { in: attempts.map(({ sessionId }) => sessionId) } },
-        select: { sessionId: true, points: true, correctCount: true, totalResponseTimeMs: true },
-    });
-    const gamesBySession = new Map(games.map(game => [game.sessionId, game]));
+    const games =
+        attempts.length === 0
+            ? []
+            : await prisma.game.findMany({
+                  where: {
+                      userId: banchoId,
+                      runType: "daily",
+                      endReason: "completed",
+                      roundsPlayed: DAILY_ROUNDS,
+                      sessionId: { in: attempts.map(({ sessionId }) => sessionId) },
+                  },
+                  select: { sessionId: true, points: true, correctCount: true, totalResponseTimeMs: true },
+              });
+    const gamesBySession = new Map(games.map((game) => [game.sessionId, game]));
     const days = new Map<string, boolean>();
     for (const attempt of attempts) {
         const game = gamesBySession.get(attempt.sessionId);
@@ -325,7 +359,10 @@ export async function getUserDailyStatsAction(banchoId: number, gameMode: GameMo
     const calendar: UserDailyStats["calendar"] = [];
     for (let date = firstDay ? Date.parse(firstDay) : today.getTime(); date <= today.getTime(); date += 86_400_000) {
         const key = new Date(date).toISOString().slice(0, 10);
-        calendar.push({ date: key, status: days.has(key) ? days.get(key) ? "perfect" : "played" : date === today.getTime() ? "today" : "missed" });
+        calendar.push({
+            date: key,
+            status: days.has(key) ? (days.get(key) ? "perfect" : "played") : date === today.getTime() ? "today" : "missed",
+        });
     }
     return {
         dailies_played: games.length,
@@ -337,7 +374,12 @@ export async function getUserDailyStatsAction(banchoId: number, gameMode: GameMo
     };
 }
 
-export async function getUserRankHistoryAction(banchoId: number, gameMode: GameMode, variant: GameVariant = "classic", days: number = 60): Promise<UserRankHistoryPoint[]> {
+export async function getUserRankHistoryAction(
+    banchoId: number,
+    gameMode: GameMode,
+    variant: GameVariant = "classic",
+    days: number = 60,
+): Promise<UserRankHistoryPoint[]> {
     const validatedMode = gameModeSchema.parse(gameMode);
     const validated = z.object({ variant: gameVariantSchema, days: z.number().int().min(1).max(60) }).parse({ variant, days });
     const now = new Date();
@@ -450,7 +492,12 @@ export async function getUserRankHistoryAction(banchoId: number, gameMode: GameM
     return history;
 }
 
-export async function getUserTopGamesAction(banchoId: number, gameMode?: GameMode, variant: GameVariant = "classic", limit: number = 5): Promise<Array<Game>> {
+export async function getUserTopGamesAction(
+    banchoId: number,
+    gameMode?: GameMode,
+    variant: GameVariant = "classic",
+    limit: number = 5,
+): Promise<Array<Game>> {
     const validatedMode = gameMode ? gameModeSchema.parse(gameMode) : undefined;
     const validated = z.object({ variant: gameVariantSchema, limit: z.number().int().min(1).max(100) }).parse({ variant, limit });
     if (!(await isUserVisible(banchoId))) return [];
@@ -476,7 +523,12 @@ export async function getTopPlayersAction(
 ): Promise<Array<TopPlayer>> {
     const resolvedOffset = typeof orderMetricOrOffset === "number" ? orderMetricOrOffset : offset;
     const validated = z
-        .object({ gamemode: gameModeSchema, variant: gameVariantSchema, limit: z.number().int().min(1).max(100), offset: z.number().int().min(0) })
+        .object({
+            gamemode: gameModeSchema,
+            variant: gameVariantSchema,
+            limit: z.number().int().min(1).max(100),
+            offset: z.number().int().min(0),
+        })
         .parse({ gamemode, variant, limit, offset: resolvedOffset });
     const achievements = await prisma.userAchievement.findMany({
         where: {
@@ -491,7 +543,10 @@ export async function getTopPlayersAction(
         skip: validated.offset,
     });
     const userIds = achievements.map((achievement) => achievement.userId);
-    const [users, badgesByUser] = await Promise.all([userIds.length === 0 ? [] : prisma.user.findMany({ where: { banchoId: { in: userIds } } }), getBadgesForUsers(userIds)]);
+    const [users, badgesByUser] = await Promise.all([
+        userIds.length === 0 ? [] : prisma.user.findMany({ where: { banchoId: { in: userIds } } }),
+        getBadgesForUsers(userIds),
+    ]);
     const usersById = new Map(users.map((user) => [user.banchoId, user]));
 
     return achievements.flatMap((achievement) => {
@@ -513,22 +568,44 @@ export async function getTopPlayersAction(
     });
 }
 
-export async function getDailyTopPlayersAction(gamemode: GameMode, limit: number = 10, offset: number = 0, sort: "streak" | "played" = "streak"): Promise<Array<TopPlayer>> {
-    const validated = z.object({ gamemode: gameModeSchema, limit: z.number().int().min(1).max(100), offset: z.number().int().min(0), sort: z.enum(["streak", "played"]) }).parse({ gamemode, limit, offset, sort });
+export async function getDailyTopPlayersAction(
+    gamemode: GameMode,
+    limit: number = 10,
+    offset: number = 0,
+    sort: "streak" | "played" = "streak",
+): Promise<Array<TopPlayer>> {
+    const validated = z
+        .object({
+            gamemode: gameModeSchema,
+            limit: z.number().int().min(1).max(100),
+            offset: z.number().int().min(0),
+            sort: z.enum(["streak", "played"]),
+        })
+        .parse({ gamemode, limit, offset, sort });
     const [attempts, users] = await Promise.all([
         prisma.dailyGameAttempt.findMany({
             select: { userId: true, dailyDate: true, sessionId: true },
             orderBy: [{ userId: "asc" }, { dailyDate: "asc" }],
         }),
-        prisma.user.findMany({ where: visibleUserWhere, select: { banchoId: true, username: true, avatarUrl: true, bannerUrl: true, createdAt: true } }),
+        prisma.user.findMany({
+            where: visibleUserWhere,
+            select: { banchoId: true, username: true, avatarUrl: true, bannerUrl: true, createdAt: true },
+        }),
     ]);
     const sessionIds = attempts.map(({ sessionId }) => sessionId);
-    const games = sessionIds.length === 0
-        ? []
-        : await prisma.game.findMany({
-              where: { sessionId: { in: sessionIds }, userId: { in: [...new Set(attempts.map(({ userId }) => userId))] }, runType: "daily", endReason: "completed", roundsPlayed: DAILY_ROUNDS },
-              select: { userId: true, sessionId: true, points: true, streak: true, endedAt: true },
-          });
+    const games =
+        sessionIds.length === 0
+            ? []
+            : await prisma.game.findMany({
+                  where: {
+                      sessionId: { in: sessionIds },
+                      userId: { in: [...new Set(attempts.map(({ userId }) => userId))] },
+                      runType: "daily",
+                      endReason: "completed",
+                      roundsPlayed: DAILY_ROUNDS,
+                  },
+                  select: { userId: true, sessionId: true, points: true, streak: true, endedAt: true },
+              });
     const completedSessions = new Set(games.map(({ sessionId }) => sessionId));
     const datesByUser = new Map<number, string[]>();
     for (const attempt of attempts) {
@@ -550,20 +627,29 @@ export async function getDailyTopPlayersAction(gamemode: GameMode, limit: number
         if (!user) return [];
         const dates = [...new Set(datesByUser.get(userId) ?? [])].sort();
         const bestStreak = getDailyStreaks(dates).best;
-        return [{
-            ...mapUser(user),
-            badges: (badgesByUser.get(userId) ?? []).map(({ name, color }) => ({ name, color })),
-            total_score: 0n,
-            games_played: userGames.length,
-            highest_streak: bestStreak,
-            highest_score: 0,
-            best_run_pp: 0,
-            profile_pp: bestStreak,
-            last_played: userGames.reduce((latest, game) => game.endedAt > latest ? game.endedAt : latest, userGames[0].endedAt),
-            best_daily_streak: bestStreak,
-        }];
+        return [
+            {
+                ...mapUser(user),
+                badges: (badgesByUser.get(userId) ?? []).map(({ name, color }) => ({ name, color })),
+                total_score: 0n,
+                games_played: userGames.length,
+                highest_streak: bestStreak,
+                highest_score: 0,
+                best_run_pp: 0,
+                profile_pp: bestStreak,
+                last_played: userGames.reduce((latest, game) => (game.endedAt > latest ? game.endedAt : latest), userGames[0].endedAt),
+                best_daily_streak: bestStreak,
+            },
+        ];
     });
-    rows.sort((left, right) => (validated.sort === "played" ? right.games_played - left.games_played : (right.best_daily_streak ?? 0) - (left.best_daily_streak ?? 0)) || right.games_played - left.games_played || left.bancho_id - right.bancho_id);
+    rows.sort(
+        (left, right) =>
+            (validated.sort === "played"
+                ? right.games_played - left.games_played
+                : (right.best_daily_streak ?? 0) - (left.best_daily_streak ?? 0)) ||
+            right.games_played - left.games_played ||
+            left.bancho_id - right.bancho_id,
+    );
     return rows.slice(validated.offset, validated.offset + validated.limit);
 }
 
@@ -577,7 +663,11 @@ export async function searchUsersAction(searchTerm: string, limit: number = 10):
     return users.map((user) => mapUser(user));
 }
 
-export async function searchUsersPageAction(searchTerm: string, limit: number = 10, offset: number = 0): Promise<{ users: Array<User>; total: number }> {
+export async function searchUsersPageAction(
+    searchTerm: string,
+    limit: number = 10,
+    offset: number = 0,
+): Promise<{ users: Array<User>; total: number }> {
     const validated = searchSchema.parse({ term: searchTerm, limit, offset });
     const where = { username: { contains: validated.term }, ...visibleUserWhere };
     const [users, total] = await Promise.all([

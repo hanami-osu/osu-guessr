@@ -24,7 +24,8 @@ export function classifyWrongGuess(guess: string, answer: string, artist: string
     const normalizedArtist = artist ? normalize(artist) : "";
     if (normalizedArtist && levenshteinSimilarity(normalizedGuess, normalizedArtist) >= ARTIST_SIMILARITY) return "artist";
 
-    const [shorter, longer] = normalizedGuess.length <= normalizedAnswer.length ? [normalizedGuess, normalizedAnswer] : [normalizedAnswer, normalizedGuess];
+    const [shorter, longer] =
+        normalizedGuess.length <= normalizedAnswer.length ? [normalizedGuess, normalizedAnswer] : [normalizedAnswer, normalizedGuess];
     if (shorter.length >= Math.max(MIN_PARTIAL_LENGTH, longer.length * MIN_PARTIAL_SHARE) && longer.includes(shorter)) return "near_miss";
     if (levenshteinSimilarity(normalizedGuess, normalizedAnswer) >= NEAR_MISS_SIMILARITY) return "near_miss";
 

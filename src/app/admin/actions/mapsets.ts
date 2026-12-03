@@ -5,7 +5,14 @@ import fs from "fs/promises";
 import path from "path";
 import { z } from "zod";
 import { requireAdmin } from "@/actions/require-admin";
-import { MAPSET_DIRECTORIES, deleteMapset, importMapset, parseMapsetIds, resolveMediaPath, type ImportMapsetResult } from "@/lib/media/mapset-import";
+import {
+    MAPSET_DIRECTORIES,
+    deleteMapset,
+    importMapset,
+    parseMapsetIds,
+    resolveMediaPath,
+    type ImportMapsetResult,
+} from "@/lib/media/mapset-import";
 
 const MAX_BULK_MAPSETS = 50;
 
@@ -83,15 +90,31 @@ export async function listMapsets(page = 1, limit = 50, q?: string): Promise<Map
                 tag: { isNot: null },
                 ...(search ? { OR: [{ artist: { contains: search } }, { title: { contains: search } }] } : {}),
             },
-            select: { mapsetId: true, title: true, artist: true, mapper: true, tag: { select: { imageFilename: true, audioFilename: true } } },
+            select: {
+                mapsetId: true,
+                title: true,
+                artist: true,
+                mapper: true,
+                tag: { select: { imageFilename: true, audioFilename: true } },
+            },
             orderBy: [{ artist: "desc" }, { mapsetId: "asc" }],
             take: args.limit,
             skip: offset,
         });
-        return mapsets.flatMap(({ mapsetId, title, artist, mapper, tag }) => tag ? [{
-            mapset_id: mapsetId, title: title ?? "", artist: artist ?? "", mapper: mapper ?? "",
-            image_filename: tag.imageFilename ?? "", audio_filename: tag.audioFilename ?? "",
-        }] : []);
+        return mapsets.flatMap(({ mapsetId, title, artist, mapper, tag }) =>
+            tag
+                ? [
+                      {
+                          mapset_id: mapsetId,
+                          title: title ?? "",
+                          artist: artist ?? "",
+                          mapper: mapper ?? "",
+                          image_filename: tag.imageFilename ?? "",
+                          audio_filename: tag.audioFilename ?? "",
+                      },
+                  ]
+                : [],
+        );
     } catch (error) {
         console.error("Error listing mapsets:", error);
         return [];
@@ -109,7 +132,14 @@ export async function fetchBackgroundImage(filename?: string | null): Promise<st
 
         const buffer = await fs.readFile(filePath);
         const ext = path.extname(filename).toLowerCase();
-        const mime = ext === ".webp" ? "image/webp" : ext === ".png" ? "image/png" : ext === ".jpg" || ext === ".jpeg" ? "image/jpeg" : "application/octet-stream";
+        const mime =
+            ext === ".webp"
+                ? "image/webp"
+                : ext === ".png"
+                  ? "image/png"
+                  : ext === ".jpg" || ext === ".jpeg"
+                    ? "image/jpeg"
+                    : "application/octet-stream";
 
         const base64 = Buffer.from(buffer).toString("base64");
         return `data:${mime};base64,${base64}`;

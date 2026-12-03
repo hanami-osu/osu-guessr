@@ -27,12 +27,17 @@ export function hasGuestDailyAccess(sessionId: string, token: string | undefined
 
 export async function requireGuestDailySessionAccess(sessionId: string): Promise<void> {
     const store = await cookies();
-    if (!hasGuestDailyAccess(sessionId, store.get(getGuestDailyCookieName(sessionId))?.value)) throw new Error("Game session not found or expired");
+    if (!hasGuestDailyAccess(sessionId, store.get(getGuestDailyCookieName(sessionId))?.value))
+        throw new Error("Game session not found or expired");
 }
 
 export async function setGuestDailySessionAccess(sessionId: string): Promise<void> {
     const store = await cookies();
     store.set(getGuestDailyCookieName(sessionId), createGuestDailyAccessToken(sessionId), {
-        httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 7 * 24 * 60 * 60,
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        path: "/",
+        maxAge: 7 * 24 * 60 * 60,
     });
 }

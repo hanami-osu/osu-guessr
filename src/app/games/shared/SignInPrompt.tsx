@@ -18,7 +18,9 @@ export default function SignInPrompt({ redirectTo, required = true }: { redirect
                             <LogIn className="size-5" aria-hidden="true" />
                         </div>
 
-                        <h1 className="mt-5 font-display text-2xl font-semibold tracking-tight">{required ? t.errors.auth.required.title : t.components.header.nav.signIn}</h1>
+                        <h1 className="mt-5 font-display text-2xl font-semibold tracking-tight">
+                            {required ? t.errors.auth.required.title : t.components.header.nav.signIn}
+                        </h1>
                         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.errors.auth.required.description}</p>
 
                         <Button size="lg" onClick={() => signIn("hanami", { redirectTo })} className="mt-6 w-full">
@@ -27,11 +29,21 @@ export default function SignInPrompt({ redirectTo, required = true }: { redirect
 
                         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
                             {t.errors.auth.required.notice}{" "}
-                            <a href="https://hanami.yorunoken.com/legal/terms" target="_blank" rel="noopener noreferrer" className="text-foreground/80 underline underline-offset-2 hover:text-foreground">
+                            <a
+                                href="https://hanami.yorunoken.com/legal/terms"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-foreground/80 underline underline-offset-2 hover:text-foreground"
+                            >
                                 {t.components.footer.tos}
                             </a>
                             {" · "}
-                            <a href="https://hanami.yorunoken.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground/80 underline underline-offset-2 hover:text-foreground">
+                            <a
+                                href="https://hanami.yorunoken.com/legal/privacy"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-foreground/80 underline underline-offset-2 hover:text-foreground"
+                            >
                                 {t.components.footer.privacy}
                             </a>
                         </p>
@@ -44,7 +56,10 @@ export default function SignInPrompt({ redirectTo, required = true }: { redirect
                     </div>
                 </div>
 
-                <Link href="/" className="mt-5 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+                <Link
+                    href="/"
+                    className="mt-5 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
+                >
                     <ArrowLeft className="size-4" aria-hidden="true" />
                     {t.user.notFound.actions.home}
                 </Link>

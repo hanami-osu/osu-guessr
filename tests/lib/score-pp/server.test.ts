@@ -17,11 +17,13 @@ const finishGameSessionMock = mock(async (id: string) => {
     return 37;
 });
 const getRoundDifficultySnapshotMock = mock(async () => 1.37);
-const readOwnedGameSessionMock = mock(async <T extends { user_id: number }>(id: string, userId: number, message: string, matches?: (run: T) => boolean) => {
-    const run = sessions.get(id);
-    if (!run || run.user_id !== userId || (matches && !matches(run as unknown as T))) throw new Error(message);
-    return run as unknown as T;
-});
+const readOwnedGameSessionMock = mock(
+    async <T extends { user_id: number }>(id: string, userId: number, message: string, matches?: (run: T) => boolean) => {
+        const run = sessions.get(id);
+        if (!run || run.user_id !== userId || (matches && !matches(run as unknown as T))) throw new Error(message);
+        return run as unknown as T;
+    },
+);
 const writeGameSessionMock = mock(async <T extends { id: string }>(run: T) => {
     sessions.set(run.id, run as unknown as DatabaseGameSession);
 });
@@ -33,14 +35,28 @@ const acquireGameSessionLockMock = mock(async (id: string) => {
 const releaseGameSessionLockMock = mock(async (lock: { key: string }) => {
     sessionLocks.delete(lock.key);
 });
-const getMultiplayerRoundStateMock = mock(async () => ({ allSubmitted, submitted: true, ready: false, allReady: false, submittedCount: 1, readyCount: 0, participantCount: 2 }));
+const getMultiplayerRoundStateMock = mock(async () => ({
+    allSubmitted,
+    submitted: true,
+    ready: false,
+    allReady: false,
+    submittedCount: 1,
+    readyCount: 0,
+    participantCount: 2,
+}));
 const updateMultiplayerProgressMock = mock<typeof import("@/lib/multiplayer/multiplayer").updateMultiplayerProgress>(async () => {});
 const dailyAttemptCreateMock = mock(async (args: { data: Record<string, unknown> }) => args.data);
 const dailyAttemptUpsertMock = mock(async (args: { create: Record<string, unknown> }) => args.create);
 const dailyAttemptFindUniqueMock = mock(async () => null as { sessionId: string } | null);
 const gameChallengeFindUniqueMock = mock(async () => null as { id: string } | null);
-const gameChallengeRoundFindUniqueMock = mock(async (_args: { where: { challengeId_roundNumber: { roundNumber: number } } }) => { void _args; return null as { itemType: string; itemId: number; contentSnapshot: unknown } | null; });
-const selectStoredScorePpPairMock = mock(async (_round?: number) => { void _round; return pair; });
+const gameChallengeRoundFindUniqueMock = mock(async (_args: { where: { challengeId_roundNumber: { roundNumber: number } } }) => {
+    void _args;
+    return null as { itemType: string; itemId: number; contentSnapshot: unknown } | null;
+});
+const selectStoredScorePpPairMock = mock(async (_round?: number) => {
+    void _round;
+    return pair;
+});
 const gameChallengeCreateMock = mock(async (args: { data: Record<string, unknown> }) => args.data);
 const gameChallengeRoundCreateManyMock = mock(async (args: { data: Array<Record<string, unknown>> }) => ({ count: args.data.length }));
 const gameChallengeDeleteMock = mock(async () => ({}));
@@ -49,8 +65,15 @@ const scorePpBatchFindFirstMock = mock(async () => ({ id: "batch-1" }));
 const transactionMock = mock(
     async (
         operation: (transaction: {
-            gameChallenge: { create: typeof gameChallengeCreateMock; findUnique: typeof gameChallengeFindUniqueMock; delete: typeof gameChallengeDeleteMock };
-            gameChallengeRound: { createMany: typeof gameChallengeRoundCreateManyMock; deleteMany: typeof gameChallengeRoundDeleteManyMock };
+            gameChallenge: {
+                create: typeof gameChallengeCreateMock;
+                findUnique: typeof gameChallengeFindUniqueMock;
+                delete: typeof gameChallengeDeleteMock;
+            };
+            gameChallengeRound: {
+                createMany: typeof gameChallengeRoundCreateManyMock;
+                deleteMany: typeof gameChallengeRoundDeleteManyMock;
+            };
         }) => Promise<unknown>,
     ) =>
         operation({
@@ -66,7 +89,17 @@ const pair: ScorePpPairSnapshot = {
     left: {
         sourceScoreId: "score-left",
         player: { userId: 1, username: "Left", avatarUrl: "", globalRank: null },
-        beatmap: { beatmapId: 1, beatmapsetId: 11, artist: "Artist", title: "Track", difficultyName: "Hard", starRating: 5, maxCombo: 100, backgroundUrl: "", beatmapUrl: "" },
+        beatmap: {
+            beatmapId: 1,
+            beatmapsetId: 11,
+            artist: "Artist",
+            title: "Track",
+            difficultyName: "Hard",
+            starRating: 5,
+            maxCombo: 100,
+            backgroundUrl: "",
+            beatmapUrl: "",
+        },
         mods: [],
         score: "1000000",
         accuracy: 1,
@@ -78,7 +111,17 @@ const pair: ScorePpPairSnapshot = {
     right: {
         sourceScoreId: "score-right",
         player: { userId: 2, username: "Right", avatarUrl: "", globalRank: null },
-        beatmap: { beatmapId: 2, beatmapsetId: 22, artist: "Artist", title: "Track", difficultyName: "Hard", starRating: 5, maxCombo: 100, backgroundUrl: "", beatmapUrl: "" },
+        beatmap: {
+            beatmapId: 2,
+            beatmapsetId: 22,
+            artist: "Artist",
+            title: "Track",
+            difficultyName: "Hard",
+            starRating: 5,
+            maxCombo: 100,
+            backgroundUrl: "",
+            beatmapUrl: "",
+        },
         mods: [],
         score: "900000",
         accuracy: 0.99,
@@ -91,9 +134,15 @@ const pair: ScorePpPairSnapshot = {
 };
 const getStoredScorePpPairsByIdsMock = mock(async (_batchId: string, ids: number[]) => ids.map((id) => ({ ...pair, id })));
 
-mock.module("@/lib/infra/redis-lock-core", () => ({ acquireRedisLock: async () => ({ key: "daily", token: "daily" }), releaseRedisLock: async () => {} }));
+mock.module("@/lib/infra/redis-lock-core", () => ({
+    acquireRedisLock: async () => ({ key: "daily", token: "daily" }),
+    releaseRedisLock: async () => {},
+}));
 mock.module("@/lib/infra/env", () => ({ env: { DEBUG_DAILY_REUSE_CHECK: false, DEBUG_DAILY_DAY_OFFSET: 0 } }));
-mock.module("@/lib/game/server", () => ({ finishGameSession: finishGameSessionMock, getRoundDifficultySnapshot: getRoundDifficultySnapshotMock }));
+mock.module("@/lib/game/server", () => ({
+    finishGameSession: finishGameSessionMock,
+    getRoundDifficultySnapshot: getRoundDifficultySnapshotMock,
+}));
 mock.module("@/lib/game/session-storage", () => ({
     acquireGameSessionLock: acquireGameSessionLockMock,
     deleteGameSession: mock(async (id: string) => void sessions.delete(id)),
@@ -125,7 +174,14 @@ mock.module("@/lib/score-pp/store", () => ({
     selectStoredScorePpPair: selectStoredScorePpPairMock,
 }));
 
-const { createManualScorePpDailyChallenge, endScorePpRunForUser, getScorePpRoundForUser, resumeScorePpRunForUser, startScorePpRunForUser, submitScorePpGuessForUser } = await import("@/lib/score-pp/server");
+const {
+    createManualScorePpDailyChallenge,
+    endScorePpRunForUser,
+    getScorePpRoundForUser,
+    resumeScorePpRunForUser,
+    startScorePpRunForUser,
+    submitScorePpGuessForUser,
+} = await import("@/lib/score-pp/server");
 
 function previousRound(round: number): PersistedGameRound {
     return {
@@ -193,7 +249,14 @@ function prepareTwoPlayerRound(): void {
         [sessionId, 1],
         [peerSessionId, 2],
     ] as const) {
-        sessions.set(id, { ...makeRun(), id, user_id: userId, current_item_id: pair.id, current_score_pp_pair: pair, current_difficulty_snapshot: 1 });
+        sessions.set(id, {
+            ...makeRun(),
+            id,
+            user_id: userId,
+            current_item_id: pair.id,
+            current_score_pp_pair: pair,
+            current_difficulty_snapshot: 1,
+        });
     }
     lobbyPlayers = [
         { userId: 1, scoreSessionId: sessionId },
@@ -232,18 +295,35 @@ describe("Score PP multiplayer reveal boundary", () => {
         gameChallengeRoundDeleteManyMock.mockReset().mockResolvedValue({ count: 5 });
         transactionMock.mockReset().mockImplementation(async (operation) =>
             operation({
-                gameChallenge: { create: gameChallengeCreateMock, findUnique: gameChallengeFindUniqueMock, delete: gameChallengeDeleteMock },
+                gameChallenge: {
+                    create: gameChallengeCreateMock,
+                    findUnique: gameChallengeFindUniqueMock,
+                    delete: gameChallengeDeleteMock,
+                },
                 gameChallengeRound: { createMany: gameChallengeRoundCreateManyMock, deleteMany: gameChallengeRoundDeleteManyMock },
             }),
         );
-        getMultiplayerRoundStateMock.mockClear().mockImplementation(async () => ({ allSubmitted, submitted: true, ready: false, allReady: false, submittedCount: 1, readyCount: 0, participantCount: 2 }));
+        getMultiplayerRoundStateMock.mockClear().mockImplementation(async () => ({
+            allSubmitted,
+            submitted: true,
+            ready: false,
+            allReady: false,
+            submittedCount: 1,
+            readyCount: 0,
+            participantCount: 2,
+        }));
         updateMultiplayerProgressMock.mockReset().mockImplementation(async () => {});
         getOrCreateMultiplayerRoundMock.mockClear().mockImplementation(async (_code, _round, create) => create());
     });
 
     test("refuses to restart a finished multiplayer run but resumes one still awaiting its reveal", async () => {
         lobbyPlayers = [{ userId: 1, scoreSessionId: sessionId, finished: true }];
-        sessions.set(sessionId, { ...makeRun(), multiplayer_lobby_id: "ABC123", multiplayer_match_id: "match-1", has_guessed_current_round: true });
+        sessions.set(sessionId, {
+            ...makeRun(),
+            multiplayer_lobby_id: "ABC123",
+            multiplayer_match_id: "match-1",
+            has_guessed_current_round: true,
+        });
         expect(await startScorePpRunForUser(1, "survival", "ABC123")).toBe(sessionId);
 
         sessions.set(sessionId, { ...makeRun(), multiplayer_lobby_id: "ABC123", multiplayer_match_id: "match-1", is_active: false });
@@ -259,7 +339,11 @@ describe("Score PP multiplayer reveal boundary", () => {
         expect(started.run_type).toBe("daily");
         expect(started.ranked).toBe(false);
         expect(started.seed).toMatch(/^daily:\d{4}-\d{2}-\d{2}:score_pp$/);
-        expect(dailyAttemptCreateMock.mock.calls[0]?.[0].data).toMatchObject({ userId: 1, gameMode: GameMode.ScorePp, sessionId: startedId });
+        expect(dailyAttemptCreateMock.mock.calls[0]?.[0].data).toMatchObject({
+            userId: 1,
+            gameMode: GameMode.ScorePp,
+            sessionId: startedId,
+        });
     });
 
     test("uses the pre-scheduled Score pp pairs for a manually set daily", async () => {
@@ -281,7 +365,10 @@ describe("Score PP multiplayer reveal boundary", () => {
         expect(savedRounds).toHaveLength(5);
         expect(savedRounds?.map((round) => round.itemId)).toEqual([101, 102, 103, 104, 105]);
         expect(savedRounds?.every((round) => round.itemType === "score_pair")).toBe(true);
-        expect(gameChallengeCreateMock.mock.calls[0]?.[0].data).toMatchObject({ gameMode: GameMode.ScorePp, dailyDate: new Date("2026-11-18T00:00:00.000Z") });
+        expect(gameChallengeCreateMock.mock.calls[0]?.[0].data).toMatchObject({
+            gameMode: GameMode.ScorePp,
+            dailyDate: new Date("2026-11-18T00:00:00.000Z"),
+        });
     });
 
     test("replaces an existing Score pp daily challenge after overwrite confirmation", async () => {
@@ -312,7 +399,12 @@ describe("Score PP multiplayer reveal boundary", () => {
         };
         sessions.set(sessionId, dailyRun);
 
-        gameChallengeRoundFindUniqueMock.mockImplementation(async ({ where }) => ({ itemType: "score_pair", itemId: pair.id, contentSnapshot: { pair: { ...pair, id: pair.id } }, roundNumber: where.challengeId_roundNumber.roundNumber }));
+        gameChallengeRoundFindUniqueMock.mockImplementation(async ({ where }) => ({
+            itemType: "score_pair",
+            itemId: pair.id,
+            contentSnapshot: { pair: { ...pair, id: pair.id } },
+            roundNumber: where.challengeId_roundNumber.roundNumber,
+        }));
         expect(await endScorePpRunForUser(1, sessionId)).toBe(37);
         expect(sessions.get(sessionId)).toMatchObject({ is_active: false, current_round: 5, run_type: "daily" });
         expect(sessions.get(sessionId)?.round_history).toHaveLength(5);
@@ -409,7 +501,15 @@ describe("Score PP multiplayer reveal boundary", () => {
         });
         let pauseNextState = true;
         getMultiplayerRoundStateMock.mockImplementation(async () => {
-            const state = { allSubmitted, submitted: true, ready: false, allReady: false, submittedCount: 1, readyCount: 0, participantCount: 2 };
+            const state = {
+                allSubmitted,
+                submitted: true,
+                ready: false,
+                allReady: false,
+                submittedCount: 1,
+                readyCount: 0,
+                participantCount: 2,
+            };
             if (pauseNextState) {
                 pauseNextState = false;
                 notifyStateRead();
@@ -437,9 +537,22 @@ describe("Score PP multiplayer reveal boundary", () => {
         let challenge: { id: string } | null = null;
         let rounds: Array<Record<string, unknown>> = [];
         gameChallengeFindUniqueMock.mockImplementation(async () => challenge);
-        gameChallengeCreateMock.mockImplementation(async ({ data }) => { challenge = { id: String(data.id) }; return data; });
-        gameChallengeRoundCreateManyMock.mockImplementation(async ({ data }) => { rounds = data; return { count: data.length }; });
-        gameChallengeRoundFindUniqueMock.mockImplementation(async ({ where }) => rounds.find(round => round.roundNumber === where.challengeId_roundNumber.roundNumber) as { itemType: string; itemId: number; contentSnapshot: unknown } ?? null);
+        gameChallengeCreateMock.mockImplementation(async ({ data }) => {
+            challenge = { id: String(data.id) };
+            return data;
+        });
+        gameChallengeRoundCreateManyMock.mockImplementation(async ({ data }) => {
+            rounds = data;
+            return { count: data.length };
+        });
+        gameChallengeRoundFindUniqueMock.mockImplementation(
+            async ({ where }) =>
+                (rounds.find((round) => round.roundNumber === where.challengeId_roundNumber.roundNumber) as {
+                    itemType: string;
+                    itemId: number;
+                    contentSnapshot: unknown;
+                }) ?? null,
+        );
         selectStoredScorePpPairMock.mockImplementation(async (round = 1) => ({ ...pair, id: 200 + round }));
         const firstId = await startScorePpRunForUser(1, "classic", undefined, "daily");
         const first = await getScorePpRoundForUser(1, firstId, 1, { scoreIds: [], userIds: [], beatmapIds: [] });
@@ -448,5 +561,4 @@ describe("Score PP multiplayer reveal boundary", () => {
         const second = await getScorePpRoundForUser(2, secondId, 1, { scoreIds: [pair.left.sourceScoreId], userIds: [], beatmapIds: [] });
         expect(second.pair).toEqual(first.pair);
     });
-
 });

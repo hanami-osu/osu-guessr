@@ -25,7 +25,15 @@ function filter(rows: Row[], where: Where = {}): Row[] {
 }
 
 function userRow(banchoId: number, deletionScheduledAt: Date | null): Row {
-    return { banchoId, username: `player${banchoId}`, avatarUrl: "", bannerUrl: null, isAdmin: false, deletionScheduledAt, createdAt: new Date(0) };
+    return {
+        banchoId,
+        username: `player${banchoId}`,
+        avatarUrl: "",
+        bannerUrl: null,
+        isAdmin: false,
+        deletionScheduledAt,
+        createdAt: new Date(0),
+    };
 }
 
 function achievementRow(userId: number, profilePp: number): Row {
@@ -78,7 +86,12 @@ const prismaMock = {
     game: {
         findMany: gameFindManyMock,
         count: gameCountMock,
-        aggregate: mock(async () => ({ _count: { _all: 4 }, _sum: { points: 10 }, _avg: { streak: 1 }, _max: { points: 5, streak: 2, endedAt: new Date(0), pp: 9 } })),
+        aggregate: mock(async () => ({
+            _count: { _all: 4 },
+            _sum: { points: 10 },
+            _avg: { streak: 1 },
+            _max: { points: 5, streak: 2, endedAt: new Date(0), pp: 9 },
+        })),
     },
 };
 
@@ -110,26 +123,36 @@ describe("users scheduled for deletion", () => {
         expect(await actions.getUserGamesCountAction(hiddenId)).toBe(0);
         expect(await actions.getUserTopGamesAction(hiddenId)).toEqual([]);
         expect(await actions.getUserRankHistoryAction(hiddenId, GameMode.Background)).toEqual([]);
-        expect(await actions.getUserLifetimeModeStatsAction(hiddenId, GameMode.Background)).toMatchObject({ games_played: 0, last_played: null });
+        expect(await actions.getUserLifetimeModeStatsAction(hiddenId, GameMode.Background)).toMatchObject({
+            games_played: 0,
+            last_played: null,
+        });
         expect(gameFindManyMock).not.toHaveBeenCalled();
         expect(gameCountMock).not.toHaveBeenCalled();
     });
 
     test("do not count towards a visible user's rank history", async () => {
-        const baseline = [{ userId: hiddenId, pp: 500 }, { userId: visibleId, pp: 100 }];
+        const baseline = [
+            { userId: hiddenId, pp: 500 },
+            { userId: visibleId, pp: 100 },
+        ];
         gameFindManyMock.mockImplementationOnce(async ({ where }) => filter(baseline, where?.userId ? { userId: where.userId } : {}));
 
         const history = await actions.getUserRankHistoryAction(visibleId, GameMode.Background, "classic", 3);
 
         expect(history.map((point) => point.rank)).toEqual([1, 1, 1]);
-        expect(gameFindManyMock).toHaveBeenLastCalledWith(expect.objectContaining({ where: expect.objectContaining({ userId: { notIn: [hiddenId] } }) }));
+        expect(gameFindManyMock).toHaveBeenLastCalledWith(
+            expect.objectContaining({ where: expect.objectContaining({ userId: { notIn: [hiddenId] } }) }),
+        );
     });
 
     test("are excluded from the leaderboard query so pages stay full", async () => {
         const players = await actions.getTopPlayersAction(GameMode.Background, "classic", 2);
 
         expect(players.map((player) => player.bancho_id)).toEqual([visibleId, otherVisibleId]);
-        expect(prismaMock.userAchievement.findMany).toHaveBeenLastCalledWith(expect.objectContaining({ where: expect.objectContaining({ userId: { notIn: [hiddenId] } }) }));
+        expect(prismaMock.userAchievement.findMany).toHaveBeenLastCalledWith(
+            expect.objectContaining({ where: expect.objectContaining({ userId: { notIn: [hiddenId] } }) }),
+        );
     });
 
     test("do not appear in search", async () => {
@@ -141,7 +164,6 @@ describe("users scheduled for deletion", () => {
         expect((await actions.getHighestStatsAction()).total_users).toBe(2);
     });
 });
-
 
 describe("daily participation", () => {
     beforeEach(() => {
@@ -155,11 +177,26 @@ describe("daily participation", () => {
         ].entries()) {
             const sessionId = `daily-${index}`;
             dailyAttempts.push({ userId: visibleId, dailyDate: new Date(`${date}T00:00:00Z`), gameMode, sessionId });
-            dailyGames.push({ userId: visibleId, gameMode, sessionId, runType: "daily", endReason: "completed", roundsPlayed: 5, correctCount: 5, points: 100, streak: 5, totalResponseTimeMs: 1000n, endedAt: new Date(`${date}T12:00:00Z`) });
+            dailyGames.push({
+                userId: visibleId,
+                gameMode,
+                sessionId,
+                runType: "daily",
+                endReason: "completed",
+                roundsPlayed: 5,
+                correctCount: 5,
+                points: 100,
+                streak: 5,
+                totalResponseTimeMs: 1000n,
+                endedAt: new Date(`${date}T12:00:00Z`),
+            });
         }
         gameFindManyMock.mockImplementation(async ({ where }) => filter(dailyGames, where));
     });
-    afterEach(() => { setSystemTime(); gameFindManyMock.mockImplementation(async () => []); });
+    afterEach(() => {
+        setSystemTime();
+        gameFindManyMock.mockImplementation(async () => []);
+    });
 
     test("combines modes for day streaks and leaves dates before the first daily blank", async () => {
         const stats = await actions.getUserDailyStatsAction(visibleId, GameMode.Background);
@@ -173,10 +210,15 @@ describe("daily participation", () => {
     });
 
     test("excludes hidden players and ranks participation without using points", async () => {
-        dailyAttempts.push({ userId: hiddenId, gameMode: GameMode.Background, dailyDate: new Date("2026-11-19Z"), sessionId: "hidden-daily" });
+        dailyAttempts.push({
+            userId: hiddenId,
+            gameMode: GameMode.Background,
+            dailyDate: new Date("2026-11-19Z"),
+            sessionId: "hidden-daily",
+        });
         dailyGames.push({ ...dailyGames[0], userId: hiddenId, sessionId: "hidden-daily" });
         const players = await actions.getDailyTopPlayersAction(GameMode.Background);
-        expect(players.map(player => player.bancho_id)).toEqual([visibleId]);
+        expect(players.map((player) => player.bancho_id)).toEqual([visibleId]);
         expect(players[0]).toMatchObject({ best_daily_streak: 2, games_played: 3 });
     });
     test("offers separate rankings for day streaks and total completed dailies", async () => {
@@ -185,8 +227,13 @@ describe("daily participation", () => {
             dailyAttempts.push({ userId: otherVisibleId, gameMode, sessionId, dailyDate: new Date("2026-11-19Z") });
             dailyGames.push({ ...dailyGames[0], userId: otherVisibleId, gameMode, sessionId, points: 10000 });
         }
-        expect((await actions.getDailyTopPlayersAction(GameMode.Background)).map(player => player.bancho_id)).toEqual([visibleId, otherVisibleId]);
-        expect((await actions.getDailyTopPlayersAction(GameMode.Background, 10, 0, "played")).map(player => player.bancho_id)).toEqual([otherVisibleId, visibleId]);
+        expect((await actions.getDailyTopPlayersAction(GameMode.Background)).map((player) => player.bancho_id)).toEqual([
+            visibleId,
+            otherVisibleId,
+        ]);
+        expect((await actions.getDailyTopPlayersAction(GameMode.Background, 10, 0, "played")).map((player) => player.bancho_id)).toEqual([
+            otherVisibleId,
+            visibleId,
+        ]);
     });
-
 });

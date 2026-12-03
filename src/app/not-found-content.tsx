@@ -26,7 +26,12 @@ export default function NotFoundContent() {
                     <div className="mt-8 border-t border-border/60 pt-6">
                         <p className="text-sm text-foreground/50">
                             {t.errors["404"].reportIssue}{" "}
-                            <a href="https://github.com/hanami-osu/osu-guessr/issues" target="_blank" rel="noopener noreferrer" className="text-primary underline">
+                            <a
+                                href="https://github.com/hanami-osu/osu-guessr/issues"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-primary underline"
+                            >
                                 GitHub
                             </a>
                             .

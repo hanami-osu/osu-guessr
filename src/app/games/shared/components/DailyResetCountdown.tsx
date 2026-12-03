@@ -50,5 +50,9 @@ export default function DailyResetCountdown() {
     }, []);
 
     const time = remaining === null ? "--:--:--" : formatDuration(remaining);
-    return <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">{t.game.daily.resetIn.replace("{time}", time)}</p>;
+    return (
+        <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+            {t.game.daily.resetIn.replace("{time}", time)}
+        </p>
+    );
 }

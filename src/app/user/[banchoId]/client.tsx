@@ -58,7 +58,8 @@ export default function UserProfileClient({
 
     if (!user) return <UserNotFound />;
 
-    const findStats = (mode: GameMode, variant: GameVariant) => user.achievements?.find((stat) => stat.game_mode === mode && stat.variant === variant);
+    const findStats = (mode: GameMode, variant: GameVariant) =>
+        user.achievements?.find((stat) => stat.game_mode === mode && stat.variant === variant);
     const isDaily = currentVariant === "daily";
     const modeStats = isDaily ? undefined : findStats(currentMode, currentVariant);
     const modePp = Number(modeStats?.profile_pp ?? 0);
@@ -83,7 +84,10 @@ export default function UserProfileClient({
         <div className="page-container pb-5 pt-3 md:pb-8 md:pt-4">
             <div className="overflow-hidden rounded-lg border border-border bg-card/60">
                 <div className="flex flex-col gap-1.5 bg-muted/35 p-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:px-4">
-                    <nav aria-label={t.user.profile.modeLabel} className="-mx-2.5 flex items-center gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+                    <nav
+                        aria-label={t.user.profile.modeLabel}
+                        className="-mx-2.5 flex items-center gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+                    >
                         {gamemodes.map((mode) => (
                             <Link
                                 key={mode}
@@ -100,7 +104,10 @@ export default function UserProfileClient({
 
                     <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-border sm:block" />
 
-                    <nav aria-label={t.user.profile.variantLabel} className="-mx-2.5 flex items-center gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0">
+                    <nav
+                        aria-label={t.user.profile.variantLabel}
+                        className="-mx-2.5 flex items-center gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
+                    >
                         {(["daily", ...GAME_VARIANTS] as ProfileVariant[]).map((variant) => (
                             <Link
                                 key={variant}
@@ -136,12 +143,22 @@ export default function UserProfileClient({
                         <section className="min-w-0">
                             <div className="-mt-10 translate-y-2 flex min-w-0 items-end gap-4 sm:-mt-14 sm:gap-5">
                                 <div className="relative size-20 shrink-0 overflow-hidden rounded-lg border-4 border-card bg-muted sm:size-28">
-                                    <Image src={user.avatar_url} alt="" fill sizes="(min-width: 640px) 112px, 80px" priority unoptimized className="object-cover" />
+                                    <Image
+                                        src={user.avatar_url}
+                                        alt=""
+                                        fill
+                                        sizes="(min-width: 640px) 112px, 80px"
+                                        priority
+                                        unoptimized
+                                        className="object-cover"
+                                    />
                                 </div>
 
                                 <div className="min-w-0 pb-1.5">
                                     <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-                                        <h1 className="break-words font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl md:text-4xl">{user.username}</h1>
+                                        <h1 className="break-words font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl md:text-4xl">
+                                            {user.username}
+                                        </h1>
                                         <Link
                                             href={`https://osu.ppy.sh/users/${banchoId}`}
                                             target="_blank"
@@ -156,7 +173,11 @@ export default function UserProfileClient({
                                     {user.badges.length > 0 && (
                                         <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1">
                                             {user.badges.map((badge, index) => (
-                                                <span key={`${badge.name}-${index}`} className="text-sm font-medium" style={{ color: badge.color }}>
+                                                <span
+                                                    key={`${badge.name}-${index}`}
+                                                    className="text-sm font-medium"
+                                                    style={{ color: badge.color }}
+                                                >
                                                     {badge.name}
                                                 </span>
                                             ))}
@@ -171,27 +192,59 @@ export default function UserProfileClient({
                                 ) : (
                                     <>
                                         <dl className="grid grid-cols-3 divide-x divide-border/60">
-                                            <SummaryMetric label={t.user.profile.stats.globalRank} value={formatRank(user.ranks?.modeRanks[currentMode]?.[currentVariant])} />
-                                            <SummaryMetric label={t.user.profile.gameStats.profilePp} value={`${modePp.toLocaleString(locale, { maximumFractionDigits: 1 })} pp`} />
-                                            <SummaryMetric label={t.user.profile.gameStats.accuracy} value={`${accuracy.toLocaleString(locale, { maximumFractionDigits: 1 })}%`} />
+                                            <SummaryMetric
+                                                label={t.user.profile.stats.globalRank}
+                                                value={formatRank(user.ranks?.modeRanks[currentMode]?.[currentVariant])}
+                                            />
+                                            <SummaryMetric
+                                                label={t.user.profile.gameStats.profilePp}
+                                                value={`${modePp.toLocaleString(locale, { maximumFractionDigits: 1 })} pp`}
+                                            />
+                                            <SummaryMetric
+                                                label={t.user.profile.gameStats.accuracy}
+                                                value={`${accuracy.toLocaleString(locale, { maximumFractionDigits: 1 })}%`}
+                                            />
                                         </dl>
-                                        <RankHistory title={t.user.profile.stats.rankHistory} peakTemplate={t.user.profile.stats.peakRank} points={rankHistory} locale={locale} />
+                                        <RankHistory
+                                            title={t.user.profile.stats.rankHistory}
+                                            peakTemplate={t.user.profile.stats.peakRank}
+                                            points={rankHistory}
+                                            locale={locale}
+                                        />
                                     </>
                                 )}
                             </div>
                         </section>
 
                         <div aria-hidden="true" className="hidden bg-border/70 lg:block" />
-                        <section aria-label={isDaily ? t.user.profile.daily.title : t.user.profile.gameStats.title} className="mt-6 min-w-0 lg:mt-8 lg:self-start">
+                        <section
+                            aria-label={isDaily ? t.user.profile.daily.title : t.user.profile.gameStats.title}
+                            className="mt-6 min-w-0 lg:mt-8 lg:self-start"
+                        >
                             {isDaily ? (
                                 <DailyProfileStats stats={dailyStats} locale={locale} t={t.user.profile.daily} />
                             ) : (
                                 <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 rounded-xl bg-muted/45 p-4 text-sm sm:p-5">
-                                    <DetailMetric label={t.user.profile.gameStats.gamesPlayed} value={lifetime.games_played.toLocaleString(locale)} />
-                                    <DetailMetric label={t.user.profile.gameStats.roundsPlayed} value={roundsPlayed.toLocaleString(locale)} />
-                                    <DetailMetric label={t.user.profile.gameStats.totalScore} value={lifetime.total_score.toLocaleString(locale)} />
-                                    <DetailMetric label={t.user.profile.gameStats.bestStreak} value={lifetime.highest_streak.toLocaleString(locale)} />
-                                    <DetailMetric label={t.user.profile.gameStats.averageStreak} value={lifetime.average_streak.toLocaleString(locale, { maximumFractionDigits: 1 })} />
+                                    <DetailMetric
+                                        label={t.user.profile.gameStats.gamesPlayed}
+                                        value={lifetime.games_played.toLocaleString(locale)}
+                                    />
+                                    <DetailMetric
+                                        label={t.user.profile.gameStats.roundsPlayed}
+                                        value={roundsPlayed.toLocaleString(locale)}
+                                    />
+                                    <DetailMetric
+                                        label={t.user.profile.gameStats.totalScore}
+                                        value={lifetime.total_score.toLocaleString(locale)}
+                                    />
+                                    <DetailMetric
+                                        label={t.user.profile.gameStats.bestStreak}
+                                        value={lifetime.highest_streak.toLocaleString(locale)}
+                                    />
+                                    <DetailMetric
+                                        label={t.user.profile.gameStats.averageStreak}
+                                        value={lifetime.average_streak.toLocaleString(locale, { maximumFractionDigits: 1 })}
+                                    />
                                     <DetailMetric label={t.user.profile.stats.playtime} value={formatDuration(activeTimeMs, locale)} />
                                 </dl>
                             )}
@@ -200,29 +253,31 @@ export default function UserProfileClient({
                 </div>
             </div>
 
-            {!isDaily && <div className="mt-6 rounded-lg border border-border bg-card/60 p-4 sm:p-5">
-                <ScoreSection
-                    title={t.user.profile.topGames.title}
-                    emptyText={t.user.profile.topGames.empty}
-                    games={bestScores}
-                    kind="top"
-                    locale={locale}
-                    templates={t.user.profile.topGames}
-                    showMoreText={t.user.profile.showMore}
-                />
-                <div aria-hidden="true" className="my-6 h-px bg-border/60" />
-                <ScoreSection
-                    title={t.user.profile.recentGames.title}
-                    emptyText={t.user.profile.recentGames.noGames}
-                    games={recentScores}
-                    kind="recent"
-                    locale={locale}
-                    templates={t.user.profile.topGames}
-                    showMoreText={t.user.profile.showMore}
-                    relativeDates
-                    generatedAt={generatedAt}
-                />
-            </div>}
+            {!isDaily && (
+                <div className="mt-6 rounded-lg border border-border bg-card/60 p-4 sm:p-5">
+                    <ScoreSection
+                        title={t.user.profile.topGames.title}
+                        emptyText={t.user.profile.topGames.empty}
+                        games={bestScores}
+                        kind="top"
+                        locale={locale}
+                        templates={t.user.profile.topGames}
+                        showMoreText={t.user.profile.showMore}
+                    />
+                    <div aria-hidden="true" className="my-6 h-px bg-border/60" />
+                    <ScoreSection
+                        title={t.user.profile.recentGames.title}
+                        emptyText={t.user.profile.recentGames.noGames}
+                        games={recentScores}
+                        kind="recent"
+                        locale={locale}
+                        templates={t.user.profile.topGames}
+                        showMoreText={t.user.profile.showMore}
+                        relativeDates
+                        generatedAt={generatedAt}
+                    />
+                </div>
+            )}
         </div>
     );
 }
@@ -239,7 +294,17 @@ interface ScoreSectionProps {
     generatedAt?: string;
 }
 
-function ScoreSection({ title, emptyText, games, kind, locale, templates, showMoreText, relativeDates = false, generatedAt }: ScoreSectionProps) {
+function ScoreSection({
+    title,
+    emptyText,
+    games,
+    kind,
+    locale,
+    templates,
+    showMoreText,
+    relativeDates = false,
+    generatedAt,
+}: ScoreSectionProps) {
     const [expanded, setExpanded] = useState(false);
     const visibleGames = expanded ? games : games.slice(0, 5);
     const isTopSection = kind === "top";
@@ -248,7 +313,11 @@ function ScoreSection({ title, emptyText, games, kind, locale, templates, showMo
         <section aria-label={title}>
             <div className="mb-3 flex items-center gap-2 px-1">
                 <SectionLabel className="shrink-0">{title}</SectionLabel>
-                {isTopSection && <span className="rounded-full bg-muted px-2 py-0.5 text-[0.7rem] font-medium tabular-nums text-muted-foreground">{games.length.toLocaleString(locale)}</span>}
+                {isTopSection && (
+                    <span className="rounded-full bg-muted px-2 py-0.5 text-[0.7rem] font-medium tabular-nums text-muted-foreground">
+                        {games.length.toLocaleString(locale)}
+                    </span>
+                )}
             </div>
 
             {games.length > 0 ? (
@@ -262,11 +331,21 @@ function ScoreSection({ title, emptyText, games, kind, locale, templates, showMo
                             const streakText = templates.streak.replace("{count}", game.streak.toLocaleString(locale));
                             const correctText = isContinuousVariant(game.variant)
                                 ? templates.correct.replace("{count}", game.correct_count.toLocaleString(locale))
-                                : templates.correctOf.replace("{correct}", game.correct_count.toLocaleString(locale)).replace("{total}", game.rounds_played.toLocaleString(locale));
+                                : templates.correctOf
+                                      .replace("{correct}", game.correct_count.toLocaleString(locale))
+                                      .replace("{total}", game.rounds_played.toLocaleString(locale));
                             const mainText = isLegacyDeath ? streakText : isLegacy ? pointsText : correctText;
-                            const dateText = relativeDates && generatedAt ? formatRelativeTime(endedAt, new Date(generatedAt), locale) : endedAt.toLocaleDateString(locale, { dateStyle: "medium" });
+                            const dateText =
+                                relativeDates && generatedAt
+                                    ? formatRelativeTime(endedAt, new Date(generatedAt), locale)
+                                    : endedAt.toLocaleDateString(locale, { dateStyle: "medium" });
                             const fullDateText = endedAt.toLocaleString(locale, { dateStyle: "full", timeStyle: "long" });
-                            const ppText = isLegacy ? "Legacy" : templates.pp.replace("{pp}", Number(game.pp).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }));
+                            const ppText = isLegacy
+                                ? "Legacy"
+                                : templates.pp.replace(
+                                      "{pp}",
+                                      Number(game.pp).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+                                  );
 
                             return (
                                 <Link
@@ -277,11 +356,19 @@ function ScoreSection({ title, emptyText, games, kind, locale, templates, showMo
                                     <div
                                         className={`flex items-center justify-center border-r border-border/35 ${isTopSection && index < 3 ? "bg-primary/15 text-primary" : "bg-background/15 text-muted-foreground"}`}
                                     >
-                                        {isTopSection ? <span className="text-sm font-bold tabular-nums">#{index + 1}</span> : <Clock3 aria-hidden="true" className="size-4" />}
+                                        {isTopSection ? (
+                                            <span className="text-sm font-bold tabular-nums">#{index + 1}</span>
+                                        ) : (
+                                            <Clock3 aria-hidden="true" className="size-4" />
+                                        )}
                                     </div>
 
                                     <div className="min-w-0 self-center px-3 py-2 sm:px-4">
-                                        <div className={`truncate text-sm font-semibold ${isLegacy && !isLegacyDeath && game.points < 0 ? "text-destructive" : "text-foreground"}`}>{mainText}</div>
+                                        <div
+                                            className={`truncate text-sm font-semibold ${isLegacy && !isLegacyDeath && game.points < 0 ? "text-destructive" : "text-foreground"}`}
+                                        >
+                                            {mainText}
+                                        </div>
                                         <div className="mt-0.5 truncate text-xs text-muted-foreground">
                                             {!isLegacy && <span className="hidden sm:inline">{pointsText} · </span>}
                                             <time dateTime={endedAt.toISOString()} title={fullDateText} className="cursor-help">
@@ -358,7 +445,15 @@ function DetailMetric({ label, value }: { label: string; value: string }) {
     );
 }
 
-function DailyProfileStats({ stats, locale, t }: { stats?: UserDailyStats | null; locale: string; t: Translations["user"]["profile"]["daily"] }) {
+function DailyProfileStats({
+    stats,
+    locale,
+    t,
+}: {
+    stats?: UserDailyStats | null;
+    locale: string;
+    t: Translations["user"]["profile"]["daily"];
+}) {
     return (
         <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 rounded-xl bg-muted/45 p-4 text-sm sm:p-5">
             <DetailMetric label={t.dailiesPlayed} value={(stats?.dailies_played ?? 0).toLocaleString(locale)} />
@@ -370,7 +465,15 @@ function DailyProfileStats({ stats, locale, t }: { stats?: UserDailyStats | null
     );
 }
 
-function DailyProfileCalendar({ stats, locale, t }: { stats?: UserDailyStats | null; locale: string; t: Translations["user"]["profile"]["daily"] }) {
+function DailyProfileCalendar({
+    stats,
+    locale,
+    t,
+}: {
+    stats?: UserDailyStats | null;
+    locale: string;
+    t: Translations["user"]["profile"]["daily"];
+}) {
     const calendar = stats?.calendar ?? [];
     const [selectedWeek, setSelectedWeek] = useState<string | null>(null);
     const [selectedMonth, setSelectedMonth] = useState<string | null>(null);
@@ -400,13 +503,23 @@ function DailyProfileCalendar({ stats, locale, t }: { stats?: UserDailyStats | n
     }
     const lastVisibleDate = [...visibleWeekDays].reverse().find((day) => day !== undefined)?.date ?? visibleWeek;
     const visibleWeekDate = new Date(`${lastVisibleDate}T00:00:00Z`);
-    const weekdays = Array.from({ length: 7 }, (_, index) => new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, index + 4))));
+    const weekdays = Array.from({ length: 7 }, (_, index) =>
+        new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 0, index + 4))),
+    );
     const visibleMonthDate = new Date(`${visibleMonth}-01T00:00:00Z`);
-    const monthDays = new Map((calendar.filter((day) => day.date.startsWith(visibleMonth))).map((day) => [Number(day.date.slice(-2)), day]));
+    const monthDays = new Map(calendar.filter((day) => day.date.startsWith(visibleMonth)).map((day) => [Number(day.date.slice(-2)), day]));
     const daysInMonth = new Date(Date.UTC(visibleMonthDate.getUTCFullYear(), visibleMonthDate.getUTCMonth() + 1, 0)).getUTCDate();
     const monthStartOffset = visibleMonthDate.getUTCDay();
     const calendarDayClass = (status: UserDailyStats["calendar"][number]["status"] | undefined) =>
-        status === "perfect" ? "bg-amber-400 text-black ring-2 ring-amber-400/40" : status === "played" ? "bg-emerald-500 text-white" : status === "missed" ? "bg-rose-500/15 text-white" : status === "today" ? "bg-background text-muted-foreground ring-1 ring-inset ring-border" : "text-muted-foreground/50";
+        status === "perfect"
+            ? "bg-amber-400 text-black ring-2 ring-amber-400/40"
+            : status === "played"
+              ? "bg-emerald-500 text-white"
+              : status === "missed"
+                ? "bg-rose-500/15 text-white"
+                : status === "today"
+                  ? "bg-background text-muted-foreground ring-1 ring-inset ring-border"
+                  : "text-muted-foreground/50";
 
     return (
         <div className="min-w-0 rounded-xl bg-muted/35 p-3 sm:p-4">
@@ -415,10 +528,17 @@ function DailyProfileCalendar({ stats, locale, t }: { stats?: UserDailyStats | n
             ) : (
                 <>
                     <div className="mb-1.5 flex items-center justify-between gap-2">
-                        <span className="text-[0.7rem] font-medium text-muted-foreground">{visibleWeekDate.toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })}</span>
+                        <span className="text-[0.7rem] font-medium text-muted-foreground">
+                            {visibleWeekDate.toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })}
+                        </span>
                         <Dialog open={isFullscreenOpen} onOpenChange={setIsFullscreenOpen}>
                             <DialogTrigger asChild>
-                                <button type="button" aria-label="Open fullscreen calendar" title="Open fullscreen calendar" className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary">
+                                <button
+                                    type="button"
+                                    aria-label="Open fullscreen calendar"
+                                    title="Open fullscreen calendar"
+                                    className="grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                                >
                                     <Expand aria-hidden="true" className="size-3.5" />
                                 </button>
                             </DialogTrigger>
@@ -437,7 +557,9 @@ function DailyProfileCalendar({ stats, locale, t }: { stats?: UserDailyStats | n
                                     >
                                         <ArrowLeft aria-hidden="true" className="size-4" />
                                     </button>
-                                    <h3 className="text-sm font-medium text-foreground">{visibleMonthDate.toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })}</h3>
+                                    <h3 className="text-sm font-medium text-foreground">
+                                        {visibleMonthDate.toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })}
+                                    </h3>
                                     <button
                                         type="button"
                                         aria-label="Next month"
@@ -449,17 +571,52 @@ function DailyProfileCalendar({ stats, locale, t }: { stats?: UserDailyStats | n
                                         <ArrowRight aria-hidden="true" className="size-4" />
                                     </button>
                                 </div>
-                                <div className="grid grid-cols-7 gap-2" role="grid" aria-label={visibleMonthDate.toLocaleDateString(locale, { month: "long", year: "numeric", timeZone: "UTC" })}>
-                                    {weekdays.map((weekday, index) => <span key={`${weekday}-${index}`} className="pb-1 text-center text-xs text-muted-foreground">{weekday}</span>)}
-                                    {Array.from({ length: monthStartOffset }, (_, index) => <span key={`month-blank-${index}`} aria-hidden="true" />)}
+                                <div
+                                    className="grid grid-cols-7 gap-2"
+                                    role="grid"
+                                    aria-label={visibleMonthDate.toLocaleDateString(locale, {
+                                        month: "long",
+                                        year: "numeric",
+                                        timeZone: "UTC",
+                                    })}
+                                >
+                                    {weekdays.map((weekday, index) => (
+                                        <span key={`${weekday}-${index}`} className="pb-1 text-center text-xs text-muted-foreground">
+                                            {weekday}
+                                        </span>
+                                    ))}
+                                    {Array.from({ length: monthStartOffset }, (_, index) => (
+                                        <span key={`month-blank-${index}`} aria-hidden="true" />
+                                    ))}
                                     {Array.from({ length: daysInMonth }, (_, index) => {
                                         const dayNumber = index + 1;
                                         const day = monthDays.get(dayNumber);
                                         const date = `${visibleMonth}-${String(dayNumber).padStart(2, "0")}`;
-                                        const statusLabel = day ? (day.status === "perfect" ? t.perfect : day.status === "played" ? t.played : day.status === "today" ? t.today : t.missed) : null;
-                                        const dateLabel = new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, { dateStyle: "full", timeZone: "UTC" });
+                                        const statusLabel = day
+                                            ? day.status === "perfect"
+                                                ? t.perfect
+                                                : day.status === "played"
+                                                  ? t.played
+                                                  : day.status === "today"
+                                                    ? t.today
+                                                    : t.missed
+                                            : null;
+                                        const dateLabel = new Date(`${date}T00:00:00Z`).toLocaleDateString(locale, {
+                                            dateStyle: "full",
+                                            timeZone: "UTC",
+                                        });
                                         const label = statusLabel ? `${dateLabel}: ${statusLabel}` : dateLabel;
-                                        return <span key={date} role="gridcell" aria-label={label} title={label} className={`mx-auto grid size-9 place-items-center rounded-full text-sm font-medium tabular-nums ${calendarDayClass(day?.status)}`}>{dayNumber}</span>;
+                                        return (
+                                            <span
+                                                key={date}
+                                                role="gridcell"
+                                                aria-label={label}
+                                                title={label}
+                                                className={`mx-auto grid size-9 place-items-center rounded-full text-sm font-medium tabular-nums ${calendarDayClass(day?.status)}`}
+                                            >
+                                                {dayNumber}
+                                            </span>
+                                        );
                                     })}
                                 </div>
                             </DialogContent>
@@ -477,12 +634,36 @@ function DailyProfileCalendar({ stats, locale, t }: { stats?: UserDailyStats | n
                             <ArrowLeft aria-hidden="true" className="size-3.5" />
                         </button>
                         <div className="grid grid-cols-7 gap-x-0.5" role="grid" aria-label="Daily challenge week">
-                            {weekdays.map((weekday, index) => <span key={`${weekday}-${index}`} className="truncate pb-1 text-center text-[0.55rem] text-muted-foreground">{weekday}</span>)}
+                            {weekdays.map((weekday, index) => (
+                                <span
+                                    key={`${weekday}-${index}`}
+                                    className="truncate pb-1 text-center text-[0.55rem] text-muted-foreground"
+                                >
+                                    {weekday}
+                                </span>
+                            ))}
                             {visibleWeekDays.map((day, index) => {
                                 if (!day) return <span key={`empty-${index}`} aria-hidden="true" />;
-                                const statusLabel = day.status === "perfect" ? t.perfect : day.status === "played" ? t.played : day.status === "today" ? t.today : t.missed;
+                                const statusLabel =
+                                    day.status === "perfect"
+                                        ? t.perfect
+                                        : day.status === "played"
+                                          ? t.played
+                                          : day.status === "today"
+                                            ? t.today
+                                            : t.missed;
                                 const dayNumber = Number(day.date.slice(-2));
-                                return <span key={day.date} role="gridcell" aria-label={`${new Date(`${day.date}T00:00:00Z`).toLocaleDateString(locale, { dateStyle: "full", timeZone: "UTC" })}: ${statusLabel}`} title={`${day.date}: ${statusLabel}`} className={`mx-auto grid size-6 place-items-center rounded-full text-[0.65rem] font-medium tabular-nums ${calendarDayClass(day.status)}`}>{dayNumber}</span>;
+                                return (
+                                    <span
+                                        key={day.date}
+                                        role="gridcell"
+                                        aria-label={`${new Date(`${day.date}T00:00:00Z`).toLocaleDateString(locale, { dateStyle: "full", timeZone: "UTC" })}: ${statusLabel}`}
+                                        title={`${day.date}: ${statusLabel}`}
+                                        className={`mx-auto grid size-6 place-items-center rounded-full text-[0.65rem] font-medium tabular-nums ${calendarDayClass(day.status)}`}
+                                    >
+                                        {dayNumber}
+                                    </span>
+                                );
                             })}
                         </div>
                         <button
@@ -502,7 +683,17 @@ function DailyProfileCalendar({ stats, locale, t }: { stats?: UserDailyStats | n
     );
 }
 
-function RankHistory({ title, peakTemplate, points, locale }: { title: string; peakTemplate: string; points: UserRankHistoryPoint[]; locale: string }) {
+function RankHistory({
+    title,
+    peakTemplate,
+    points,
+    locale,
+}: {
+    title: string;
+    peakTemplate: string;
+    points: UserRankHistoryPoint[];
+    locale: string;
+}) {
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
 
     if (points.length === 0) return null;
@@ -516,7 +707,10 @@ function RankHistory({ title, peakTemplate, points, locale }: { title: string; p
         x: points.length === 1 ? 50 : (index / (points.length - 1)) * 100,
         y: range === 0 ? 20 : 5 + ((point.rank - bestRank) / range) * 30,
     }));
-    const linePath = points.length === 1 ? "M 0 20 L 100 20" : coordinates.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" ");
+    const linePath =
+        points.length === 1
+            ? "M 0 20 L 100 20"
+            : coordinates.map((point, index) => `${index === 0 ? "M" : "L"} ${point.x.toFixed(2)} ${point.y.toFixed(2)}`).join(" ");
     const areaPath = `${linePath} L 100 40 L 0 40 Z`;
     const firstDate = new Date(points[0].recorded_at);
     const lastDate = new Date(points[points.length - 1].recorded_at);
@@ -544,7 +738,13 @@ function RankHistory({ title, peakTemplate, points, locale }: { title: string; p
                 }}
                 onPointerLeave={() => setHoveredIndex(null)}
             >
-                <svg aria-label={title} role="img" viewBox="0 0 100 40" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible">
+                <svg
+                    aria-label={title}
+                    role="img"
+                    viewBox="0 0 100 40"
+                    preserveAspectRatio="none"
+                    className="absolute inset-0 size-full overflow-visible"
+                >
                     <defs>
                         <linearGradient id="rank-history-fill" x1="0" y1="0" x2="0" y2="1">
                             <stop offset="0%" stopColor="currentColor" stopOpacity="0.24" />
@@ -555,14 +755,18 @@ function RankHistory({ title, peakTemplate, points, locale }: { title: string; p
                     <path d={linePath} fill="none" stroke="currentColor" strokeWidth="1.35" vectorEffect="non-scaling-stroke" />
                 </svg>
                 {hoveredPoint && hoveredCoordinate && (
-                    <div className="pointer-events-none absolute size-0" style={{ left: `${hoveredCoordinate.x}%`, top: `${(hoveredCoordinate.y / 40) * 100}%` }}>
+                    <div
+                        className="pointer-events-none absolute size-0"
+                        style={{ left: `${hoveredCoordinate.x}%`, top: `${(hoveredCoordinate.y / 40) * 100}%` }}
+                    >
                         <span className="absolute left-1/2 top-1/2 size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary ring-2 ring-card" />
                         <span
                             className={`absolute whitespace-nowrap rounded-md bg-popover px-2 py-1 text-[0.7rem] font-medium tabular-nums text-popover-foreground shadow-md ${
                                 hoveredCoordinate.y > 20 ? "bottom-2.5" : "top-2.5"
                             } ${hoveredCoordinate.x < 15 ? "left-0" : hoveredCoordinate.x > 85 ? "right-0" : "left-1/2 -translate-x-1/2"}`}
                         >
-                            #{hoveredPoint.rank.toLocaleString(locale)} · {new Date(hoveredPoint.recorded_at).toLocaleDateString(locale, { month: "short", day: "numeric" })}
+                            #{hoveredPoint.rank.toLocaleString(locale)} ·{" "}
+                            {new Date(hoveredPoint.recorded_at).toLocaleDateString(locale, { month: "short", day: "numeric" })}
                         </span>
                     </div>
                 )}
@@ -573,7 +777,12 @@ function RankHistory({ title, peakTemplate, points, locale }: { title: string; p
 
 function formatDuration(milliseconds: bigint, locale: string): string {
     const totalMilliseconds = Number(milliseconds);
-    const value = totalMilliseconds < 60_000 ? totalMilliseconds / 1_000 : totalMilliseconds < 3_600_000 ? totalMilliseconds / 60_000 : totalMilliseconds / 3_600_000;
+    const value =
+        totalMilliseconds < 60_000
+            ? totalMilliseconds / 1_000
+            : totalMilliseconds < 3_600_000
+              ? totalMilliseconds / 60_000
+              : totalMilliseconds / 3_600_000;
     const unit = totalMilliseconds < 60_000 ? "s" : totalMilliseconds < 3_600_000 ? "m" : "h";
     return `${value.toLocaleString(locale, { maximumFractionDigits: 1 })}${unit}`;
 }

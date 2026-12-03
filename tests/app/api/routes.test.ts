@@ -47,7 +47,16 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-    for (const mockedFunction of [validateApiKeyMock, getTopPlayersMock, searchUsersMock, getUserByIdMock, getUserStatsMock, getUserLatestGamesMock, getUserGamesCountMock, getHighestStatsMock]) {
+    for (const mockedFunction of [
+        validateApiKeyMock,
+        getTopPlayersMock,
+        searchUsersMock,
+        getUserByIdMock,
+        getUserStatsMock,
+        getUserLatestGamesMock,
+        getUserGamesCountMock,
+        getHighestStatsMock,
+    ]) {
         mockedFunction.mockClear();
     }
     validateApiKeyMock.mockImplementation(async () => 123);
@@ -80,7 +89,9 @@ describe("API route parameter defaults", () => {
     });
 
     test("passes the requested stats variant through", async () => {
-        const response = await userStatsGet(request("/api/users/123/stats?variant=survival"), { params: Promise.resolve({ userId: "123" }) });
+        const response = await userStatsGet(request("/api/users/123/stats?variant=survival"), {
+            params: Promise.resolve({ userId: "123" }),
+        });
         expect(response.status).toBe(200);
         expect(getUserStatsMock).toHaveBeenCalledWith(123, "survival");
     });

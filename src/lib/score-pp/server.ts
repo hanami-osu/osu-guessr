@@ -1,18 +1,54 @@
 import { z } from "zod";
 import { finishGameSession, getRoundDifficultySnapshot } from "@/lib/game/server";
-import { GameMode, type DatabaseGameSession, type GameRoundResult, type GameRunType, type GameVariant, type PersistedGameRound } from "@/actions/types";
-import type { ScorePpPairSnapshot, ScorePpPublicPair, ScorePpPublicScore, ScorePpResolution, ScorePpRoundLoad, ScorePpRunEndResult, ScorePpRunState, ScorePpScoreSnapshot } from "./types";
+import {
+    GameMode,
+    type DatabaseGameSession,
+    type GameRoundResult,
+    type GameRunType,
+    type GameVariant,
+    type PersistedGameRound,
+} from "@/actions/types";
+import type {
+    ScorePpPairSnapshot,
+    ScorePpPublicPair,
+    ScorePpPublicScore,
+    ScorePpResolution,
+    ScorePpRoundLoad,
+    ScorePpRunEndResult,
+    ScorePpRunState,
+    ScorePpScoreSnapshot,
+} from "./types";
 import { getBeatmapMaxCombo } from "./beatmap-max-combo";
 import { getStoredScorePpPairsByIds, selectStoredScorePpPair } from "./store";
 import { calculateArcadeScore } from "@/lib/game/arcade-score";
 import { catchUpDailyRounds } from "@/lib/game/daily-timing";
 import { CURRENT_PP_VERSION, CURRENT_RULESET_VERSION } from "@/lib/game/versioning";
 import { DAILY_ROUNDS, GAME_VARIANTS, MAX_ROUNDS, getRoundTime, getVariantLives, isContinuousVariant } from "@/app/games/config";
-import { acquireGameSessionLock, deleteGameSession, readOwnedGameSession, releaseGameSessionLock, writeGameSession } from "@/lib/game/session-storage";
-import { getMultiplayerRoundState, getOrCreateMultiplayerRound, normalizeLobbyCode, readMultiplayerLobby, requireActiveMultiplayerLobby, updateMultiplayerProgress, withMultiplayerUserLock } from "@/lib/multiplayer/multiplayer";
+import {
+    acquireGameSessionLock,
+    deleteGameSession,
+    readOwnedGameSession,
+    releaseGameSessionLock,
+    writeGameSession,
+} from "@/lib/game/session-storage";
+import {
+    getMultiplayerRoundState,
+    getOrCreateMultiplayerRound,
+    normalizeLobbyCode,
+    readMultiplayerLobby,
+    requireActiveMultiplayerLobby,
+    updateMultiplayerProgress,
+    withMultiplayerUserLock,
+} from "@/lib/multiplayer/multiplayer";
 import { prisma } from "@/lib/database/prisma";
 import { env } from "@/lib/infra/env";
-import { DAILY_CHALLENGE_ALREADY_PLAYED, DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED, getDailyChallengeDay, getDailyDate, DAILY_ROUND_TIME } from "@/lib/game/daily";
+import {
+    DAILY_CHALLENGE_ALREADY_PLAYED,
+    DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED,
+    getDailyChallengeDay,
+    getDailyDate,
+    DAILY_ROUND_TIME,
+} from "@/lib/game/daily";
 
 import { Prisma } from "@/generated/prisma/client";
 import { acquireRedisLock, releaseRedisLock } from "@/lib/infra/redis-lock-core";
@@ -55,7 +91,9 @@ function getRoundExclusions(run: DatabaseGameSession, requested: { scoreIds: str
 }
 
 async function hidePp(score: ScorePpScoreSnapshot): Promise<ScorePpPublicScore> {
-    const beatmap = score.beatmap.maxCombo ? score.beatmap : { ...score.beatmap, maxCombo: await getBeatmapMaxCombo(score.beatmap.beatmapId) };
+    const beatmap = score.beatmap.maxCombo
+        ? score.beatmap
+        : { ...score.beatmap, maxCombo: await getBeatmapMaxCombo(score.beatmap.beatmapId) };
 
     return {
         sourceScoreId: score.sourceScoreId,
@@ -184,15 +222,21 @@ async function getResolution(run: DatabaseGameSession): Promise<ScorePpResolutio
 
 function isTerminalRound(run: DatabaseGameSession): boolean {
     const roundLimit = run.run_type === "daily" ? DAILY_ROUNDS : MAX_ROUNDS;
-    return (run.variant === "classic" && run.current_round >= roundLimit) || (isContinuousVariant(run.variant) && getMistakes(run) >= getVariantLives(run.variant));
+    return (
+        (run.variant === "classic" && run.current_round >= roundLimit) ||
+        (isContinuousVariant(run.variant) && getMistakes(run) >= getVariantLives(run.variant))
+    );
 }
 
 async function toRunState(run: DatabaseGameSession, allSubmitted = true): Promise<ScorePpRunState> {
     const withholdingCurrentRound = run.has_guessed_current_round && !allSubmitted;
-    const previousRounds = withholdingCurrentRound ? run.round_history.filter((round) => round.round_number < run.current_round) : run.round_history;
+    const previousRounds = withholdingCurrentRound
+        ? run.round_history.filter((round) => round.round_number < run.current_round)
+        : run.round_history;
     const terminal = !withholdingCurrentRound && !run.is_active && !run.end_pending;
     const saved = terminal && run.pp !== undefined;
-    const pairSnapshot = run.current_item_id > 0 && (run.is_active || run.has_guessed_current_round) ? (run.current_score_pp_pair ?? null) : null;
+    const pairSnapshot =
+        run.current_item_id > 0 && (run.is_active || run.has_guessed_current_round) ? (run.current_score_pp_pair ?? null) : null;
     const pair = pairSnapshot ? await toPublicPair(pairSnapshot) : null;
     const resolution = run.has_guessed_current_round && !withholdingCurrentRound ? await getResolution(run) : null;
 
@@ -261,15 +305,26 @@ async function acquireRunLock(sessionId: string): Promise<{ key: string; token: 
     return lock;
 }
 
-export async function startScorePpRunForUser(userId: number, variant: GameVariant, multiplayerLobbyCode?: string, requestedRunType: GameRunType = "standard"): Promise<string> {
+export async function startScorePpRunForUser(
+    userId: number,
+    variant: GameVariant,
+    multiplayerLobbyCode?: string,
+    requestedRunType: GameRunType = "standard",
+): Promise<string> {
     const start = () => startScorePpSession(userId, variant, multiplayerLobbyCode, requestedRunType);
     return multiplayerLobbyCode ? withMultiplayerUserLock(userId, start) : start();
 }
 
-async function startScorePpSession(userId: number, variant: GameVariant, multiplayerLobbyCode: string | undefined, requestedRunType: GameRunType): Promise<string> {
+async function startScorePpSession(
+    userId: number,
+    variant: GameVariant,
+    multiplayerLobbyCode: string | undefined,
+    requestedRunType: GameRunType,
+): Promise<string> {
     const parsedVariant = variantSchema.parse(variant);
     const runType = z.enum(["standard", "daily"]).parse(requestedRunType);
-    if (runType === "daily" && (parsedVariant !== "classic" || multiplayerLobbyCode)) throw new Error("Daily challenges are available in single-player Classic mode only");
+    if (runType === "daily" && (parsedVariant !== "classic" || multiplayerLobbyCode))
+        throw new Error("Daily challenges are available in single-player Classic mode only");
 
     const lobbyCode = multiplayerLobbyCode ? normalizeLobbyCode(multiplayerLobbyCode) : undefined;
     const lobby = lobbyCode ? await requireActiveMultiplayerLobby(lobbyCode, userId, GameMode.ScorePp, parsedVariant) : null;
@@ -357,12 +412,18 @@ async function startScorePpSession(userId: number, variant: GameVariant, multipl
             }
         } catch (error) {
             await deleteGameSession(sessionId);
-            if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") throw new Error(DAILY_CHALLENGE_ALREADY_PLAYED);
+            if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002")
+                throw new Error(DAILY_CHALLENGE_ALREADY_PLAYED);
             throw error;
         }
     }
     if (lobbyCode) {
-        await updateMultiplayerProgress(lobbyCode, userId, { points: 0, round: 1, scoreSessionId: sessionId, finished: false }, lobby!.matchId);
+        await updateMultiplayerProgress(
+            lobbyCode,
+            userId,
+            { points: 0, round: 1, scoreSessionId: sessionId, finished: false },
+            lobby!.matchId,
+        );
     }
     return sessionId;
 }
@@ -398,7 +459,13 @@ async function persistScorePpDailyChallenge(dailyDate: Date, pairs: ScorePpPairS
             const roundNumber = index + 1;
             const scheduledPair = {
                 ...pair,
-                difficultySnapshot: await getRoundDifficultySnapshot(GameMode.ScorePp, "score_pair", pair.id, CURRENT_RULESET_VERSION, CURRENT_PP_VERSION),
+                difficultySnapshot: await getRoundDifficultySnapshot(
+                    GameMode.ScorePp,
+                    "score_pair",
+                    pair.id,
+                    CURRENT_RULESET_VERSION,
+                    CURRENT_PP_VERSION,
+                ),
             };
             return {
                 roundNumber,
@@ -413,7 +480,9 @@ async function persistScorePpDailyChallenge(dailyDate: Date, pairs: ScorePpPairS
 
     const challengeId = crypto.randomUUID();
     return prisma.$transaction(async (transaction) => {
-        const uniqueKey: Prisma.GameChallengeWhereUniqueInput = { dailyDate_gameMode_variant: { dailyDate, gameMode: GameMode.ScorePp, variant: "classic" } };
+        const uniqueKey: Prisma.GameChallengeWhereUniqueInput = {
+            dailyDate_gameMode_variant: { dailyDate, gameMode: GameMode.ScorePp, variant: "classic" },
+        };
         const existing = overwrite ? await transaction.gameChallenge.findUnique({ where: uniqueKey, select: { id: true } }) : null;
         if (existing) {
             await transaction.gameChallengeRound.deleteMany({ where: { challengeId: existing.id } });
@@ -443,7 +512,9 @@ async function persistScorePpDailyChallenge(dailyDate: Date, pairs: ScorePpPairS
 }
 
 async function getOrCreateDailyScorePpChallenge(dailyDate: Date) {
-    const where: Prisma.GameChallengeWhereUniqueInput = { dailyDate_gameMode_variant: { dailyDate, gameMode: GameMode.ScorePp, variant: "classic" } };
+    const where: Prisma.GameChallengeWhereUniqueInput = {
+        dailyDate_gameMode_variant: { dailyDate, gameMode: GameMode.ScorePp, variant: "classic" },
+    };
     const existing = await prisma.gameChallenge.findUnique({ where });
     if (existing) return existing;
     const lock = await acquireRedisLock(`daily_score_pp:${dailyDate.toISOString().slice(0, 10)}`, 60_000);
@@ -451,21 +522,44 @@ async function getOrCreateDailyScorePpChallenge(dailyDate: Date) {
     try {
         const ready = await prisma.gameChallenge.findUnique({ where });
         if (ready) return ready;
-        const recent = env.DEBUG_DAILY_REUSE_CHECK ? await prisma.gameChallenge.findMany({ where: { challengeType: "daily", gameMode: GameMode.ScorePp, dailyDate: { gte: new Date(dailyDate.getTime() - 7 * 86_400_000), lt: dailyDate } }, select: { id: true } }) : [];
-        const used = recent.length ? await prisma.gameChallengeRound.findMany({ where: { challengeId: { in: recent.map(challenge => challenge.id) }, itemType: "score_pair" }, select: { itemId: true } }) : [];
+        const recent = env.DEBUG_DAILY_REUSE_CHECK
+            ? await prisma.gameChallenge.findMany({
+                  where: {
+                      challengeType: "daily",
+                      gameMode: GameMode.ScorePp,
+                      dailyDate: { gte: new Date(dailyDate.getTime() - 7 * 86_400_000), lt: dailyDate },
+                  },
+                  select: { id: true },
+              })
+            : [];
+        const used = recent.length
+            ? await prisma.gameChallengeRound.findMany({
+                  where: { challengeId: { in: recent.map((challenge) => challenge.id) }, itemType: "score_pair" },
+                  select: { itemId: true },
+              })
+            : [];
         const pairs: ScorePpPairSnapshot[] = [];
-        const excluded = { pairIds: new Set(used.map(round => round.itemId)), scoreIds: new Set<string>(), userIds: new Set<number>(), beatmapIds: new Set<number>() };
+        const excluded = {
+            pairIds: new Set(used.map((round) => round.itemId)),
+            scoreIds: new Set<string>(),
+            userIds: new Set<number>(),
+            beatmapIds: new Set<number>(),
+        };
         for (let round = 1; round <= DAILY_ROUNDS; round++) {
             const pair = await selectStoredScorePpPair(round, excluded, pairs[0]?.batchId);
             if (!pair || excluded.pairIds.has(pair.id)) throw new Error("Not enough unused Score pp pairs for today's daily");
             pairs.push(pair);
             excluded.pairIds.add(pair.id);
             for (const score of [pair.left, pair.right]) {
-                excluded.scoreIds.add(score.sourceScoreId); excluded.userIds.add(score.player.userId); excluded.beatmapIds.add(score.beatmap.beatmapId);
+                excluded.scoreIds.add(score.sourceScoreId);
+                excluded.userIds.add(score.player.userId);
+                excluded.beatmapIds.add(score.beatmap.beatmapId);
             }
         }
         return await persistScorePpDailyChallenge(dailyDate, pairs, false);
-    } finally { await releaseRedisLock(lock); }
+    } finally {
+        await releaseRedisLock(lock);
+    }
 }
 
 async function getScheduledDailyScorePpPair(challengeId: string, roundNumber: number): Promise<ScorePpPairSnapshot> {
@@ -490,7 +584,12 @@ async function getScheduledDailyScorePpPair(challengeId: string, roundNumber: nu
     return pair as ScorePpPairSnapshot;
 }
 
-export async function getScorePpRoundForUser(userId: number, sessionId: string, round: number, exclusions: { scoreIds: string[]; userIds: number[]; beatmapIds: number[] }): Promise<ScorePpRoundLoad> {
+export async function getScorePpRoundForUser(
+    userId: number,
+    sessionId: string,
+    round: number,
+    exclusions: { scoreIds: string[]; userIds: number[]; beatmapIds: number[] },
+): Promise<ScorePpRoundLoad> {
     const parsedSessionId = sessionIdSchema.parse(sessionId);
     const parsedRound = roundSchema.parse(round);
     const parsedExclusions = exclusionsSchema.parse(exclusions);
@@ -501,7 +600,8 @@ export async function getScorePpRoundForUser(userId: number, sessionId: string, 
         const expectedRound = run.round_history.length + 1;
         if (parsedRound !== expectedRound) throw new Error("Unexpected Score PP round");
         const multiplayerLobby = await getCurrentMultiplayerLobby(run);
-        if (multiplayerLobby?.battleRoyale && run.has_guessed_current_round && isTerminalRound(run)) throw new Error("Your competitive run has ended");
+        if (multiplayerLobby?.battleRoyale && run.has_guessed_current_round && isTerminalRound(run))
+            throw new Error("Your competitive run has ended");
         if (!multiplayerLobby?.battleRoyale && parsedRound > 10_000) throw new Error("Unexpected Score PP round");
 
         if (run.multiplayer_lobby_id && run.has_guessed_current_round) {
@@ -525,8 +625,12 @@ export async function getScorePpRoundForUser(userId: number, sessionId: string, 
         }
 
         // Multiplayer selection belongs to the shared pool. A survivor's history covers every live round.
-        const exclusions = getRoundExclusions(run, multiplayerLobby?.battleRoyale ? { scoreIds: [], userIds: [], beatmapIds: [] } : parsedExclusions);
-        const scheduledPair = run.run_type === "daily" && run.challenge_id ? await getScheduledDailyScorePpPair(run.challenge_id, parsedRound) : null;
+        const exclusions = getRoundExclusions(
+            run,
+            multiplayerLobby?.battleRoyale ? { scoreIds: [], userIds: [], beatmapIds: [] } : parsedExclusions,
+        );
+        const scheduledPair =
+            run.run_type === "daily" && run.challenge_id ? await getScheduledDailyScorePpPair(run.challenge_id, parsedRound) : null;
         const selectPair = async () => {
             let pair =
                 scheduledPair ??
@@ -549,11 +653,17 @@ export async function getScorePpRoundForUser(userId: number, sessionId: string, 
             if (!pair) return null;
             return {
                 ...pair,
-                difficultySnapshot: pair.difficultySnapshot ?? (await getRoundDifficultySnapshot(GameMode.ScorePp, "score_pair", pair.id, run.ruleset_version, run.pp_version)),
+                difficultySnapshot:
+                    pair.difficultySnapshot ??
+                    (await getRoundDifficultySnapshot(GameMode.ScorePp, "score_pair", pair.id, run.ruleset_version, run.pp_version)),
             };
         };
         const selectedPair = run.multiplayer_lobby_id
-            ? await getOrCreateMultiplayerRound<ScorePpPairSnapshot | null>(`${normalizeLobbyCode(run.multiplayer_lobby_id)}:${run.multiplayer_match_id}`, parsedRound, selectPair)
+            ? await getOrCreateMultiplayerRound<ScorePpPairSnapshot | null>(
+                  `${normalizeLobbyCode(run.multiplayer_lobby_id)}:${run.multiplayer_match_id}`,
+                  parsedRound,
+                  selectPair,
+              )
             : await selectPair();
         const pair = selectedPair ? { ...selectedPair, difficultySnapshot: selectedPair.difficultySnapshot ?? 1 } : null;
         if (!pair) {
@@ -570,7 +680,10 @@ export async function getScorePpRoundForUser(userId: number, sessionId: string, 
             };
         }
 
-        const startedAt = parsedRound === 1 && multiplayerLobby?.startAt !== null && multiplayerLobby?.startAt !== undefined ? multiplayerLobby.startAt : Date.now();
+        const startedAt =
+            parsedRound === 1 && multiplayerLobby?.startAt !== null && multiplayerLobby?.startAt !== undefined
+                ? multiplayerLobby.startAt
+                : Date.now();
         const nextRun: DatabaseGameSession = {
             ...run,
             current_round: parsedRound,
@@ -619,7 +732,11 @@ export async function resumeScorePpRunForUser(userId: number, sessionId: string)
         recoveredRun = run;
         const allSubmitted = await isCurrentRoundRevealed(run, userId);
         if (allSubmitted && (run.end_pending || (run.is_active && run.has_guessed_current_round && isTerminalRound(run)))) {
-            await finishGameSession(parsedSessionId, userId, isContinuousVariant(run.variant) && isTerminalRound(run) ? "failed" : run.end_reason);
+            await finishGameSession(
+                parsedSessionId,
+                userId,
+                isContinuousVariant(run.variant) && isTerminalRound(run) ? "failed" : run.end_reason,
+            );
             run = await readOwnedRun(parsedSessionId, userId);
         }
         return await toRunState(run, allSubmitted);
@@ -659,7 +776,8 @@ export async function submitScorePpGuessForUser(
     const parsedSelectedScoreId = scoreIdSchema.parse(selectedScoreId);
     const parsedSubmissionType = submissionTypeSchema.parse(submissionType);
     if (parsedSubmissionType === "guess" && !parsedSelectedScoreId) throw new Error("A score choice is required");
-    if (parsedSubmissionType !== "guess" && parsedSelectedScoreId) throw new Error("Skip and timeout submissions cannot include a score choice");
+    if (parsedSubmissionType !== "guess" && parsedSelectedScoreId)
+        throw new Error("Skip and timeout submissions cannot include a score choice");
 
     const lock = await acquireRunLock(parsedSessionId);
     let submittedRun: DatabaseGameSession | null = null;
@@ -670,7 +788,11 @@ export async function submitScorePpGuessForUser(
 
         const pair = run.current_score_pp_pair;
         if (!pair || pair.id !== parsedPairId) throw new Error("Score pair is no longer available");
-        if (parsedSelectedScoreId && parsedSelectedScoreId !== pair.left.sourceScoreId && parsedSelectedScoreId !== pair.right.sourceScoreId) {
+        if (
+            parsedSelectedScoreId &&
+            parsedSelectedScoreId !== pair.left.sourceScoreId &&
+            parsedSelectedScoreId !== pair.right.sourceScoreId
+        ) {
             throw new Error("Selected score does not belong to this pair");
         }
 
@@ -686,7 +808,8 @@ export async function submitScorePpGuessForUser(
         const responseTimeMs = Math.min(elapsedMs, roundTimeMs);
         const timeLeft = Math.max(0, roundTime - Math.floor(elapsedMs / 1000));
         const higher = pair.left.pp > pair.right.pp ? pair.left : pair.right;
-        const selected = selectedScoreId === pair.left.sourceScoreId ? pair.left : selectedScoreId === pair.right.sourceScoreId ? pair.right : null;
+        const selected =
+            selectedScoreId === pair.left.sourceScoreId ? pair.left : selectedScoreId === pair.right.sourceScoreId ? pair.right : null;
         const correct = resultType === "guess" && selectedScoreId === higher.sourceScoreId;
         const pointsEarned = calculateArcadeScore(correct, timeLeft, run.current_streak);
         const nextStreak = correct ? run.current_streak + 1 : 0;
@@ -755,7 +878,10 @@ export async function submitScorePpGuessForUser(
         }
 
         const allSubmitted = await isCurrentRoundRevealed(nextRun, userId);
-        const runPp = terminal && allSubmitted ? await finishGameSession(parsedSessionId, userId, isContinuousVariant(run.variant) ? "failed" : undefined) : undefined;
+        const runPp =
+            terminal && allSubmitted
+                ? await finishGameSession(parsedSessionId, userId, isContinuousVariant(run.variant) ? "failed" : undefined)
+                : undefined;
         if (!allSubmitted) return null;
 
         return {

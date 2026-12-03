@@ -26,7 +26,9 @@ export default function DailySection() {
     const [manualDailyMode, setManualDailyMode] = useState("background");
     const [ignoreDailyRepetition, setIgnoreDailyRepetition] = useState(false);
     const [manualDailySearches, setManualDailySearches] = useState<string[]>(Array(DAILY_ROUNDS).fill(""));
-    const [manualDailySearchResults, setManualDailySearchResults] = useState<ManualDailyOption[][]>(Array.from({ length: DAILY_ROUNDS }, () => []));
+    const [manualDailySearchResults, setManualDailySearchResults] = useState<ManualDailyOption[][]>(
+        Array.from({ length: DAILY_ROUNDS }, () => []),
+    );
     const [manualDailySelections, setManualDailySelections] = useState<string[]>(Array(DAILY_ROUNDS).fill(""));
     const [searchingDailyRounds, setSearchingDailyRounds] = useState<boolean[]>(Array(DAILY_ROUNDS).fill(false));
     const [activeDailyRound, setActiveDailyRound] = useState<number | null>(null);
@@ -40,7 +42,15 @@ export default function DailySection() {
     const handleSetManualDaily = async (overwrite = false) => {
         setIsSaving(true);
         try {
-            toast({ title: await setManualDailyChallenge(manualDailyDate, manualDailyMode, ignoreDailyRepetition, manualDailySelections.map(Number), overwrite) });
+            toast({
+                title: await setManualDailyChallenge(
+                    manualDailyDate,
+                    manualDailyMode,
+                    ignoreDailyRepetition,
+                    manualDailySelections.map(Number),
+                    overwrite,
+                ),
+            });
             setDailyOverwriteRequest(null);
         } catch (error) {
             if (error instanceof Error && error.message.includes(DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED)) {
@@ -83,7 +93,9 @@ export default function DailySection() {
                     })
                     .finally(() => {
                         if (dailySearchRequestIds.current[roundIndex] === requestId) {
-                            setSearchingDailyRounds((current) => current.map((searching, index) => (index === roundIndex ? false : searching)));
+                            setSearchingDailyRounds((current) =>
+                                current.map((searching, index) => (index === roundIndex ? false : searching)),
+                            );
                         }
                     });
             }, 180);
@@ -121,7 +133,11 @@ export default function DailySection() {
         }
         const [, day, month, year] = match;
         const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
-        setManualDailyDateIso(date.getUTCFullYear() === Number(year) && date.getUTCMonth() === Number(month) - 1 && date.getUTCDate() === Number(day) ? `${year}-${month}-${day}` : "");
+        setManualDailyDateIso(
+            date.getUTCFullYear() === Number(year) && date.getUTCMonth() === Number(month) - 1 && date.getUTCDate() === Number(day)
+                ? `${year}-${month}-${day}`
+                : "",
+        );
     };
 
     const updateManualDailyDateFromPicker = (value: string) => {
@@ -134,8 +150,14 @@ export default function DailySection() {
     const hasFiveUniqueDailyItems = manualDailySelections.every(Boolean) && new Set(manualDailySelections).size === DAILY_ROUNDS;
 
     return (
-        <AdminSection title="Daily challenge" description="Days without a scheduled challenge are picked automatically from the middle difficulty band. Schedule one here to choose the five rounds yourself.">
-            <AdminGroup title="Schedule a challenge" description="Choose five exact rounds for a future date. Challenges cannot be set for today or an earlier UTC date.">
+        <AdminSection
+            title="Daily challenge"
+            description="Days without a scheduled challenge are picked automatically from the middle difficulty band. Schedule one here to choose the five rounds yourself."
+        >
+            <AdminGroup
+                title="Schedule a challenge"
+                description="Choose five exact rounds for a future date. Challenges cannot be set for today or an earlier UTC date."
+            >
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className="space-y-2">
                         <Label htmlFor="manual-daily-date">Date (dd/mm/yyyy)</Label>
@@ -196,7 +218,9 @@ export default function DailySection() {
                     <div className="grid gap-4 sm:grid-cols-2">
                         {manualDailySearches.map((searchText, roundIndex) => {
                             const otherSelections = new Set(manualDailySelections.filter((_, index) => index !== roundIndex));
-                            const options = manualDailySearchResults[roundIndex].filter((option) => !otherSelections.has(String(option.id)));
+                            const options = manualDailySearchResults[roundIndex].filter(
+                                (option) => !otherSelections.has(String(option.id)),
+                            );
                             const isOpen = activeDailyRound === roundIndex && searchText.trim().length >= 2;
                             const activeOptionIndex = activeDailyOptionIndices[roundIndex];
                             const listboxId = `${dailyListboxId}-round-${roundIndex}`;
@@ -207,30 +231,59 @@ export default function DailySection() {
                                     <div className="relative">
                                         <Input
                                             id={`manual-daily-search-${roundIndex}`}
-                                            placeholder={manualDailyMode === "score_pp" ? "Player or beatmap" : manualDailyMode === "skin" ? "Skin name or ID" : "Song title or artist"}
+                                            placeholder={
+                                                manualDailyMode === "score_pp"
+                                                    ? "Player or beatmap"
+                                                    : manualDailyMode === "skin"
+                                                      ? "Skin name or ID"
+                                                      : "Song title or artist"
+                                            }
                                             value={searchText}
                                             onFocus={() => setActiveDailyRound(roundIndex)}
                                             onBlur={(event) => {
                                                 const nextTarget = event.relatedTarget;
-                                                if (!(nextTarget instanceof Node && event.currentTarget.parentElement?.contains(nextTarget))) setActiveDailyRound(null);
+                                                if (!(
+                                                    nextTarget instanceof Node && event.currentTarget.parentElement?.contains(nextTarget)
+                                                ))
+                                                    setActiveDailyRound(null);
                                             }}
                                             onChange={(event) => {
                                                 const value = event.target.value;
                                                 setDailyOverwriteRequest(null);
-                                                setManualDailySearches((current) => current.map((search, index) => (index === roundIndex ? value : search)));
-                                                setManualDailySelections((current) => current.map((selected, index) => (index === roundIndex ? "" : selected)));
-                                                setManualDailySearchResults((current) => current.map((results, index) => (index === roundIndex ? [] : results)));
-                                                setSearchingDailyRounds((current) => current.map((searching, index) => (index === roundIndex ? value.trim().length >= 2 : searching)));
-                                                setActiveDailyOptionIndices((current) => current.map((selected, index) => (index === roundIndex ? 0 : selected)));
+                                                setManualDailySearches((current) =>
+                                                    current.map((search, index) => (index === roundIndex ? value : search)),
+                                                );
+                                                setManualDailySelections((current) =>
+                                                    current.map((selected, index) => (index === roundIndex ? "" : selected)),
+                                                );
+                                                setManualDailySearchResults((current) =>
+                                                    current.map((results, index) => (index === roundIndex ? [] : results)),
+                                                );
+                                                setSearchingDailyRounds((current) =>
+                                                    current.map((searching, index) =>
+                                                        index === roundIndex ? value.trim().length >= 2 : searching,
+                                                    ),
+                                                );
+                                                setActiveDailyOptionIndices((current) =>
+                                                    current.map((selected, index) => (index === roundIndex ? 0 : selected)),
+                                                );
                                                 setActiveDailyRound(roundIndex);
                                             }}
                                             onKeyDown={(event) => {
                                                 if (event.key === "ArrowDown" && options.length > 0) {
                                                     event.preventDefault();
-                                                    setActiveDailyOptionIndices((current) => current.map((value, index) => (index === roundIndex ? Math.min(value + 1, options.length - 1) : value)));
+                                                    setActiveDailyOptionIndices((current) =>
+                                                        current.map((value, index) =>
+                                                            index === roundIndex ? Math.min(value + 1, options.length - 1) : value,
+                                                        ),
+                                                    );
                                                 } else if (event.key === "ArrowUp" && options.length > 0) {
                                                     event.preventDefault();
-                                                    setActiveDailyOptionIndices((current) => current.map((value, index) => (index === roundIndex ? Math.max(value - 1, 0) : value)));
+                                                    setActiveDailyOptionIndices((current) =>
+                                                        current.map((value, index) =>
+                                                            index === roundIndex ? Math.max(value - 1, 0) : value,
+                                                        ),
+                                                    );
                                                 } else if (event.key === "Enter") {
                                                     event.preventDefault();
                                                     const option = options[activeOptionIndex];
@@ -244,7 +297,11 @@ export default function DailySection() {
                                             aria-autocomplete="list"
                                             aria-expanded={isOpen}
                                             aria-controls={isOpen ? listboxId : undefined}
-                                            aria-activedescendant={isOpen && options[activeOptionIndex] ? `${listboxId}-option-${activeOptionIndex}` : undefined}
+                                            aria-activedescendant={
+                                                isOpen && options[activeOptionIndex]
+                                                    ? `${listboxId}-option-${activeOptionIndex}`
+                                                    : undefined
+                                            }
                                         />
                                         {isOpen && (
                                             <div
@@ -268,7 +325,13 @@ export default function DailySection() {
                                                                 aria-selected={optionIndex === activeOptionIndex}
                                                                 className={`w-full cursor-pointer px-4 py-2.5 text-left text-sm transition-[background-color,color] ${optionIndex === activeOptionIndex ? "bg-primary/10 font-medium text-primary" : "hover:bg-secondary/50"}`}
                                                                 onMouseDown={(event) => event.preventDefault()}
-                                                                onMouseEnter={() => setActiveDailyOptionIndices((current) => current.map((value, index) => (index === roundIndex ? optionIndex : value)))}
+                                                                onMouseEnter={() =>
+                                                                    setActiveDailyOptionIndices((current) =>
+                                                                        current.map((value, index) =>
+                                                                            index === roundIndex ? optionIndex : value,
+                                                                        ),
+                                                                    )
+                                                                }
                                                                 onClick={() => selectManualDailyOption(roundIndex, option)}
                                                             >
                                                                 {option.label}
@@ -321,7 +384,11 @@ export default function DailySection() {
                         </div>
                     </div>
                 )}
-                <Button className="mt-5" onClick={() => void handleSetManualDaily()} disabled={isSaving || !manualDailyDate || !manualDailyDateIso || !hasFiveUniqueDailyItems}>
+                <Button
+                    className="mt-5"
+                    onClick={() => void handleSetManualDaily()}
+                    disabled={isSaving || !manualDailyDate || !manualDailyDateIso || !hasFiveUniqueDailyItems}
+                >
                     {isSaving ? "Saving..." : "Set daily challenge"}
                 </Button>
             </AdminGroup>

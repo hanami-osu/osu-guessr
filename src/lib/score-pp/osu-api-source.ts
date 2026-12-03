@@ -92,7 +92,18 @@ function mapSourceScore(score: Record<string, unknown>): { source: ScorePpSource
     const statistics = objectField(score.statistics) ?? {};
     const status = stringField(beatmapData?.status);
 
-    if (!sourceScoreId || !userId || !beatmapId || !pp || accuracy == null || maxCombo == null || rulesetId !== 0 || !endedAt || !beatmap || !["ranked", "approved"].includes(status ?? "")) {
+    if (
+        !sourceScoreId ||
+        !userId ||
+        !beatmapId ||
+        !pp ||
+        accuracy == null ||
+        maxCombo == null ||
+        rulesetId !== 0 ||
+        !endedAt ||
+        !beatmap ||
+        !["ranked", "approved"].includes(status ?? "")
+    ) {
         return null;
     }
 
@@ -159,7 +170,13 @@ export class OsuApiScoreSource implements ScorePpScoreSource, ScorePpMetadataSou
             if (error) throw new Error(`osu! performance ranking request failed: ${error.message}`);
 
             for (const entry of response.ranking ?? []) {
-                if (!entry.user?.id || !entry.user.is_active || entry.global_rank < 1 || entry.global_rank > MAX_RANKING_PAGE * RANKING_PAGE_SIZE) continue;
+                if (
+                    !entry.user?.id ||
+                    !entry.user.is_active ||
+                    entry.global_rank < 1 ||
+                    entry.global_rank > MAX_RANKING_PAGE * RANKING_PAGE_SIZE
+                )
+                    continue;
                 this.players.set(entry.user.id, {
                     userId: entry.user.id,
                     username: entry.user.username,

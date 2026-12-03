@@ -112,7 +112,12 @@ export default function UserSearch({ className }: { className?: string }) {
                     <DialogTitle>{t.user.search.title}</DialogTitle>
                     <DialogDescription>{t.user.search.description}</DialogDescription>
                 </VisuallyHidden>
-                <form role="search" aria-label={t.user.search.title} className="border-b p-4 pr-12" onSubmit={(event) => event.preventDefault()}>
+                <form
+                    role="search"
+                    aria-label={t.user.search.title}
+                    className="border-b p-4 pr-12"
+                    onSubmit={(event) => event.preventDefault()}
+                >
                     <div className="relative">
                         <Search className="absolute left-3 top-2.5 h-4 w-4 text-foreground/50" />
                         <Input
@@ -131,10 +136,17 @@ export default function UserSearch({ className }: { className?: string }) {
                 </form>
 
                 <span className="sr-only" role="status" aria-live="polite">
-                    {isSearching ? t.user.search.searching : totalResults > 0 ? t.user.search.resultsFound.replace("{count}", totalResults.toString()) : ""}
+                    {isSearching
+                        ? t.user.search.searching
+                        : totalResults > 0
+                          ? t.user.search.resultsFound.replace("{count}", totalResults.toString())
+                          : ""}
                 </span>
 
-                <div className="max-h-[min(70vh,40rem)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]" aria-busy={isSearching}>
+                <div
+                    className="max-h-[min(70vh,40rem)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]"
+                    aria-busy={isSearching}
+                >
                     {isSearching ? (
                         <div className="p-8 text-center text-foreground/70">
                             <span className="soft-loading-dot inline-block">{t.user.search.searching}</span>
@@ -143,7 +155,9 @@ export default function UserSearch({ className }: { className?: string }) {
                         <div className="p-8 text-center text-destructive">{t.user.search.failed}</div>
                     ) : results.length > 0 ? (
                         <>
-                            <div className="px-4 py-2 text-xs text-foreground/60">{t.user.search.resultsFound.replace("{count}", totalResults.toString())}</div>
+                            <div className="px-4 py-2 text-xs text-foreground/60">
+                                {t.user.search.resultsFound.replace("{count}", totalResults.toString())}
+                            </div>
                             <ul className="py-1" aria-label={t.user.search.results}>
                                 {results.map((user) => (
                                     <li key={user.bancho_id.toString()}>
@@ -152,7 +166,14 @@ export default function UserSearch({ className }: { className?: string }) {
                                             className="flex w-full items-center gap-3 px-4 py-2.5 transition-[background-color,color] duration-150 ease-smooth hover:bg-accent/50"
                                             onClick={() => handleSelect()}
                                         >
-                                            <Image src={user.avatar_url || "/placeholder.svg"} alt="" width={36} height={36} unoptimized className="rounded-full" />
+                                            <Image
+                                                src={user.avatar_url || "/placeholder.svg"}
+                                                alt=""
+                                                width={36}
+                                                height={36}
+                                                unoptimized
+                                                className="rounded-full"
+                                            />
                                             <span className="font-medium">{user.username}</span>
                                         </Link>
                                     </li>
@@ -160,12 +181,28 @@ export default function UserSearch({ className }: { className?: string }) {
                             </ul>
                             {totalPages > 1 && (
                                 <div className="sticky bottom-0 flex items-center justify-between border-t bg-background px-3 py-2">
-                                    <Button variant="ghost" size="sm" disabled={page === 0 || isSearching} onClick={() => setPage((current) => current - 1)} aria-label={t.user.search.previousPage}>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={page === 0 || isSearching}
+                                        onClick={() => setPage((current) => current - 1)}
+                                        aria-label={t.user.search.previousPage}
+                                    >
                                         <ChevronLeft className="h-4 w-4" />
                                         <span className="hidden sm:inline">{t.user.search.previous}</span>
                                     </Button>
-                                    <span className="text-xs text-foreground/60">{t.user.search.page.replace("{page}", (page + 1).toString()).replace("{total}", totalPages.toString())}</span>
-                                    <Button variant="ghost" size="sm" disabled={page + 1 >= totalPages || isSearching} onClick={() => setPage((current) => current + 1)} aria-label={t.user.search.nextPage}>
+                                    <span className="text-xs text-foreground/60">
+                                        {t.user.search.page
+                                            .replace("{page}", (page + 1).toString())
+                                            .replace("{total}", totalPages.toString())}
+                                    </span>
+                                    <Button
+                                        variant="ghost"
+                                        size="sm"
+                                        disabled={page + 1 >= totalPages || isSearching}
+                                        onClick={() => setPage((current) => current + 1)}
+                                        aria-label={t.user.search.nextPage}
+                                    >
                                         <span className="hidden sm:inline">{t.user.search.next}</span>
                                         <ChevronRight className="h-4 w-4" />
                                     </Button>

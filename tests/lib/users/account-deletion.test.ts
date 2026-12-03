@@ -8,7 +8,13 @@ let users: Map<number, Date | null>;
 function service(now = scheduledAt) {
     const removeMultiplayerUser = mock<(id: number) => Promise<void>>(async () => {});
     const logError = mock<(message: string, error: unknown) => void>(() => {});
-    const updateMany = async ({ where, data }: { where: { banchoId: number; deletionScheduledAt?: null }; data: { deletionScheduledAt: Date | null } }) => {
+    const updateMany = async ({
+        where,
+        data,
+    }: {
+        where: { banchoId: number; deletionScheduledAt?: null };
+        data: { deletionScheduledAt: Date | null };
+    }) => {
         const current = users.get(where.banchoId);
         if (current === undefined || (where.deletionScheduledAt === null && current !== null)) return { count: 0 };
         users.set(where.banchoId, data.deletionScheduledAt);

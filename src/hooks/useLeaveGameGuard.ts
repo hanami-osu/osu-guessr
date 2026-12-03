@@ -11,7 +11,8 @@ export function useLeaveGameGuard(enabled: boolean, onLeaveRequest: (href: strin
             if (!(event.target instanceof Element)) return;
 
             const anchor = event.target.closest("a[href]");
-            if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self")) return;
+            if (!(anchor instanceof HTMLAnchorElement) || anchor.hasAttribute("download") || (anchor.target && anchor.target !== "_self"))
+                return;
 
             const rawHref = anchor.getAttribute("href");
             if (!rawHref || rawHref.startsWith("#")) return;

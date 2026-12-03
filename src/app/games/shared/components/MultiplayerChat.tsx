@@ -7,7 +7,13 @@ import type { MultiplayerLobby } from "@/lib/multiplayer/multiplayer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-export default function MultiplayerChat({ lobby, sendMessage }: { lobby?: MultiplayerLobby | null; sendMessage(message: string): boolean }) {
+export default function MultiplayerChat({
+    lobby,
+    sendMessage,
+}: {
+    lobby?: MultiplayerLobby | null;
+    sendMessage(message: string): boolean;
+}) {
     const [message, setMessage] = useState("");
     const messagesRef = useRef<HTMLDivElement>(null);
     const stickToBottomRef = useRef(true);
@@ -47,7 +53,10 @@ export default function MultiplayerChat({ lobby, sendMessage }: { lobby?: Multip
                     lobby.messages.map((item, index) => {
                         if (item.kind === "join" || item.kind === "leave" || item.kind === "system") {
                             return (
-                                <div key={item.id} className={`${index === 0 ? "" : "mt-2"} flex items-center gap-2 text-xs text-muted-foreground`}>
+                                <div
+                                    key={item.id}
+                                    className={`${index === 0 ? "" : "mt-2"} flex items-center gap-2 text-xs text-muted-foreground`}
+                                >
                                     <Users className="size-3.5 shrink-0" />
                                     <span>
                                         {item.kind === "system" ? (
@@ -87,7 +96,13 @@ export default function MultiplayerChat({ lobby, sendMessage }: { lobby?: Multip
                 )}
             </div>
             <form className="flex gap-2 border-t border-border/60 p-2" onSubmit={handleSubmit}>
-                <Input value={message} onChange={(event) => setMessage(event.target.value)} maxLength={300} placeholder="Message lobby..." className="h-9" />
+                <Input
+                    value={message}
+                    onChange={(event) => setMessage(event.target.value)}
+                    maxLength={300}
+                    placeholder="Message lobby..."
+                    className="h-9"
+                />
                 <Button type="submit" size="icon" className="size-9 shrink-0" disabled={!message.trim()} aria-label="Send message">
                     <Send className="size-4" />
                 </Button>

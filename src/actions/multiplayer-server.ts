@@ -45,7 +45,9 @@ const JOIN_CONNECT_TIMEOUT_MS = 15_000;
 
 function scheduleUnconnectedPlayerCleanup(code: string, userId: number, joinedAt: string): void {
     const timer = setTimeout(() => {
-        void cleanupDisconnectedMultiplayerPlayer(code, userId, joinedAt).catch((error) => console.error("Failed to clean up unconnected multiplayer player:", error));
+        void cleanupDisconnectedMultiplayerPlayer(code, userId, joinedAt).catch((error) =>
+            console.error("Failed to clean up unconnected multiplayer player:", error),
+        );
     }, JOIN_CONNECT_TIMEOUT_MS);
     timer.unref();
 }
@@ -241,11 +243,13 @@ export async function transferMultiplayerHostAction(code: string, targetUserId: 
         const lobby = await readMultiplayerLobby(normalizedCode);
         if (!lobby) throw new Error("Lobby not found");
         if (!isMultiplayerLobbyHost(lobby, session.user.banchoId)) throw new Error("Only the host can transfer host");
-        if (lobby.status !== "waiting" && lobby.status !== "starting" && lobby.status !== "finished") throw new Error("Host cannot be transferred during a game");
+        if (lobby.status !== "waiting" && lobby.status !== "starting" && lobby.status !== "finished")
+            throw new Error("Host cannot be transferred during a game");
         if (!lobby.players.some((player) => player.userId === parsedTargetUserId)) throw new Error("Player not found in lobby");
         if (parsedTargetUserId === lobby.hostId) return toPublicMultiplayerLobby(lobby);
 
-        if (!(await getPresentMultiplayerUsers(normalizedCode)).includes(parsedTargetUserId)) throw new Error("The new host must be connected");
+        if (!(await getPresentMultiplayerUsers(normalizedCode)).includes(parsedTargetUserId))
+            throw new Error("The new host must be connected");
         cancelMultiplayerCountdown(lobby, "Host changed. Start cancelled.");
         lobby.players.find((player) => player.userId === lobby.hostId)!.ready = false;
         lobby.hostId = parsedTargetUserId;
@@ -275,7 +279,8 @@ export async function startMultiplayerLobbyAction(code: string): Promise<Multipl
         if (lobby.players.length < 2) throw new Error("At least two players are required");
         const present = new Set(await getPresentMultiplayerUsers(normalizedCode));
         if (lobby.players.some((player) => !present.has(player.userId))) throw new Error("Waiting for all players to connect");
-        if (lobby.players.some((player) => player.userId !== lobby.hostId && !player.ready)) throw new Error("Waiting for all players to ready up");
+        if (lobby.players.some((player) => player.userId !== lobby.hostId && !player.ready))
+            throw new Error("Waiting for all players to ready up");
         lobby.status = "starting";
         lobby.startAt = Date.now() + 3_000;
         lobby.matchId = crypto.randomUUID();
@@ -294,9 +299,11 @@ export async function setMultiplayerReadyAction(code: string, ready: boolean, se
         const lobby = await readMultiplayerLobby(normalizedCode);
         const player = lobby?.players.find((item) => item.userId === session.user.banchoId);
         if (!lobby || !player) throw new Error("Lobby not found");
-        if (lobby.status !== "waiting" && !(lobby.status === "starting" && !parsedReady)) throw new Error("Readiness cannot be changed now");
+        if (lobby.status !== "waiting" && !(lobby.status === "starting" && !parsedReady))
+            throw new Error("Readiness cannot be changed now");
         if (lobby.setupVersion !== parsedVersion) throw new Error("Setup changed. Review it and ready up again.");
-        if (parsedReady && !(await getPresentMultiplayerUsers(normalizedCode)).includes(player.userId)) throw new Error("Reconnect before readying up");
+        if (parsedReady && !(await getPresentMultiplayerUsers(normalizedCode)).includes(player.userId))
+            throw new Error("Reconnect before readying up");
         player.ready = parsedReady;
         if (!parsedReady) cancelMultiplayerCountdown(lobby, `${player.username} is not ready. Start cancelled.`);
         await writeMultiplayerLobby(lobby);

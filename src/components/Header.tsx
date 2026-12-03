@@ -27,7 +27,10 @@ export default function Header() {
         <header className="bg-background border-b border-border sticky top-0 z-50">
             <div className="page-container relative flex items-center justify-between gap-2 py-3">
                 <div className="flex min-w-0 items-center gap-6 xl:gap-8">
-                    <Link href="/" className="whitespace-nowrap font-display text-xl font-bold text-primary transition-[color,opacity] duration-150 ease-smooth hover:text-primary/80 sm:text-2xl">
+                    <Link
+                        href="/"
+                        className="whitespace-nowrap font-display text-xl font-bold text-primary transition-[color,opacity] duration-150 ease-smooth hover:text-primary/80 sm:text-2xl"
+                    >
                         osu!guessr
                     </Link>
                     <nav className="hidden lg:block">
@@ -59,16 +62,37 @@ export default function Header() {
                     {session?.user ? (
                         <DropdownMenu modal={false}>
                             <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0 active:!transform-none" aria-label={t.components.header.accessibility.profileMenu}>
-                                    <Image src={session.user?.image || "/default-avatar.svg"} alt="" className="rounded-full" fill unoptimized style={{ objectFit: "cover" }} />
+                                <Button
+                                    variant="ghost"
+                                    className="relative h-10 w-10 rounded-full p-0 active:!transform-none"
+                                    aria-label={t.components.header.accessibility.profileMenu}
+                                >
+                                    <Image
+                                        src={session.user?.image || "/default-avatar.svg"}
+                                        alt=""
+                                        className="rounded-full"
+                                        fill
+                                        unoptimized
+                                        style={{ objectFit: "cover" }}
+                                    />
                                 </Button>
                             </DropdownMenuTrigger>
 
-                            <DropdownMenuContent align="end" className="w-56 duration-0 data-[state=closed]:!animate-none data-[state=open]:!animate-none">
+                            <DropdownMenuContent
+                                align="end"
+                                className="w-56 duration-0 data-[state=closed]:!animate-none data-[state=open]:!animate-none"
+                            >
                                 <DropdownMenuItem className="cursor-pointer" asChild>
                                     <Link href={`/user/${session.user.banchoId}`} className="flex items-center">
                                         <div className="relative h-8 w-8 rounded-full mr-2">
-                                            <Image src={session.user?.image || "/default-avatar.svg"} alt="" className="rounded-full" fill unoptimized style={{ objectFit: "cover" }} />
+                                            <Image
+                                                src={session.user?.image || "/default-avatar.svg"}
+                                                alt=""
+                                                className="rounded-full"
+                                                fill
+                                                unoptimized
+                                                style={{ objectFit: "cover" }}
+                                            />
                                         </div>
                                         <div className="flex flex-col">
                                             <span className="font-medium">{session.user.name}</span>

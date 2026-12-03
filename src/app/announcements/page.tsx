@@ -38,7 +38,9 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
     return (
         <div className="page-container pb-12 pt-3 md:pb-16 md:pt-4">
             <header className="py-5 sm:py-6">
-                <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Announcements &amp; changelog</h1>
+                <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
+                    Announcements &amp; changelog
+                </h1>
                 <nav className="mt-5 flex flex-wrap gap-1.5 border-b border-border" aria-label="Updates sections">
                     {TABS.map((item) => (
                         <Link
@@ -62,24 +64,40 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
                             {announcements.map((announcement, index) => {
                                 const slug = announcementSlug(announcement.title, announcement.id);
                                 return (
-                                    <article id={slug} key={announcement.id} className="scroll-mt-24 rounded-lg bg-card/60 px-4 py-6 sm:px-6 sm:py-7">
+                                    <article
+                                        id={slug}
+                                        key={announcement.id}
+                                        className="scroll-mt-24 rounded-lg bg-card/60 px-4 py-6 sm:px-6 sm:py-7"
+                                    >
                                         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                                             <div className="flex min-w-0 items-center gap-2">
-                                                {index === 0 && <span className="shrink-0 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-primary">Latest</span>}
+                                                {index === 0 && (
+                                                    <span className="shrink-0 text-[0.7rem] font-semibold uppercase tracking-[0.14em] text-primary">
+                                                        Latest
+                                                    </span>
+                                                )}
                                                 <h3 className="text-base font-semibold tracking-tight text-foreground">
-                                                    <a href={`#${slug}`} className="underline decoration-border underline-offset-4 hover:decoration-primary">
+                                                    <a
+                                                        href={`#${slug}`}
+                                                        className="underline decoration-border underline-offset-4 hover:decoration-primary"
+                                                    >
                                                         {announcement.title}
                                                     </a>
                                                 </h3>
                                             </div>
-                                            <time className="text-xs tabular-nums text-muted-foreground" dateTime={new Date(announcement.created_at).toISOString()}>
+                                            <time
+                                                className="text-xs tabular-nums text-muted-foreground"
+                                                dateTime={new Date(announcement.created_at).toISOString()}
+                                            >
                                                 {new Date(announcement.created_at).toLocaleDateString("en", {
                                                     dateStyle: "medium",
                                                     timeZone: "UTC",
                                                 })}
                                             </time>
                                         </div>
-                                        <div className="whitespace-pre-wrap text-sm leading-6 text-foreground/85">{announcement.content}</div>
+                                        <div className="whitespace-pre-wrap text-sm leading-6 text-foreground/85">
+                                            {announcement.content}
+                                        </div>
                                     </article>
                                 );
                             })}
@@ -91,7 +109,9 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
             {tab === "changelog" && (
                 <section id="changelog" aria-label="Changelog">
                     {releases.length === 0 ? (
-                        <div className="rounded-lg bg-card/60 px-4 py-10 text-sm text-muted-foreground sm:px-6">No release notes available.</div>
+                        <div className="rounded-lg bg-card/60 px-4 py-10 text-sm text-muted-foreground sm:px-6">
+                            No release notes available.
+                        </div>
                     ) : (
                         <div className="space-y-4">
                             {releases.map((release, index) => {
@@ -100,15 +120,27 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
                                     <article id={slug} key={release.url} className="scroll-mt-24 rounded-lg bg-card/60 px-4 py-5 sm:px-6">
                                         <header className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
                                             <h3 className="font-display text-lg font-semibold tracking-tight text-foreground">
-                                                <a href={`#${slug}`} className="underline decoration-border underline-offset-4 hover:decoration-primary">
+                                                <a
+                                                    href={`#${slug}`}
+                                                    className="underline decoration-border underline-offset-4 hover:decoration-primary"
+                                                >
                                                     {release.version}
                                                 </a>
                                             </h3>
-                                            {index === 0 && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wider text-primary">Latest</span>}
+                                            {index === 0 && (
+                                                <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wider text-primary">
+                                                    Latest
+                                                </span>
+                                            )}
                                             <time className="text-xs tabular-nums text-muted-foreground" dateTime={release.date}>
                                                 {formatReleaseDate(release.date)}
                                             </time>
-                                            <a className="ml-auto text-xs text-primary hover:underline" href={release.url} target="_blank" rel="noopener noreferrer">
+                                            <a
+                                                className="ml-auto text-xs text-primary hover:underline"
+                                                href={release.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                            >
                                                 View on GitHub
                                             </a>
                                         </header>

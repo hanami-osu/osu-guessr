@@ -2,7 +2,19 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, BadgeCheck, BarChart3, CalendarDays, Disc3, Flag, Languages, Megaphone, Paintbrush, ShieldCheck, Wrench } from "lucide-react";
+import {
+    ArrowUpRight,
+    BadgeCheck,
+    BarChart3,
+    CalendarDays,
+    Disc3,
+    Flag,
+    Languages,
+    Megaphone,
+    Paintbrush,
+    ShieldCheck,
+    Wrench,
+} from "lucide-react";
 import MapsetsSection from "./sections/MapsetsSection";
 import SkinsSection from "./sections/SkinsSection";
 import DailySection from "./sections/DailySection";
@@ -26,7 +38,8 @@ const ADMIN_SECTIONS: Array<{ id: AdminSectionId; label: string; icon: typeof Di
     { id: "maintenance", label: "Maintenance", icon: Wrench, Component: MaintenanceSection },
 ];
 
-const navItemClass = "flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary";
+const navItemClass =
+    "flex shrink-0 items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary";
 
 export default function AdminMenu({ initialSection }: { initialSection: AdminSectionId }) {
     const [sectionId, setSectionId] = useState<AdminSectionId>(initialSection);
@@ -47,7 +60,10 @@ export default function AdminMenu({ initialSection }: { initialSection: AdminSec
             <h1 className="font-display text-3xl font-semibold tracking-tight">Administration</h1>
 
             <div className="mt-6 grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
-                <nav aria-label="Admin sections" className="-mx-4 flex gap-1 overflow-x-auto border-b border-border/60 px-4 pb-3 scrollbar-thin lg:sticky lg:top-6 lg:mx-0 lg:flex-col lg:self-start lg:overflow-visible lg:border-b-0 lg:px-0 lg:pb-0">
+                <nav
+                    aria-label="Admin sections"
+                    className="-mx-4 flex gap-1 overflow-x-auto border-b border-border/60 px-4 pb-3 scrollbar-thin lg:sticky lg:top-6 lg:mx-0 lg:flex-col lg:self-start lg:overflow-visible lg:border-b-0 lg:px-0 lg:pb-0"
+                >
                     {ADMIN_SECTIONS.map(({ id, label, icon: Icon }) => (
                         <button
                             key={id}

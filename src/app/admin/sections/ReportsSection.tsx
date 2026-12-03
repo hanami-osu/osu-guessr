@@ -31,7 +31,10 @@ export default function ReportsSection() {
             await updateReportStatus(report.id, status);
             return true;
         }, `Report #${report.id} marked ${status}`);
-        if (result) setReports((current) => current?.map((row) => (row.id === report.id ? { ...row, status: status as Report["status"] } : row)) ?? null);
+        if (result)
+            setReports(
+                (current) => current?.map((row) => (row.id === report.id ? { ...row, status: status as Report["status"] } : row)) ?? null,
+            );
     };
 
     const openCount = reports?.filter(({ status }) => OPEN_STATUSES.has(status)).length ?? 0;
@@ -58,7 +61,12 @@ export default function ReportsSection() {
                                 <div className="min-w-0">
                                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
                                         <span className="font-medium">{formatLabel(report.report_type)}</span>
-                                        <a href={`https://osu.ppy.sh/beatmapsets/${report.mapset_id}`} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
+                                        <a
+                                            href={`https://osu.ppy.sh/beatmapsets/${report.mapset_id}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-primary hover:underline"
+                                        >
                                             Mapset {report.mapset_id}
                                         </a>
                                         <Link href={`/user/${report.user_id}`} className="text-muted-foreground hover:text-foreground">
@@ -68,7 +76,11 @@ export default function ReportsSection() {
                                             #{report.id} · {new Date(report.created_at).toLocaleString()}
                                         </span>
                                     </div>
-                                    {report.description && <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">{report.description}</p>}
+                                    {report.description && (
+                                        <p className="mt-1 whitespace-pre-wrap break-words text-sm text-muted-foreground">
+                                            {report.description}
+                                        </p>
+                                    )}
                                 </div>
                                 <Select value={report.status} onValueChange={(status) => setStatus(report, status)} disabled={pending}>
                                     <SelectTrigger aria-label={`Status of report ${report.id}`} className="h-8">

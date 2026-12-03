@@ -30,7 +30,11 @@ function parseDay(value: unknown): Date | null {
 }
 
 /** A valid from/to pair wins; anything else falls back to the preset range. */
-export function parseAnalyticsSelection(params: { range?: string | string[]; from?: string | string[]; to?: string | string[] }): AnalyticsSelection {
+export function parseAnalyticsSelection(params: {
+    range?: string | string[];
+    from?: string | string[];
+    to?: string | string[];
+}): AnalyticsSelection {
     const from = parseDay(params.from);
     const to = parseDay(params.to);
     if (from && to && from <= to) return { from: toDateKey(from), to: toDateKey(to) };
@@ -54,17 +58,35 @@ export function resolveRange(selection: AnalyticsSelection, now: Date, earliest:
         const since = parseDay(selection.from) ?? now;
         const until = new Date(Math.max(since.getTime(), Math.min((parseDay(selection.to) ?? now).getTime() + DAY_MS, openEnd.getTime())));
         const length = until.getTime() - since.getTime();
-        return { range: "custom", since, until, previousSince: new Date(since.getTime() - length), bucket: length > WEEKLY_AFTER_MS ? "week" : "day" };
+        return {
+            range: "custom",
+            since,
+            until,
+            previousSince: new Date(since.getTime() - length),
+            bucket: length > WEEKLY_AFTER_MS ? "week" : "day",
+        };
     }
 
     const { days } = ANALYTICS_RANGES[selection];
     if (days === null) {
         const since = earliest ?? now;
-        return { range: selection, since, until: openEnd, previousSince: null, bucket: now.getTime() - since.getTime() > WEEKLY_AFTER_MS ? "week" : "day" };
+        return {
+            range: selection,
+            since,
+            until: openEnd,
+            previousSince: null,
+            bucket: now.getTime() - since.getTime() > WEEKLY_AFTER_MS ? "week" : "day",
+        };
     }
 
     const since = new Date(now.getTime() - days * DAY_MS);
-    return { range: selection, since, until: openEnd, previousSince: new Date(since.getTime() - days * DAY_MS), bucket: days * DAY_MS > WEEKLY_AFTER_MS ? "week" : "day" };
+    return {
+        range: selection,
+        since,
+        until: openEnd,
+        previousSince: new Date(since.getTime() - days * DAY_MS),
+        bucket: days * DAY_MS > WEEKLY_AFTER_MS ? "week" : "day",
+    };
 }
 
 export function toDateKey(date: Date): string {

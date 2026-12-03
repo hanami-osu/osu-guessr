@@ -19,23 +19,38 @@ export default function MapsetsSection() {
     const importOne = async (event: React.FormEvent) => {
         event.preventDefault();
         const id = Number(mapsetId);
-        const result = await run(async () => {
-            const response = await addMapset(id);
-            if (!response.success) throw new Error(response.error ?? "Import failed");
-            return response;
-        }, (response) => (response.note === "already_exists" ? `Mapset ${id} is already imported` : `Imported mapset ${id}`));
+        const result = await run(
+            async () => {
+                const response = await addMapset(id);
+                if (!response.success) throw new Error(response.error ?? "Import failed");
+                return response;
+            },
+            (response) => (response.note === "already_exists" ? `Mapset ${id} is already imported` : `Imported mapset ${id}`),
+        );
         if (result) setMapsetId("");
     };
 
     const importList = async () => {
-        const result = await run(() => addMapsetFromList(urls), ({ successful, failed }) => `${successful} succeeded, ${failed} failed`);
+        const result = await run(
+            () => addMapsetFromList(urls),
+            ({ successful, failed }) => `${successful} succeeded, ${failed} failed`,
+        );
         if (!result) return;
-        setResults(result.results.map(({ id, success, note, error }) => ({ id, status: success ? (note === "already_exists" ? "skipped" : "imported") : "failed", detail: error })));
+        setResults(
+            result.results.map(({ id, success, note, error }) => ({
+                id,
+                status: success ? (note === "already_exists" ? "skipped" : "imported") : "failed",
+                detail: error,
+            })),
+        );
         if (result.failed === 0) setUrls("");
     };
 
     return (
-        <AdminSection title="Mapsets" description="Import beatmapsets for Background and Audio Guessr. Audio must be MP3; backgrounds come from the osu! cover.">
+        <AdminSection
+            title="Mapsets"
+            description="Import beatmapsets for Background and Audio Guessr. Audio must be MP3; backgrounds come from the osu! cover."
+        >
             <AdminGroup
                 title="Import one"
                 action={
@@ -49,7 +64,14 @@ export default function MapsetsSection() {
                 <form onSubmit={importOne} className="flex max-w-md items-end gap-2">
                     <div className="min-w-0 flex-1 space-y-2">
                         <Label htmlFor="mapset-id">Beatmapset ID</Label>
-                        <Input id="mapset-id" type="number" min={1} placeholder="39804" value={mapsetId} onChange={(event) => setMapsetId(event.target.value)} />
+                        <Input
+                            id="mapset-id"
+                            type="number"
+                            min={1}
+                            placeholder="39804"
+                            value={mapsetId}
+                            onChange={(event) => setMapsetId(event.target.value)}
+                        />
                     </div>
                     <Button type="submit" disabled={pending || !mapsetId}>
                         {pending ? "Importing..." : "Import"}
@@ -57,7 +79,10 @@ export default function MapsetsSection() {
                 </form>
             </AdminGroup>
 
-            <AdminGroup title="Import many" description="Paste beatmapset URLs, one per line. Up to 50 at a time; already imported mapsets are skipped.">
+            <AdminGroup
+                title="Import many"
+                description="Paste beatmapset URLs, one per line. Up to 50 at a time; already imported mapsets are skipped."
+            >
                 <Textarea
                     aria-label="Beatmapset URLs"
                     rows={6}

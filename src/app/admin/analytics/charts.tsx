@@ -56,10 +56,24 @@ function Legend({ series }: { series: Series[] }) {
     );
 }
 
-function Tooltip({ x, width, title, rows }: { x: number; width: number; title: string; rows: Array<{ label: string; color?: string; value: string }> }) {
+function Tooltip({
+    x,
+    width,
+    title,
+    rows,
+}: {
+    x: number;
+    width: number;
+    title: string;
+    rows: Array<{ label: string; color?: string; value: string }>;
+}) {
     const left = Math.min(Math.max(x, 80), Math.max(80, width - 80));
     return (
-        <div className="pointer-events-none absolute top-0 z-10 min-w-36 -translate-x-1/2 rounded-md border border-border bg-popover px-3 py-2 text-xs shadow-lg" style={{ left }} role="status">
+        <div
+            className="pointer-events-none absolute top-0 z-10 min-w-36 -translate-x-1/2 rounded-md border border-border bg-popover px-3 py-2 text-xs shadow-lg"
+            style={{ left }}
+            role="status"
+        >
             <p className="mb-1 font-medium text-foreground">{title}</p>
             {rows.map((row) => (
                 <p key={row.label} className="flex items-center justify-between gap-4 text-muted-foreground">
@@ -74,7 +88,19 @@ function Tooltip({ x, width, title, rows }: { x: number; width: number; title: s
     );
 }
 
-function DataTable({ categories, series, values, format, categoryHeader }: { categories: string[]; series: Series[]; values: Array<Array<number | null>>; format: ValueFormat; categoryHeader: string }) {
+function DataTable({
+    categories,
+    series,
+    values,
+    format,
+    categoryHeader,
+}: {
+    categories: string[];
+    series: Series[];
+    values: Array<Array<number | null>>;
+    format: ValueFormat;
+    categoryHeader: string;
+}) {
     return (
         <details className="mt-2 text-xs">
             <summary className="cursor-pointer text-muted-foreground hover:text-foreground">View as table</summary>
@@ -116,7 +142,13 @@ function YAxis({ max, format, plotHeight, width }: { max: number; format: ValueF
                 return (
                     <g key={fraction}>
                         <line x1={AXIS_WIDTH} x2={width} y1={y} y2={y} stroke="hsl(var(--border))" strokeWidth={1} />
-                        <text x={AXIS_WIDTH - 6} y={y} dy="0.32em" textAnchor="end" className="fill-muted-foreground text-[10px] tabular-nums">
+                        <text
+                            x={AXIS_WIDTH - 6}
+                            y={y}
+                            dy="0.32em"
+                            textAnchor="end"
+                            className="fill-muted-foreground text-[10px] tabular-nums"
+                        >
                             {formatValue(max * fraction, format)}
                         </text>
                     </g>
@@ -133,7 +165,13 @@ function XLabels({ categories, bandWidth, plotHeight }: { categories: string[]; 
         <>
             {categories.map((category, index) =>
                 index % every === 0 ? (
-                    <text key={index} x={AXIS_WIDTH + bandWidth * (index + 0.5)} y={plotHeight + 15} textAnchor="middle" className="fill-muted-foreground text-[10px]">
+                    <text
+                        key={index}
+                        x={AXIS_WIDTH + bandWidth * (index + 0.5)}
+                        y={plotHeight + 15}
+                        textAnchor="middle"
+                        className="fill-muted-foreground text-[10px]"
+                    >
                         {category}
                     </text>
                 ) : null,
@@ -153,7 +191,15 @@ interface ColumnChartProps {
     categoryHeader?: string;
 }
 
-export function ColumnChart({ categories, series, values, format = "count", height = 200, label, categoryHeader = "Bucket" }: ColumnChartProps) {
+export function ColumnChart({
+    categories,
+    series,
+    values,
+    format = "count",
+    height = 200,
+    label,
+    categoryHeader = "Bucket",
+}: ColumnChartProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const [hover, setHover] = useState<number | null>(null);
 
@@ -174,7 +220,9 @@ export function ColumnChart({ categories, series, values, format = "count", heig
                         {categories.map((category, index) => {
                             const x = AXIS_WIDTH + bandWidth * index + (bandWidth - barWidth) / 2;
                             let base = plotHeight;
-                            const visible = series.map((_, seriesIndex) => seriesIndex).filter((seriesIndex) => values[seriesIndex][index] > 0);
+                            const visible = series
+                                .map((_, seriesIndex) => seriesIndex)
+                                .filter((seriesIndex) => values[seriesIndex][index] > 0);
                             return (
                                 <g key={index} opacity={hover === null || hover === index ? 1 : 0.55}>
                                     {visible.map((seriesIndex, position) => {
@@ -184,26 +232,50 @@ export function ColumnChart({ categories, series, values, format = "count", heig
                                         const y = base - segmentHeight;
                                         base = y;
                                         return isTop ? (
-                                            <path key={seriesIndex} d={topRoundedRect(x, y, barWidth, segmentHeight - gap, RADIUS)} fill={series[seriesIndex].color} />
+                                            <path
+                                                key={seriesIndex}
+                                                d={topRoundedRect(x, y, barWidth, segmentHeight - gap, RADIUS)}
+                                                fill={series[seriesIndex].color}
+                                            />
                                         ) : (
-                                            <rect key={seriesIndex} x={x} y={y} width={barWidth} height={Math.max(0, segmentHeight - gap)} fill={series[seriesIndex].color} />
+                                            <rect
+                                                key={seriesIndex}
+                                                x={x}
+                                                y={y}
+                                                width={barWidth}
+                                                height={Math.max(0, segmentHeight - gap)}
+                                                fill={series[seriesIndex].color}
+                                            />
                                         );
                                     })}
-                                    <rect x={AXIS_WIDTH + bandWidth * index} y={0} width={bandWidth} height={plotHeight} fill="transparent" onMouseEnter={() => setHover(index)} />
+                                    <rect
+                                        x={AXIS_WIDTH + bandWidth * index}
+                                        y={0}
+                                        width={bandWidth}
+                                        height={plotHeight}
+                                        fill="transparent"
+                                        onMouseEnter={() => setHover(index)}
+                                    />
                                 </g>
                             );
                         })}
                         <XLabels categories={categories} bandWidth={bandWidth} plotHeight={plotHeight} />
                     </svg>
                 )}
-                {isEmpty && width > 0 && <p className="absolute inset-x-0 top-1/3 text-center text-xs text-muted-foreground">No data in this range</p>}
+                {isEmpty && width > 0 && (
+                    <p className="absolute inset-x-0 top-1/3 text-center text-xs text-muted-foreground">No data in this range</p>
+                )}
                 {hover !== null && (
                     <Tooltip
                         x={AXIS_WIDTH + bandWidth * (hover + 0.5)}
                         width={width}
                         title={categories[hover]}
                         rows={[
-                            ...series.map((item, seriesIndex) => ({ label: item.label, color: series.length > 1 ? item.color : undefined, value: formatValue(values[seriesIndex][hover], format) })),
+                            ...series.map((item, seriesIndex) => ({
+                                label: item.label,
+                                color: series.length > 1 ? item.color : undefined,
+                                value: formatValue(values[seriesIndex][hover], format),
+                            })),
                             ...(series.length > 1 ? [{ label: "Total", value: formatValue(totals[hover], format) }] : []),
                         ]}
                     />
@@ -226,7 +298,16 @@ interface LineChartProps {
     notes?: string[];
 }
 
-export function LineChart({ categories, series, values, format = "percent", height = 200, label, categoryHeader = "Bucket", notes }: LineChartProps) {
+export function LineChart({
+    categories,
+    series,
+    values,
+    format = "percent",
+    height = 200,
+    label,
+    categoryHeader = "Bucket",
+    notes,
+}: LineChartProps) {
     const [ref, width] = useWidth<HTMLDivElement>();
     const [hover, setHover] = useState<number | null>(null);
 
@@ -254,25 +335,62 @@ export function LineChart({ categories, series, values, format = "percent", heig
                         }}
                     >
                         <YAxis max={max} format={format} plotHeight={plotHeight} width={width} />
-                        {hover !== null && <line x1={xAt(hover)} x2={xAt(hover)} y1={0} y2={plotHeight} stroke="hsl(var(--muted-foreground))" strokeWidth={1} />}
+                        {hover !== null && (
+                            <line
+                                x1={xAt(hover)}
+                                x2={xAt(hover)}
+                                y1={0}
+                                y2={plotHeight}
+                                stroke="hsl(var(--muted-foreground))"
+                                strokeWidth={1}
+                            />
+                        )}
                         {series.map((item, seriesIndex) => {
                             const path = values[seriesIndex]
-                                .map((value, index) => (value === null ? null : `${index === 0 || values[seriesIndex][index - 1] === null ? "M" : "L"}${xAt(index)},${yAt(value)}`))
+                                .map((value, index) =>
+                                    value === null
+                                        ? null
+                                        : `${index === 0 || values[seriesIndex][index - 1] === null ? "M" : "L"}${xAt(index)},${yAt(value)}`,
+                                )
                                 .filter(Boolean)
                                 .join("");
                             const lone = values[seriesIndex].map((value, index) =>
-                                value !== null && (values[seriesIndex][index - 1] ?? null) === null && (values[seriesIndex][index + 1] ?? null) === null ? index : -1,
+                                value !== null &&
+                                (values[seriesIndex][index - 1] ?? null) === null &&
+                                (values[seriesIndex][index + 1] ?? null) === null
+                                    ? index
+                                    : -1,
                             );
                             return (
                                 <g key={item.key}>
-                                    <path d={path} fill="none" stroke={item.color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                                    <path
+                                        d={path}
+                                        fill="none"
+                                        stroke={item.color}
+                                        strokeWidth={2}
+                                        strokeLinejoin="round"
+                                        strokeLinecap="round"
+                                    />
                                     {lone
                                         .filter((index) => index >= 0)
                                         .map((index) => (
-                                            <circle key={index} cx={xAt(index)} cy={yAt(values[seriesIndex][index]!)} r={3} fill={item.color} />
+                                            <circle
+                                                key={index}
+                                                cx={xAt(index)}
+                                                cy={yAt(values[seriesIndex][index]!)}
+                                                r={3}
+                                                fill={item.color}
+                                            />
                                         ))}
                                     {hover !== null && values[seriesIndex][hover] !== null && (
-                                        <circle cx={xAt(hover)} cy={yAt(values[seriesIndex][hover]!)} r={4} fill={item.color} stroke="hsl(var(--background))" strokeWidth={2} />
+                                        <circle
+                                            cx={xAt(hover)}
+                                            cy={yAt(values[seriesIndex][hover]!)}
+                                            r={4}
+                                            fill={item.color}
+                                            stroke="hsl(var(--background))"
+                                            strokeWidth={2}
+                                        />
                                     )}
                                 </g>
                             );
@@ -280,13 +398,19 @@ export function LineChart({ categories, series, values, format = "percent", heig
                         <XLabels categories={categories} bandWidth={bandWidth} plotHeight={plotHeight} />
                     </svg>
                 )}
-                {isEmpty && width > 0 && <p className="absolute inset-x-0 top-1/3 text-center text-xs text-muted-foreground">No data in this range</p>}
+                {isEmpty && width > 0 && (
+                    <p className="absolute inset-x-0 top-1/3 text-center text-xs text-muted-foreground">No data in this range</p>
+                )}
                 {hover !== null && (
                     <Tooltip
                         x={xAt(hover)}
                         width={width}
                         title={notes?.[hover] ? `${categories[hover]} · ${notes[hover]}` : categories[hover]}
-                        rows={series.map((item, seriesIndex) => ({ label: item.label, color: series.length > 1 ? item.color : undefined, value: formatValue(values[seriesIndex][hover], format) }))}
+                        rows={series.map((item, seriesIndex) => ({
+                            label: item.label,
+                            color: series.length > 1 ? item.color : undefined,
+                            value: formatValue(values[seriesIndex][hover], format),
+                        }))}
                     />
                 )}
             </div>
@@ -308,11 +432,16 @@ interface HeatmapProps {
 export function Heatmap({ rows, columns, values, label }: HeatmapProps) {
     const [hover, setHover] = useState<{ row: number; column: number } | null>(null);
     const max = Math.max(0, ...values.flat());
-    const step = (value: number) => (value <= 0 || max === 0 ? null : HEAT_STEPS[Math.min(HEAT_STEPS.length - 1, Math.floor((value / max) * HEAT_STEPS.length))]);
+    const step = (value: number) =>
+        value <= 0 || max === 0 ? null : HEAT_STEPS[Math.min(HEAT_STEPS.length - 1, Math.floor((value / max) * HEAT_STEPS.length))];
 
     return (
         <figure aria-label={label}>
-            <div className="grid gap-[2px] text-[10px] text-muted-foreground" style={{ gridTemplateColumns: `2.5rem repeat(${columns.length}, minmax(0, 1fr))` }} onMouseLeave={() => setHover(null)}>
+            <div
+                className="grid gap-[2px] text-[10px] text-muted-foreground"
+                style={{ gridTemplateColumns: `2.5rem repeat(${columns.length}, minmax(0, 1fr))` }}
+                onMouseLeave={() => setHover(null)}
+            >
                 <span />
                 {columns.map((column, index) => (
                     <span key={column} className="text-center">
@@ -340,7 +469,9 @@ export function Heatmap({ rows, columns, values, label }: HeatmapProps) {
             </div>
             <figcaption className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span className="tabular-nums">
-                    {hover ? `${rows[hover.row]} ${columns[hover.column]}:00 UTC · ${formatValue(values[hover.row][hover.column], "count")} games` : "Hours in UTC. Hover a cell for counts."}
+                    {hover
+                        ? `${rows[hover.row]} ${columns[hover.column]}:00 UTC · ${formatValue(values[hover.row][hover.column], "count")} games`
+                        : "Hours in UTC. Hover a cell for counts."}
                 </span>
                 <span className="inline-flex items-center gap-1">
                     Fewer
@@ -364,7 +495,11 @@ export function SegmentedBar({ parts, label }: SegmentedBarProps) {
     if (total === 0) return <p className="text-xs text-muted-foreground">No rounds in this range</p>;
 
     return (
-        <div className="flex h-7 w-full gap-[2px]" role="img" aria-label={`${label}: ${parts.map((part) => `${part.label} ${formatValue(part.value / total, "percent")}`).join(", ")}`}>
+        <div
+            className="flex h-7 w-full gap-[2px]"
+            role="img"
+            aria-label={`${label}: ${parts.map((part) => `${part.label} ${formatValue(part.value / total, "percent")}`).join(", ")}`}
+        >
             {parts
                 .filter((part) => part.value > 0)
                 .map((part) => {

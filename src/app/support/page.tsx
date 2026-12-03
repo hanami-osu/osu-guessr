@@ -24,9 +24,21 @@ export default async function SupportPage() {
         <div className="page-container py-5 sm:py-10">
             <section className="grid overflow-hidden rounded-2xl border border-primary/25 bg-[#191624] md:grid-cols-[0.92fr_1.08fr]">
                 <figure className="relative isolate min-h-40 overflow-hidden border-b border-dashed border-primary/30 md:border-b-0 md:border-r">
-                    <Image src="/main_bg.webp" alt="" fill priority sizes="(min-width: 1152px) 515px, (min-width: 768px) 46vw, 100vw" className="object-cover object-[30%_28%] md:object-[29%_center]" />
+                    <Image
+                        src="/main_bg.webp"
+                        alt=""
+                        fill
+                        priority
+                        sizes="(min-width: 1152px) 515px, (min-width: 768px) 46vw, 100vw"
+                        className="object-cover object-[30%_28%] md:object-[29%_center]"
+                    />
                     <figcaption className="absolute bottom-3 left-4 sm:left-5">
-                        <a href="https://twitter.com/Akariimia" target="_blank" rel="noreferrer" className="rounded-md bg-black/75 px-2 py-1 text-xs text-white hover:underline">
+                        <a
+                            href="https://twitter.com/Akariimia"
+                            target="_blank"
+                            rel="noreferrer"
+                            className="rounded-md bg-black/75 px-2 py-1 text-xs text-white hover:underline"
+                        >
                             {home.hero.artCredit}
                         </a>
                     </figcaption>

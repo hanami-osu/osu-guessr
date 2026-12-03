@@ -117,12 +117,30 @@ describe.skipIf(!databaseUrl)("application behavior with MariaDB", () => {
         await prisma.userAchievement.create({ data: { userId, gameMode: "audio" } });
         await prisma.userBadge.create({ data: { userId, badgeName: "Supporter" } });
         await prisma.contentStatContribution.create({
-            data: { userId, gameMode: "audio", itemType: "mapset", itemId: 700, rulesetVersion: 1, ppVersion: 1, correct: true, resultType: "guess", responseTimeMs: 1000 },
+            data: {
+                userId,
+                gameMode: "audio",
+                itemType: "mapset",
+                itemId: 700,
+                rulesetVersion: 1,
+                ppVersion: 1,
+                correct: true,
+                resultType: "guess",
+                responseTimeMs: 1000,
+            },
         });
         const statKey = { gameMode: "audio", itemType: "mapset", itemId: 700, rulesetVersion: 1, ppVersion: 1 } as const;
         await prisma.contentStat.create({ data: { ...statKey, appearances: 2 } });
         await prisma.gameChallenge.create({
-            data: { id: challengeId, creatorUserId: userId, challengeType: "shared", gameMode: "audio", rulesetVersion: 1, ppVersion: 1, seed: "fixture" },
+            data: {
+                id: challengeId,
+                creatorUserId: userId,
+                challengeType: "shared",
+                gameMode: "audio",
+                rulesetVersion: 1,
+                ppVersion: 1,
+                seed: "fixture",
+            },
         });
 
         const removeMultiplayerUser = mock(async () => {});
@@ -159,7 +177,10 @@ describe.skipIf(!databaseUrl)("application behavior with MariaDB", () => {
         expect(await prisma.userAchievement.count({ where: { userId } })).toBe(0);
         expect(await prisma.userBadge.count({ where: { userId } })).toBe(0);
         expect(await prisma.contentStatContribution.count({ where: { userId } })).toBe(0);
-        expect((await prisma.contentStat.findUniqueOrThrow({ where: { gameMode_itemType_itemId_rulesetVersion_ppVersion: statKey } })).appearances).toBe(2n);
+        expect(
+            (await prisma.contentStat.findUniqueOrThrow({ where: { gameMode_itemType_itemId_rulesetVersion_ppVersion: statKey } }))
+                .appearances,
+        ).toBe(2n);
         expect(await prisma.gameRound.count({ where: { gameId: other.id } })).toBe(1);
         expect((await prisma.gameChallenge.findUniqueOrThrow({ where: { id: challengeId } })).creatorUserId).toBeNull();
     });

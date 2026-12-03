@@ -92,7 +92,12 @@ async function getActiveScorePpBatchId(): Promise<string | null> {
     return batch?.id ?? null;
 }
 
-async function findCandidates(batchId: string, relativePpGap: { gte?: number; gt?: number; lte: number }, exclusions: ScorePpPairSelectionExclusions, rng: () => number): Promise<ScorePpPairSnapshot[]> {
+async function findCandidates(
+    batchId: string,
+    relativePpGap: { gte?: number; gt?: number; lte: number },
+    exclusions: ScorePpPairSelectionExclusions,
+    rng: () => number,
+): Promise<ScorePpPairSnapshot[]> {
     const where = { batchId, active: true, relativePpGap } satisfies Prisma.ScorePpPairWhereInput;
     const count = await prisma.scorePpPair.count({ where });
     if (count === 0) return [];

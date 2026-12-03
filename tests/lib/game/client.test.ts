@@ -14,14 +14,18 @@ const initialGameState = {
     sessionId: "mock-session-id",
     timeLeft: 10,
     gameStatus: "active" as const,
-    runType: "standard" as const, variant: "classic" as const,
+    runType: "standard" as const,
+    variant: "classic" as const,
     score: { total: 0, current: 0, streak: 0, highestStreak: 0 },
     rounds: { current: 1, total: 10, correctGuesses: 0, totalTimeUsed: 0, mistakes: 0 },
     currentBeatmap: { revealed: false },
 };
 const startGameActionMock = mock(async (): Promise<GameState> => initialGameState);
 const beginDailyGameActionMock = mock(async (): Promise<GameState> => initialGameState);
-const preloadDailyMediaMock = mock(async (_urls: string[], _audio: boolean) => { void _urls; void _audio; });
+const preloadDailyMediaMock = mock(async (_urls: string[], _audio: boolean) => {
+    void _urls;
+    void _audio;
+});
 mock.module("@/lib/game/daily-client", () => ({ preloadDailyMedia: preloadDailyMediaMock }));
 const applyGameRoundActionMock = mock(async (): Promise<GameState> => ({
     ...initialGameState,
@@ -71,8 +75,12 @@ describe("GameClient", () => {
                     windowListeners.get(event.type)?.forEach((listener) => listener(event));
                     return true;
                 },
-                localStorage: { getItem: (key: string) => storageValues.get(key) ?? null, setItem: (key: string, value: string) => storageValues.set(key, value), removeItem: (key: string) => storageValues.delete(key) },
-            sessionStorage: {
+                localStorage: {
+                    getItem: (key: string) => storageValues.get(key) ?? null,
+                    setItem: (key: string, value: string) => storageValues.set(key, value),
+                    removeItem: (key: string) => storageValues.delete(key),
+                },
+                sessionStorage: {
                     getItem: (key: string) => storageValues.get(key) ?? null,
                     removeItem: (key: string) => storageValues.delete(key),
                     setItem: (key: string, value: string) => storageValues.set(key, value),
@@ -108,7 +116,8 @@ describe("GameClient", () => {
             if (action === "game.start") return initialGameState;
             if (action === "game.submit" && payload.guess === "correct answer") return submittedState;
             if (action === "game.submit" && payload.guess === null) return submittedState;
-            if (action === "game.submit" && payload.guess === undefined) return { ...initialGameState, rounds: { ...initialGameState.rounds, current: 2 } };
+            if (action === "game.submit" && payload.guess === undefined)
+                return { ...initialGameState, rounds: { ...initialGameState.rounds, current: 2 } };
             if (action === "game.end") return 50;
             throw new Error(`Unexpected multiplayer action: ${action}`);
         });
@@ -358,13 +367,18 @@ describe("GameClient", () => {
     });
     test("preloads daily media before acknowledging the first round", async () => {
         let loaded!: () => void;
-        preloadDailyMediaMock.mockImplementationOnce(() => new Promise<void>(resolve => { loaded = resolve; }));
+        preloadDailyMediaMock.mockImplementationOnce(
+            () =>
+                new Promise<void>((resolve) => {
+                    loaded = resolve;
+                }),
+        );
         const daily = { ...initialGameState, runType: "daily" as const, timeLeft: 15, dailyMedia: ["one", "two", "three", "four", "five"] };
         startGameActionMock.mockResolvedValueOnce(daily);
         beginDailyGameActionMock.mockResolvedValueOnce(daily);
         const client = new GameClient(events, GameMode.Audio, "classic", {}, undefined, undefined, "daily");
         const starting = client.startGame();
-        await new Promise(resolve => setTimeout(resolve, 0));
+        await new Promise((resolve) => setTimeout(resolve, 0));
         expect(beginDailyGameActionMock).not.toHaveBeenCalled();
         expect(events.onStateUpdate).not.toHaveBeenCalled();
         loaded();
@@ -373,5 +387,4 @@ describe("GameClient", () => {
         expect(events.onStateUpdate.mock.calls.at(-1)?.[0].currentBeatmap.audioUrl).toBe("one");
         client.dispose();
     });
-
 });

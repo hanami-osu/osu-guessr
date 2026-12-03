@@ -49,7 +49,11 @@ export async function getRandomBackground(sessionId?: string) {
 export async function getDailyBackground(day: number, round: number) {
     const background = await getDailyMapset("imageFilename", day, GameMode.Background, round);
     if (!background) throw new NoGameContentError("No daily background found");
-    return { data: background, challengeId: background.challengeId, backgroundData: await getMediaData(GameMode.Background, background.image_filename) };
+    return {
+        data: background,
+        challengeId: background.challengeId,
+        backgroundData: await getMediaData(GameMode.Background, background.image_filename),
+    };
 }
 
 async function getExcludedIds(sessionId: string | undefined, itemType: "mapset" | "skin"): Promise<number[]> {
@@ -59,19 +63,27 @@ async function getExcludedIds(sessionId: string | undefined, itemType: "mapset" 
 
 async function getRandomMapset(filenameColumn: "audioFilename" | "imageFilename", sessionId?: string): Promise<MapsetDataWithTags | null> {
     const excludedIds = await getExcludedIds(sessionId, "mapset");
-    const tags = await prisma.$transaction(async (tx) => {
-        const filter: Prisma.MapsetTagWhereInput = {
-            [filenameColumn]: { not: "" },
-            mapsetId: { notIn: excludedIds.length ? excludedIds : [0] },
-        };
-        const count = await tx.mapsetTag.count({ where: filter });
-        if (!count) return null;
-        return tx.mapsetTag.findFirst({ where: filter, orderBy: { mapsetId: "asc" }, skip: Math.floor(Math.random() * count) });
-    }, { isolationLevel: "RepeatableRead" });
+    const tags = await prisma.$transaction(
+        async (tx) => {
+            const filter: Prisma.MapsetTagWhereInput = {
+                [filenameColumn]: { not: "" },
+                mapsetId: { notIn: excludedIds.length ? excludedIds : [0] },
+            };
+            const count = await tx.mapsetTag.count({ where: filter });
+            if (!count) return null;
+            return tx.mapsetTag.findFirst({ where: filter, orderBy: { mapsetId: "asc" }, skip: Math.floor(Math.random() * count) });
+        },
+        { isolationLevel: "RepeatableRead" },
+    );
     return tags ? getMapsetWithTags(toMapsetTags(tags)) : null;
 }
 
-async function getDailyMapset(filenameColumn: "audioFilename" | "imageFilename", day: number, gameMode: GameMode, round: number): Promise<(MapsetDataWithTags & { challengeId: string }) | null> {
+async function getDailyMapset(
+    filenameColumn: "audioFilename" | "imageFilename",
+    day: number,
+    gameMode: GameMode,
+    round: number,
+): Promise<(MapsetDataWithTags & { challengeId: string }) | null> {
     const dailyDate = new Date(DAILY_EPOCH_UTC + (day - 1) * 86_400_000);
     let challenge = await prisma.gameChallenge.findUnique({
         where: { dailyDate_gameMode_variant: { dailyDate, gameMode, variant: "classic" } },
@@ -83,7 +95,8 @@ async function getDailyMapset(filenameColumn: "audioFilename" | "imageFilename",
             challenge = await prisma.gameChallenge.findUnique({
                 where: { dailyDate_gameMode_variant: { dailyDate, gameMode, variant: "classic" } },
             });
-            if (!challenge) challenge = await createDailyMapChallenge(filenameColumn, dailyDate, day, gameMode, env.DEBUG_DAILY_REUSE_CHECK);
+            if (!challenge)
+                challenge = await createDailyMapChallenge(filenameColumn, dailyDate, day, gameMode, env.DEBUG_DAILY_REUSE_CHECK);
         } finally {
             await releaseRedisLock(lock);
         }
@@ -98,11 +111,20 @@ async function getDailyMapset(filenameColumn: "audioFilename" | "imageFilename",
     return mapset ? { ...mapset, title: challengeRound.answerSnapshot, challengeId: challenge.id } : null;
 }
 
-async function createDailyMapChallenge(filenameColumn: "audioFilename" | "imageFilename", dailyDate: Date, day: number, gameMode: GameMode, checkRepetition: boolean, manuallySet = false) {
-    const availableTags = (await prisma.mapsetTag.findMany({
-        where: { [filenameColumn]: { not: "" } },
-        orderBy: { mapsetId: "asc" },
-    })).map(toMapsetTags);
+async function createDailyMapChallenge(
+    filenameColumn: "audioFilename" | "imageFilename",
+    dailyDate: Date,
+    day: number,
+    gameMode: GameMode,
+    checkRepetition: boolean,
+    manuallySet = false,
+) {
+    const availableTags = (
+        await prisma.mapsetTag.findMany({
+            where: { [filenameColumn]: { not: "" } },
+            orderBy: { mapsetId: "asc" },
+        })
+    ).map(toMapsetTags);
     const currentDate = dailyDate.toISOString().slice(0, 10);
     const poolTags = checkRepetition ? await excludeRecentDailyMapsets(availableTags, dailyDate, gameMode) : availableTags;
     const configSnapshot = {
@@ -123,8 +145,13 @@ async function createDailyMapChallenge(filenameColumn: "audioFilename" | "imageF
         },
         select: { itemId: true, empiricalDifficulty: true },
     });
-    const difficultyById = new Map(difficultyRows.map((row) => [row.itemId, row.empiricalDifficulty === null ? 1 : Number(row.empiricalDifficulty)]));
-    const byDifficulty = [...poolTags].sort((left, right) => (difficultyById.get(left.mapset_id) ?? 1) - (difficultyById.get(right.mapset_id) ?? 1) || left.mapset_id - right.mapset_id);
+    const difficultyById = new Map(
+        difficultyRows.map((row) => [row.itemId, row.empiricalDifficulty === null ? 1 : Number(row.empiricalDifficulty)]),
+    );
+    const byDifficulty = [...poolTags].sort(
+        (left, right) =>
+            (difficultyById.get(left.mapset_id) ?? 1) - (difficultyById.get(right.mapset_id) ?? 1) || left.mapset_id - right.mapset_id,
+    );
     const bandSize = Math.max(DAILY_ROUNDS, Math.ceil(byDifficulty.length * 0.6));
     const middleStart = Math.min(Math.floor(byDifficulty.length * 0.2), byDifficulty.length - bandSize);
     const middlePool = byDifficulty.slice(middleStart, middleStart + bandSize);
@@ -195,7 +222,10 @@ async function excludeRecentDailyMapsets(availableTags: MapsetTags[], dailyDate:
                 itemType: "mapset",
                 challenge: {
                     challengeType: "daily",
-                    OR: [{ gameMode, dailyDate: { gte: pastWeekStart, lt: dailyDate } }, { gameMode: otherMapMode, dailyDate }],
+                    OR: [
+                        { gameMode, dailyDate: { gte: pastWeekStart, lt: dailyDate } },
+                        { gameMode: otherMapMode, dailyDate },
+                    ],
                 },
             },
         }),
@@ -205,7 +235,10 @@ async function excludeRecentDailyMapsets(availableTags: MapsetTags[], dailyDate:
                 itemType: "mapset",
                 game: {
                     runType: "daily",
-                    OR: [{ gameMode, endedAt: { gte: pastWeekStart, lt: dailyDate } }, { gameMode: otherMapMode, endedAt: { gte: dailyDate, lt: nextDate } }],
+                    OR: [
+                        { gameMode, endedAt: { gte: pastWeekStart, lt: dailyDate } },
+                        { gameMode: otherMapMode, endedAt: { gte: dailyDate, lt: nextDate } },
+                    ],
                 },
             },
         }),
@@ -214,15 +247,24 @@ async function excludeRecentDailyMapsets(availableTags: MapsetTags[], dailyDate:
     if (!recentIds.size) return availableTags;
     const recent = await prisma.mapsetData.findMany({ where: { mapsetId: { in: [...recentIds] } }, select: { title: true } });
     const recentTitles = new Set(recent.map(({ title }) => normalizeSongTitle(title ?? "")).filter(Boolean));
-    const metadata = recentTitles.size === 0 ? [] : await prisma.mapsetData.findMany({
-        where: { mapsetId: { in: availableTags.map(({ mapset_id }) => mapset_id) } },
-        select: { mapsetId: true, title: true },
-    });
+    const metadata =
+        recentTitles.size === 0
+            ? []
+            : await prisma.mapsetData.findMany({
+                  where: { mapsetId: { in: availableTags.map(({ mapset_id }) => mapset_id) } },
+                  select: { mapsetId: true, title: true },
+              });
     const titles = new Map(metadata.map(({ mapsetId, title }) => [mapsetId, normalizeSongTitle(title ?? "")]));
     return availableTags.filter(({ mapset_id }) => !recentIds.has(mapset_id) && !recentTitles.has(titles.get(mapset_id) ?? ""));
 }
 
-export async function createManualDailyChallenge(dailyDate: Date, gameMode: GameMode, ignoreRepetitionChecks: boolean, selectedItemIds: number[], overwrite = false): Promise<void> {
+export async function createManualDailyChallenge(
+    dailyDate: Date,
+    gameMode: GameMode,
+    ignoreRepetitionChecks: boolean,
+    selectedItemIds: number[],
+    overwrite = false,
+): Promise<void> {
     if (gameMode === GameMode.ScorePp) throw new Error("Score pp daily challenges use the score pair pool");
     const itemIds = z.array(z.number().int().positive()).length(DAILY_ROUNDS).parse(selectedItemIds);
     if (new Set(itemIds).size !== DAILY_ROUNDS) throw new Error("Choose a different item for each round");
@@ -254,9 +296,11 @@ export async function createManualDailyChallenge(dailyDate: Date, gameMode: Game
     }
 
     const filenameColumn = gameMode === GameMode.Audio ? "audioFilename" : "imageFilename";
-    const selectedTags = (await prisma.mapsetTag.findMany({
-        where: { mapsetId: { in: itemIds }, [filenameColumn]: { not: "" } },
-    })).map(toMapsetTags);
+    const selectedTags = (
+        await prisma.mapsetTag.findMany({
+            where: { mapsetId: { in: itemIds }, [filenameColumn]: { not: "" } },
+        })
+    ).map(toMapsetTags);
     const tagsById = new Map(selectedTags.map((tags) => [tags.mapset_id, tags]));
     const orderedTags = itemIds.map((id) => tagsById.get(id));
     if (orderedTags.some((tags) => !tags)) throw new Error("One or more selected mapsets are unavailable for this mode");
@@ -284,7 +328,13 @@ export async function createManualDailyChallenge(dailyDate: Date, gameMode: Game
 async function persistDailyChallenge(
     dailyDate: Date,
     gameMode: GameMode,
-    rounds: Array<{ itemType: "mapset" | "skin"; itemId: number; answerSnapshot: string; contentSnapshot: Prisma.InputJsonObject; difficultySnapshot?: number }>,
+    rounds: Array<{
+        itemType: "mapset" | "skin";
+        itemId: number;
+        answerSnapshot: string;
+        contentSnapshot: Prisma.InputJsonObject;
+        difficultySnapshot?: number;
+    }>,
     configSnapshot: Prisma.InputJsonObject,
     overwrite: boolean,
 ) {
@@ -333,15 +383,17 @@ async function getMapsetWithTags(tags: MapsetTags): Promise<MapsetDataWithTags |
         const mapset = await getMapsetById(tags.mapset_id);
         if (!mapset) return null;
         await prisma.mapsetData.createMany({
-            data: [{
-                mapsetId: mapset.mapset_id,
-                title: mapset.title,
-                artist: mapset.artist,
-                mapper: mapset.mapper,
-                rankedAt: mapset.ranked_at,
-                starRatingMin: mapset.star_rating_min,
-                starRatingMax: mapset.star_rating_max,
-            }],
+            data: [
+                {
+                    mapsetId: mapset.mapset_id,
+                    title: mapset.title,
+                    artist: mapset.artist,
+                    mapper: mapset.mapper,
+                    rankedAt: mapset.ranked_at,
+                    starRatingMin: mapset.star_rating_min,
+                    starRatingMax: mapset.star_rating_max,
+                },
+            ],
             skipDuplicates: true,
         });
         stored = await prisma.mapsetData.findUnique({ where: { mapsetId: mapset.mapset_id } });
@@ -360,7 +412,9 @@ async function getMapsetWithTags(tags: MapsetTags): Promise<MapsetDataWithTags |
 }
 
 async function getMapsetById(mapsetId: number): Promise<MapsetData | null> {
-    const response = await fetch(`https://osu.ppy.sh/api/get_beatmaps?k=${env.OSU_API_KEY}&s=${mapsetId}`, { signal: AbortSignal.timeout(10_000) });
+    const response = await fetch(`https://osu.ppy.sh/api/get_beatmaps?k=${env.OSU_API_KEY}&s=${mapsetId}`, {
+        signal: AbortSignal.timeout(10_000),
+    });
     if (!response.ok) return null;
 
     const data = (await response.json()) as Array<{
@@ -393,7 +447,9 @@ export async function getRandomSkin(sessionId?: string) {
 
 export async function getDailySkin(day: number, round: number) {
     const dailyDate = new Date(DAILY_EPOCH_UTC + (day - 1) * 86_400_000);
-    const key: Prisma.GameChallengeWhereUniqueInput = { dailyDate_gameMode_variant: { dailyDate, gameMode: GameMode.Skin, variant: "classic" } };
+    const key: Prisma.GameChallengeWhereUniqueInput = {
+        dailyDate_gameMode_variant: { dailyDate, gameMode: GameMode.Skin, variant: "classic" },
+    };
     let challenge = await prisma.gameChallenge.findUnique({ where: key });
     if (!challenge) {
         const lock = await acquireRedisLock(`daily_map_pool:${dailyDate.toISOString().slice(0, 10)}`, 60_000);
@@ -401,40 +457,92 @@ export async function getDailySkin(day: number, round: number) {
         try {
             challenge = await prisma.gameChallenge.findUnique({ where: key });
             if (!challenge) {
-                const recent = env.DEBUG_DAILY_REUSE_CHECK ? await prisma.gameChallengeRound.groupBy({
-                    by: ["itemId"],
-                    where: { challenge: { challengeType: "daily", gameMode: GameMode.Skin, dailyDate: { gte: new Date(dailyDate.getTime() - 7 * 86_400_000), lt: dailyDate } } },
-                }) : [];
-                const skins = (await prisma.skin.findMany({
-                    where: { imageFilename: { not: "" }, id: { notIn: recent.map(({ itemId }) => itemId) } },
-                    orderBy: { id: "asc" },
-                })).map(toSkinData);
-                const stats = await prisma.contentStat.findMany({ where: { gameMode: GameMode.Skin, itemType: "skin", rulesetVersion: CURRENT_RULESET_VERSION, ppVersion: CURRENT_PP_VERSION }, select: { itemId: true, empiricalDifficulty: true } });
-                const difficulty = new Map(stats.map(stat => [stat.itemId, Number(stat.empiricalDifficulty ?? 1)]));
+                const recent = env.DEBUG_DAILY_REUSE_CHECK
+                    ? await prisma.gameChallengeRound.groupBy({
+                          by: ["itemId"],
+                          where: {
+                              challenge: {
+                                  challengeType: "daily",
+                                  gameMode: GameMode.Skin,
+                                  dailyDate: { gte: new Date(dailyDate.getTime() - 7 * 86_400_000), lt: dailyDate },
+                              },
+                          },
+                      })
+                    : [];
+                const skins = (
+                    await prisma.skin.findMany({
+                        where: { imageFilename: { not: "" }, id: { notIn: recent.map(({ itemId }) => itemId) } },
+                        orderBy: { id: "asc" },
+                    })
+                ).map(toSkinData);
+                const stats = await prisma.contentStat.findMany({
+                    where: {
+                        gameMode: GameMode.Skin,
+                        itemType: "skin",
+                        rulesetVersion: CURRENT_RULESET_VERSION,
+                        ppVersion: CURRENT_PP_VERSION,
+                    },
+                    select: { itemId: true, empiricalDifficulty: true },
+                });
+                const difficulty = new Map(stats.map((stat) => [stat.itemId, Number(stat.empiricalDifficulty ?? 1)]));
                 skins.sort((a, b) => (difficulty.get(a.id) ?? 1) - (difficulty.get(b.id) ?? 1) || a.id - b.id);
                 const size = Math.max(DAILY_ROUNDS, Math.ceil(skins.length * 0.6));
                 const start = Math.max(0, Math.min(Math.floor(skins.length * 0.2), skins.length - size));
                 const pool = skins.slice(start, start + size);
-                const selected = Array.from({ length: DAILY_ROUNDS }, (_, i) => pool.find(skin => skin.id === getDailyItemId(pool.map(skin => skin.id), day, GameMode.Skin, i + 1)));
-                if (selected.some(skin => !skin)) throw new NoGameContentError("Not enough unused skins for today's Daily Challenge");
-                challenge = await persistDailyChallenge(dailyDate, GameMode.Skin, selected.map(skin => ({ itemType: "skin", itemId: skin!.id, answerSnapshot: skin!.name, contentSnapshot: { imageFilename: skin!.image_filename }, difficultySnapshot: difficulty.get(skin!.id) ?? 1 })), { manuallySet: false }, false);
+                const selected = Array.from({ length: DAILY_ROUNDS }, (_, i) =>
+                    pool.find(
+                        (skin) =>
+                            skin.id ===
+                            getDailyItemId(
+                                pool.map((skin) => skin.id),
+                                day,
+                                GameMode.Skin,
+                                i + 1,
+                            ),
+                    ),
+                );
+                if (selected.some((skin) => !skin)) throw new NoGameContentError("Not enough unused skins for today's Daily Challenge");
+                challenge = await persistDailyChallenge(
+                    dailyDate,
+                    GameMode.Skin,
+                    selected.map((skin) => ({
+                        itemType: "skin",
+                        itemId: skin!.id,
+                        answerSnapshot: skin!.name,
+                        contentSnapshot: { imageFilename: skin!.image_filename },
+                        difficultySnapshot: difficulty.get(skin!.id) ?? 1,
+                    })),
+                    { manuallySet: false },
+                    false,
+                );
             }
-        } finally { await releaseRedisLock(lock); }
+        } finally {
+            await releaseRedisLock(lock);
+        }
     }
-    const challengeRound = await prisma.gameChallengeRound.findUnique({ where: { challengeId_roundNumber: { challengeId: challenge.id, roundNumber: round } } });
+    const challengeRound = await prisma.gameChallengeRound.findUnique({
+        where: { challengeId_roundNumber: { challengeId: challenge.id, roundNumber: round } },
+    });
     if (!challengeRound || challengeRound.itemType !== "skin") throw new NoGameContentError("Daily skin challenge is invalid");
     const skin = await prisma.skin.findUnique({ where: { id: challengeRound.itemId, imageFilename: { not: "" } } });
     if (!skin) throw new NoGameContentError("Daily skin is unavailable");
-    return { data: { ...toSkinData(skin), name: challengeRound.answerSnapshot }, challengeId: challenge.id, skinData: await getMediaData(GameMode.Skin, skin.imageFilename) };
+    return {
+        data: { ...toSkinData(skin), name: challengeRound.answerSnapshot },
+        challengeId: challenge.id,
+        skinData: await getMediaData(GameMode.Skin, skin.imageFilename),
+    };
 }
 
 async function selectRandomSkin(sessionId?: string): Promise<SkinData | null> {
     const excludedIds = await getExcludedIds(sessionId, "skin");
     const where = { imageFilename: { not: "" }, id: { notIn: excludedIds } };
-    const skin = await prisma.$transaction(async (tx) => {
-        const count = await tx.skin.count({ where });
-        if (!count) return null;
-        return tx.skin.findFirst({ where, orderBy: { id: "asc" }, skip: Math.floor(Math.random() * count) });
-    }, { isolationLevel: "RepeatableRead" });
+    const skin = await prisma.$transaction(
+        async (tx) => {
+            const count = await tx.skin.count({ where });
+            if (!count) return null;
+            return tx.skin.findFirst({ where, orderBy: { id: "asc" }, skip: Math.floor(Math.random() * count) });
+        },
+        { isolationLevel: "RepeatableRead" },
+    );
     return skin ? toSkinData(skin) : null;
 }

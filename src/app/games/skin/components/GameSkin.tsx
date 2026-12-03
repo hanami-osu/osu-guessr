@@ -18,7 +18,9 @@ export default function GameSkin({ mediaUrl, isRevealed, result, songInfo }: Gam
                 <MediaReveal>
                     <ResultMessage result={result} />
                     <div className="space-y-2">
-                        <p className="font-display text-xl font-semibold">{t.game.media.skinName.replace("{name}", songInfo.title || t.game.media.unknown)}</p>
+                        <p className="font-display text-xl font-semibold">
+                            {t.game.media.skinName.replace("{name}", songInfo.title || t.game.media.unknown)}
+                        </p>
                         {songInfo.mapsetId && (
                             <Button asChild className="mt-2">
                                 <a href={`https://skins.osuck.net/skins/${songInfo.mapsetId}`} target="_blank" rel="noopener noreferrer">

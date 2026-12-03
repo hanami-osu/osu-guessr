@@ -42,7 +42,16 @@ export const metadata: Metadata = {
     icons: {
         icon: "/favicon.png",
     },
-    keywords: ["osu guessr", "osu guesser", "osu! guessr", "osu! guesser", "osu guessing game", "osu beatmap game", "osu quiz", "osu trivia"].join(", "),
+    keywords: [
+        "osu guessr",
+        "osu guesser",
+        "osu! guessr",
+        "osu! guesser",
+        "osu guessing game",
+        "osu beatmap game",
+        "osu quiz",
+        "osu trivia",
+    ].join(", "),
     robots: {
         index: true,
         follow: true,
@@ -66,7 +75,13 @@ export const metadata: Metadata = {
 function AnalyticsScripts() {
     if (process.env.NODE_ENV !== "production") return null;
 
-    return <Script src="https://umami.yorunoken.com/script.js" data-website-id="43244628-cb56-43d3-936e-0edbc45d4790" strategy="afterInteractive" />;
+    return (
+        <Script
+            src="https://umami.yorunoken.com/script.js"
+            data-website-id="43244628-cb56-43d3-936e-0edbc45d4790"
+            strategy="afterInteractive"
+        />
+    );
 }
 
 export default async function RootLayout({

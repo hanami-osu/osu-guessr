@@ -3,7 +3,16 @@ import Link from "next/link";
 import { GAME_MODES, PROGRESSION_LABELS, RETENTION_DAYS, type Analytics, type ItemStat, type WrongGuess } from "@/lib/analytics/queries";
 
 import { ColumnChart, Heatmap, LineChart, SegmentedBar, type Series } from "./charts";
-import { END_REASON_COLORS, EXTRA_SERIES, formatValue, MODE_COLORS, MODE_LABELS, NEUTRAL_SERIES, OUTCOME_COLORS, titleCase } from "./format";
+import {
+    END_REASON_COLORS,
+    EXTRA_SERIES,
+    formatValue,
+    MODE_COLORS,
+    MODE_LABELS,
+    NEUTRAL_SERIES,
+    OUTCOME_COLORS,
+    titleCase,
+} from "./format";
 import { DataTable, Note, Panel, Section, StatTile, Swatch, type Column } from "./ui";
 
 const MODE_SERIES: Series[] = GAME_MODES.map((mode) => ({ key: mode, label: MODE_LABELS[mode], color: MODE_COLORS[mode] }));
@@ -22,7 +31,12 @@ function ModeLabel({ mode }: { mode: string }) {
 function ItemLink({ item }: { item: Pick<ItemStat, "itemType" | "itemId" | "answer"> }) {
     if (item.itemType !== "mapset") return <span>{item.answer}</span>;
     return (
-        <a href={`https://osu.ppy.sh/beatmapsets/${item.itemId}`} target="_blank" rel="noreferrer" className="hover:text-primary hover:underline">
+        <a
+            href={`https://osu.ppy.sh/beatmapsets/${item.itemId}`}
+            target="_blank"
+            rel="noreferrer"
+            className="hover:text-primary hover:underline"
+        >
             {item.answer}
         </a>
     );
@@ -47,7 +61,12 @@ export function OverviewSection({ data }: { data: Analytics }) {
                 <StatTile label="New users" value={kpis.newUsers} previous={previousKpis?.newUsers} format="count" />
                 <StatTile label="Rounds tracked" value={kpis.rounds} previous={previousKpis?.rounds} format="count" />
                 <StatTile label="Accuracy" value={kpis.accuracy} previous={previousKpis?.accuracy} format="percent" />
-                <StatTile label="Avg game length" value={kpis.avgDurationSeconds} previous={previousKpis?.avgDurationSeconds} format="duration" />
+                <StatTile
+                    label="Avg game length"
+                    value={kpis.avgDurationSeconds}
+                    previous={previousKpis?.avgDurationSeconds}
+                    format="duration"
+                />
                 <StatTile label="Quit rate" value={kpis.quitRate} previous={previousKpis?.quitRate} format="percent" upIsGood={false} />
             </div>
 
@@ -62,7 +81,10 @@ export function OverviewSection({ data }: { data: Analytics }) {
                 />
             </Panel>
 
-            <Panel title="Active players and signups" description={`Distinct players who finished a game, and new accounts, per ${data.range.bucket}.`}>
+            <Panel
+                title="Active players and signups"
+                description={`Distinct players who finished a game, and new accounts, per ${data.range.bucket}.`}
+            >
                 <LineChart
                     label="Active players and signups over time"
                     categories={categories}
@@ -77,7 +99,12 @@ export function OverviewSection({ data }: { data: Analytics }) {
             </Panel>
 
             <Panel title="When people play" description="Finished games by weekday and hour.">
-                <Heatmap label="Games by weekday and hour (UTC)" rows={WEEKDAYS} columns={Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"))} values={heat} />
+                <Heatmap
+                    label="Games by weekday and hour (UTC)"
+                    rows={WEEKDAYS}
+                    columns={Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"))}
+                    values={heat}
+                />
             </Panel>
 
             <Panel title="Modes and variants" description="“Exhausted” means the game ran out of items." wide>
@@ -158,7 +185,11 @@ export function RunsSection({ data }: { data: Analytics }) {
                 <ColumnChart
                     label="Run length by end reason"
                     categories={runLengthLabels}
-                    series={runLengths.map((group) => ({ key: group.group, label: titleCase(group.group), color: END_REASON_COLORS[group.group] ?? NEUTRAL_SERIES }))}
+                    series={runLengths.map((group) => ({
+                        key: group.group,
+                        label: titleCase(group.group),
+                        color: END_REASON_COLORS[group.group] ?? NEUTRAL_SERIES,
+                    }))}
                     values={runLengths.map((group) => group.bins.map((bin) => bin.count))}
                     categoryHeader="Rounds"
                 />
@@ -180,7 +211,8 @@ export function RunsSection({ data }: { data: Analytics }) {
 export function RoundsSection({ data }: { data: Analytics }) {
     const { fatigue, pressure, resultMix, timerUsage, calibration } = data.rounds;
     const rateSeries = [OUTCOME_SERIES.accuracy, OUTCOME_SERIES.skipRate, OUTCOME_SERIES.timeoutRate];
-    const rateValues = (points: typeof fatigue) => rateSeries.map((series) => points.map((point) => point[series.key as "accuracy" | "skipRate" | "timeoutRate"]));
+    const rateValues = (points: typeof fatigue) =>
+        rateSeries.map((series) => points.map((point) => point[series.key as "accuracy" | "skipRate" | "timeoutRate"]));
     const sampleNotes = (points: typeof fatigue) => points.map((point) => `${formatValue(point.rounds, "count")} rounds`);
 
     return (
@@ -212,11 +244,25 @@ export function RoundsSection({ data }: { data: Analytics }) {
                                     parts={[
                                         { key: "correct", label: "Correct", color: OUTCOME_COLORS.correct, value: row.correct },
                                         { key: "wrong", label: "Wrong guess", color: OUTCOME_COLORS.wrong, value: row.wrong },
-                                        { key: "skipped", label: "Skipped", color: OUTCOME_COLORS.skipped, value: row.skipped, darkText: true },
-                                        { key: "timedOut", label: "Timed out", color: OUTCOME_COLORS.timedOut, value: row.timedOut, darkText: true },
+                                        {
+                                            key: "skipped",
+                                            label: "Skipped",
+                                            color: OUTCOME_COLORS.skipped,
+                                            value: row.skipped,
+                                            darkText: true,
+                                        },
+                                        {
+                                            key: "timedOut",
+                                            label: "Timed out",
+                                            color: OUTCOME_COLORS.timedOut,
+                                            value: row.timedOut,
+                                            darkText: true,
+                                        },
                                     ]}
                                 />
-                                <span className="text-right text-xs tabular-nums text-muted-foreground">{formatValue(row.correct + row.wrong + row.skipped + row.timedOut, "count")} rounds</span>
+                                <span className="text-right text-xs tabular-nums text-muted-foreground">
+                                    {formatValue(row.correct + row.wrong + row.skipped + row.timedOut, "count")} rounds
+                                </span>
                             </div>
                         ))}
                     </div>
@@ -257,10 +303,7 @@ export function RoundsSection({ data }: { data: Analytics }) {
                 />
             </Panel>
 
-            <Panel
-                title="Timer use"
-                description="Percentage of the timer used before answering."
-            >
+            <Panel title="Timer use" description="Percentage of the timer used before answering.">
                 <ColumnChart
                     label="Answers by share of timer used"
                     categories={timerUsage.map((bin) => bin.label)}
@@ -269,22 +312,24 @@ export function RoundsSection({ data }: { data: Analytics }) {
                         { key: "wrong", label: "Wrong guess", color: OUTCOME_COLORS.wrong },
                         { key: "skipped", label: "Skipped", color: OUTCOME_COLORS.skipped },
                     ]}
-                    values={[timerUsage.map((bin) => bin.correct), timerUsage.map((bin) => bin.wrong), timerUsage.map((bin) => bin.skipped)]}
+                    values={[
+                        timerUsage.map((bin) => bin.correct),
+                        timerUsage.map((bin) => bin.wrong),
+                        timerUsage.map((bin) => bin.skipped),
+                    ]}
                     categoryHeader="Timer used"
                 />
             </Panel>
 
-            <Panel
-                title="Difficulty calibration"
-                description="Rounds are grouped by their difficulty at the time of play."
-                wide
-            >
+            <Panel title="Difficulty calibration" description="Rounds are grouped by their difficulty at the time of play." wide>
                 <LineChart
                     label="Accuracy by difficulty decile"
                     categories={calibration.map((bin) => `${bin.minDifficulty.toFixed(3)}–${bin.maxDifficulty.toFixed(3)}`)}
                     series={[OUTCOME_SERIES.accuracy]}
                     values={[calibration.map((bin) => bin.accuracy)]}
-                    notes={calibration.map((bin) => `${formatValue(bin.rounds, "count")} rounds, avg ${formatValue(bin.avgResponseMs, "ms")}`)}
+                    notes={calibration.map(
+                        (bin) => `${formatValue(bin.rounds, "count")} rounds, avg ${formatValue(bin.avgResponseMs, "ms")}`,
+                    )}
                     categoryHeader="Difficulty"
                 />
             </Panel>
@@ -325,11 +370,7 @@ export function ContentSection({ data }: { data: Analytics }) {
     const mostShown = [...items].sort((a, b) => b.appearances - a.appearances).slice(0, 10);
 
     return (
-        <Section
-            id="content"
-            title="Content"
-            description="Only items shown at least 3 times in this period are listed."
-        >
+        <Section id="content" title="Content" description="Only items shown at least 3 times in this period are listed.">
             <Panel title="Wrong guesses" description="Near misses are rejected guesses that resemble the answer." wide>
                 <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
                     <li>
@@ -347,7 +388,13 @@ export function ContentSection({ data }: { data: Analytics }) {
                     parts={[
                         { key: "near", label: "Near miss", color: EXTRA_SERIES[0], value: wrongGuesses.byKind.near_miss },
                         { key: "artist", label: "Typed the artist", color: EXTRA_SERIES[1], value: wrongGuesses.byKind.artist },
-                        { key: "other", label: "Unrelated", color: OUTCOME_COLORS.skipped, value: wrongGuesses.byKind.other, darkText: true },
+                        {
+                            key: "other",
+                            label: "Unrelated",
+                            color: OUTCOME_COLORS.skipped,
+                            value: wrongGuesses.byKind.other,
+                            darkText: true,
+                        },
                     ]}
                 />
             </Panel>
@@ -387,7 +434,11 @@ export function ContentSection({ data }: { data: Analytics }) {
                         { header: "Mode", cell: (row) => <ModeLabel mode={row.gameMode} /> },
                         { header: "Shown", numeric: true, cell: (row) => formatValue(row.shown, "count") },
                         { header: "Pool", numeric: true, cell: (row) => formatValue(row.pool, "count") },
-                        { header: "Coverage", numeric: true, cell: (row) => formatValue(row.pool > 0 ? row.shown / row.pool : null, "percent") },
+                        {
+                            header: "Coverage",
+                            numeric: true,
+                            cell: (row) => formatValue(row.pool > 0 ? row.shown / row.pool : null, "percent"),
+                        },
                     ]}
                 />
             </Panel>
@@ -433,7 +484,14 @@ export function ContentSection({ data }: { data: Analytics }) {
                         rows={reports.topMapsets}
                         empty="No reported mapsets"
                         columns={[
-                            { header: "Most reported mapsets", cell: (row) => <ItemLink item={{ itemType: "mapset", itemId: row.mapsetId, answer: row.title ?? `#${row.mapsetId}` }} /> },
+                            {
+                                header: "Most reported mapsets",
+                                cell: (row) => (
+                                    <ItemLink
+                                        item={{ itemType: "mapset", itemId: row.mapsetId, answer: row.title ?? `#${row.mapsetId}` }}
+                                    />
+                                ),
+                            },
                             { header: "Reports", numeric: true, cell: (row) => formatValue(row.reports, "count") },
                             { header: "Open", numeric: true, cell: (row) => formatValue(row.open, "count") },
                         ]}
@@ -471,7 +529,11 @@ export function PlayersSection({ data }: { data: Analytics }) {
                     columns={[
                         { header: "Signup week", cell: (row) => shortDate(row.cohort) },
                         { header: "Signups", numeric: true, cell: (row) => formatValue(row.users, "count") },
-                        { header: "Played a game", numeric: true, cell: (row) => formatValue(row.played / Math.max(1, row.users), "percent") },
+                        {
+                            header: "Played a game",
+                            numeric: true,
+                            cell: (row) => formatValue(row.played / Math.max(1, row.users), "percent"),
+                        },
                         ...RETENTION_DAYS.map((days, index) => ({
                             header: `Day ${days}+`,
                             numeric: true,
@@ -481,13 +543,20 @@ export function PlayersSection({ data }: { data: Analytics }) {
                 />
             </Panel>
 
-            <Panel title="Retention by first mode" description="Players whose first-ever game was in this range, by the mode they started with. Returned means they played again 7+ days later.">
+            <Panel
+                title="Retention by first mode"
+                description="Players whose first-ever game was in this range, by the mode they started with. Returned means they played again 7+ days later."
+            >
                 <DataTable
                     rows={firstModes}
                     columns={[
                         { header: "First mode", cell: (row) => <ModeLabel mode={row.gameMode} /> },
                         { header: "Players", numeric: true, cell: (row) => formatValue(row.players, "count") },
-                        { header: "Returned", numeric: true, cell: (row) => formatValue(row.eligible > 0 ? row.returned / row.eligible : null, "percent") },
+                        {
+                            header: "Returned",
+                            numeric: true,
+                            cell: (row) => formatValue(row.eligible > 0 ? row.returned / row.eligible : null, "percent"),
+                        },
                         { header: "Avg games", numeric: true, cell: (row) => row.avgGames.toFixed(1) },
                     ]}
                 />
@@ -524,19 +593,30 @@ export function PlayersSection({ data }: { data: Analytics }) {
                                 const row = transitions.filter((transition) => transition.from === from);
                                 const total = row.reduce((sum, transition) => sum + transition.count, 0);
                                 const count = row.find((transition) => transition.to === to)?.count ?? 0;
-                                return <span className={from === to ? "font-semibold" : undefined}>{formatValue(total > 0 ? count / total : null, "percent")}</span>;
+                                return (
+                                    <span className={from === to ? "font-semibold" : undefined}>
+                                        {formatValue(total > 0 ? count / total : null, "percent")}
+                                    </span>
+                                );
                             },
                         })),
                     ]}
                 />
             </Panel>
 
-            <Panel title="Skill progression" description="Accuracy by how many games of that mode a player had played. Uses all history, not just this range.">
+            <Panel
+                title="Skill progression"
+                description="Accuracy by how many games of that mode a player had played. Uses all history, not just this range."
+            >
                 <LineChart
                     label="Accuracy by player experience"
                     categories={[...PROGRESSION_LABELS]}
                     series={progressionModes.map((mode) => MODE_SERIES.find((series) => series.key === mode)!)}
-                    values={progressionModes.map((mode) => PROGRESSION_LABELS.map((label) => progression.find((row) => row.gameMode === mode && row.label === label)?.accuracy ?? null))}
+                    values={progressionModes.map((mode) =>
+                        PROGRESSION_LABELS.map(
+                            (label) => progression.find((row) => row.gameMode === mode && row.label === label)?.accuracy ?? null,
+                        ),
+                    )}
                     categoryHeader="Nth game"
                 />
             </Panel>
@@ -578,9 +658,19 @@ export function ChallengesSection({ data }: { data: Analytics }) {
                 <>
                     <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:col-span-2">
                         <StatTile label="Challenges" value={challenges.length} format="count" />
-                        <StatTile label="Challenge plays" value={challenges.reduce((sum, challenge) => sum + challenge.plays, 0)} format="count" />
+                        <StatTile
+                            label="Challenge plays"
+                            value={challenges.reduce((sum, challenge) => sum + challenge.plays, 0)}
+                            format="count"
+                        />
                         <StatTile label="Shared challenges" value={shared.length} format="count" />
-                        <StatTile label="Shared, played by others" value={shared.length > 0 ? shared.filter((challenge) => challenge.otherPlayers > 0).length / shared.length : null} format="percent" />
+                        <StatTile
+                            label="Shared, played by others"
+                            value={
+                                shared.length > 0 ? shared.filter((challenge) => challenge.otherPlayers > 0).length / shared.length : null
+                            }
+                            format="percent"
+                        />
                     </div>
                     <Panel title="Recent challenges" wide>
                         <DataTable
@@ -593,7 +683,11 @@ export function ChallengesSection({ data }: { data: Analytics }) {
                                 { header: "Plays", numeric: true, cell: (row) => formatValue(row.plays, "count") },
                                 { header: "Players", numeric: true, cell: (row) => formatValue(row.players, "count") },
                                 { header: "Others", numeric: true, cell: (row) => formatValue(row.otherPlayers, "count") },
-                                { header: "Completed", numeric: true, cell: (row) => formatValue(row.plays > 0 ? row.completed / row.plays : null, "percent") },
+                                {
+                                    header: "Completed",
+                                    numeric: true,
+                                    cell: (row) => formatValue(row.plays > 0 ? row.completed / row.plays : null, "percent"),
+                                },
                                 { header: "Avg points", numeric: true, cell: (row) => formatValue(row.avgPoints, "count") },
                             ]}
                         />
@@ -608,7 +702,11 @@ export function MultiplayerSection({ data }: { data: Analytics }) {
     const { multiplayer } = data;
 
     return (
-        <Section id="multiplayer" title="Multiplayer" description="Matches are identified from games tagged with their lobby match. Games played before tagging was added are not counted.">
+        <Section
+            id="multiplayer"
+            title="Multiplayer"
+            description="Matches are identified from games tagged with their lobby match. Games played before tagging was added are not counted."
+        >
             {multiplayer.matches === 0 ? (
                 <Panel title="No tracked matches yet" wide>
                     <Note>

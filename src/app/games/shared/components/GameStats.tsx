@@ -30,7 +30,18 @@ function ResultStat({ label, value }: ResultStatProps) {
     );
 }
 
-export default function GameStats({ runPp, totalPoints, correctGuesses, maxStreak, totalRounds, averageTime, mistakes, onPlayAgain, gameVariant, gameEndReason }: GameStatsProps) {
+export default function GameStats({
+    runPp,
+    totalPoints,
+    correctGuesses,
+    maxStreak,
+    totalRounds,
+    averageTime,
+    mistakes,
+    onPlayAgain,
+    gameVariant,
+    gameEndReason,
+}: GameStatsProps) {
     const { t, locale } = useTranslationsContext();
     const isSurvival = gameVariant === "survival";
     const isContinuous = isContinuousVariant(gameVariant);
@@ -48,17 +59,25 @@ export default function GameStats({ runPp, totalPoints, correctGuesses, maxStrea
         <div className="page-container py-5 md:py-8">
             <div className="motion-fade-up">
                 <header className="border-b border-border/60 pb-4">
-                    <h1 className={`font-display text-3xl font-semibold tracking-tight sm:text-4xl ${died ? "text-destructive" : "text-foreground"}`}>{title}</h1>
+                    <h1
+                        className={`font-display text-3xl font-semibold tracking-tight sm:text-4xl ${died ? "text-destructive" : "text-foreground"}`}
+                    >
+                        {title}
+                    </h1>
                     {died && (
                         <p className="mt-2 text-sm font-medium text-destructive/90">
-                            {isSurvival ? t.game.stats.death.diedMessage.replace("{count}", getVariantLives(gameVariant).toString()) : t.game.stats.death.diedMessageOneLife}
+                            {isSurvival
+                                ? t.game.stats.death.diedMessage.replace("{count}", getVariantLives(gameVariant).toString())
+                                : t.game.stats.death.diedMessageOneLife}
                         </p>
                     )}
                 </header>
 
                 <section className="border-b border-border/60 py-5 sm:py-6">
                     <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">{t.game.stats.labels.runPp}</div>
-                    <div className="font-mono mt-2 text-5xl font-semibold tabular-nums text-primary sm:text-6xl">{runPp.toLocaleString(locale, { maximumFractionDigits: 1 })}</div>
+                    <div className="font-mono mt-2 text-5xl font-semibold tabular-nums text-primary sm:text-6xl">
+                        {runPp.toLocaleString(locale, { maximumFractionDigits: 1 })}
+                    </div>
                 </section>
 
                 {isContinuous ? (
@@ -71,10 +90,16 @@ export default function GameStats({ runPp, totalPoints, correctGuesses, maxStrea
                                 <ResultStat label={t.game.stats.death.maxStreak} value={maxStreak} />
                             </div>
                             <div className="pr-4 pt-0 sm:px-6">
-                                <ResultStat label={isSurvival ? t.game.stats.death.livesRemaining : t.game.stats.death.totalCorrect} value={isSurvival ? livesRemaining : correctGuesses} />
+                                <ResultStat
+                                    label={isSurvival ? t.game.stats.death.livesRemaining : t.game.stats.death.totalCorrect}
+                                    value={isSurvival ? livesRemaining : correctGuesses}
+                                />
                             </div>
                             <div className="pl-4 pt-0 sm:pl-6">
-                                <ResultStat label={t.game.stats.labels.averageTime} value={t.game.stats.classic.averageTime.replace("{time}", averageTime.toFixed(1))} />
+                                <ResultStat
+                                    label={t.game.stats.labels.averageTime}
+                                    value={t.game.stats.classic.averageTime.replace("{time}", averageTime.toFixed(1))}
+                                />
                             </div>
                         </div>
                     </>
@@ -87,11 +112,16 @@ export default function GameStats({ runPp, totalPoints, correctGuesses, maxStrea
                             <div className="px-4 sm:px-6">
                                 <ResultStat
                                     label={t.game.stats.labels.correctGuesses}
-                                    value={t.game.stats.classic.correctGuesses.replace("{correct}", correctGuesses.toString()).replace("{total}", totalRounds.toString())}
+                                    value={t.game.stats.classic.correctGuesses
+                                        .replace("{correct}", correctGuesses.toString())
+                                        .replace("{total}", totalRounds.toString())}
                                 />
                             </div>
                             <div className="pl-4 sm:pl-6">
-                                <ResultStat label={t.game.stats.labels.averageTime} value={t.game.stats.classic.averageTime.replace("{time}", averageTime.toFixed(1))} />
+                                <ResultStat
+                                    label={t.game.stats.labels.averageTime}
+                                    value={t.game.stats.classic.averageTime.replace("{time}", averageTime.toFixed(1))}
+                                />
                             </div>
                         </div>
                     </>

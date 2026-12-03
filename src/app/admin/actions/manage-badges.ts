@@ -84,17 +84,23 @@ export async function listBadges(): Promise<UserBadge[]> {
     try {
         await requireAdmin();
         const badges = await prisma.badge.findMany({ select: { name: true, color: true } });
-        const assignments = await Promise.all(badges.map(async (badge) => ({
-            badge,
-            users: await prisma.userBadge.findMany({ where: { badgeName: badge.name }, select: { userId: true, assignedAt: true } }),
-        })));
+        const assignments = await Promise.all(
+            badges.map(async (badge) => ({
+                badge,
+                users: await prisma.userBadge.findMany({ where: { badgeName: badge.name }, select: { userId: true, assignedAt: true } }),
+            })),
+        );
         const userIds = [...new Set(assignments.flatMap(({ users }) => users.map(({ userId }) => userId)))];
         const users = await prisma.user.findMany({ where: { banchoId: { in: userIds } }, select: { banchoId: true, username: true } });
         const usernames = new Map(users.map(({ banchoId, username }) => [banchoId, username]));
-        const results = assignments.flatMap(({ badge, users }) => users.flatMap(({ userId, assignedAt }) => {
-            const username = usernames.get(userId);
-            return username === undefined ? [] : [{ user_id: userId, username, badge_name: badge.name, color: badge.color, assigned_at: assignedAt }];
-        }));
+        const results = assignments.flatMap(({ badge, users }) =>
+            users.flatMap(({ userId, assignedAt }) => {
+                const username = usernames.get(userId);
+                return username === undefined
+                    ? []
+                    : [{ user_id: userId, username, badge_name: badge.name, color: badge.color, assigned_at: assignedAt }];
+            }),
+        );
         return results.sort((a, b) => b.assigned_at.getTime() - a.assigned_at.getTime());
     } catch (error) {
         throw new Error(`Failed to list badges: ${error}`);

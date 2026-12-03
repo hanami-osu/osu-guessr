@@ -36,10 +36,17 @@ interface SettingsClientProps {
 const sections = ["preferences", "profile", "account", "apiKeys", "privacy"] as const;
 type SettingsSection = (typeof sections)[number];
 
-export default function SettingsClient({ initialApiKeys, initialBannerUrl, initialSection, initialLoadError = false }: SettingsClientProps) {
+export default function SettingsClient({
+    initialApiKeys,
+    initialBannerUrl,
+    initialSection,
+    initialLoadError = false,
+}: SettingsClientProps) {
     const { t, locale, setLanguage } = useTranslationsContext();
 
-    const [activeSection, setActiveSection] = useState<SettingsSection>(sections.includes(initialSection as SettingsSection) ? (initialSection as SettingsSection) : "preferences");
+    const [activeSection, setActiveSection] = useState<SettingsSection>(
+        sections.includes(initialSection as SettingsSection) ? (initialSection as SettingsSection) : "preferences",
+    );
 
     const [apiKeys, setApiKeys] = useState<Array<ApiKey>>(initialApiKeys);
     const [loading, setLoading] = useState({
@@ -227,9 +234,19 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                 <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                         <p className="font-medium">{key.name}</p>
-                        <p className="text-sm text-muted-foreground">{t.settings.apiKeys.keyInfo.created.replace("{date}", new Date(key.created_at).toLocaleDateString(locale, { timeZone: "UTC" }))}</p>
+                        <p className="text-sm text-muted-foreground">
+                            {t.settings.apiKeys.keyInfo.created.replace(
+                                "{date}",
+                                new Date(key.created_at).toLocaleDateString(locale, { timeZone: "UTC" }),
+                            )}
+                        </p>
                         {key.last_used ? (
-                            <p className="text-sm text-muted-foreground">{t.settings.apiKeys.keyInfo.lastUsed.replace("{date}", new Date(key.last_used).toLocaleDateString(locale, { timeZone: "UTC" }))}</p>
+                            <p className="text-sm text-muted-foreground">
+                                {t.settings.apiKeys.keyInfo.lastUsed.replace(
+                                    "{date}",
+                                    new Date(key.last_used).toLocaleDateString(locale, { timeZone: "UTC" }),
+                                )}
+                            </p>
                         ) : (
                             <p className="text-sm text-muted-foreground">{t.settings.apiKeys.keyInfo.neverUsed}</p>
                         )}
@@ -255,7 +272,11 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                 <header className="py-5 sm:py-6">
                     <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.settings.title}</h1>
                 </header>
-                <nav role="tablist" aria-label={t.settings.title} className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                <nav
+                    role="tablist"
+                    aria-label={t.settings.title}
+                    className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                >
                     {sections.map((section, index) => (
                         <button
                             key={section}
@@ -274,7 +295,12 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                     ))}
                 </nav>
                 <div className="mt-4 rounded-lg border border-border bg-card/60 px-4 py-5 sm:px-6 sm:py-6">
-                    <section id="settings-profile" role="tabpanel" hidden={activeSection !== "profile"} aria-labelledby="settings-tab-profile">
+                    <section
+                        id="settings-profile"
+                        role="tabpanel"
+                        hidden={activeSection !== "profile"}
+                        aria-labelledby="settings-tab-profile"
+                    >
                         <h2 id="settings-profile-title" className="leading-none">
                             <SectionLabel>{t.settings.profile.title}</SectionLabel>
                         </h2>
@@ -313,11 +339,18 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                                         placeholder={t.settings.profile.banner.placeholder}
                                         className="flex-1"
                                     />
-                                    <Button onClick={() => void saveBanner()} disabled={bannerSaving || bannerUrl.trim() === (savedBannerUrl ?? "")}>
+                                    <Button
+                                        onClick={() => void saveBanner()}
+                                        disabled={bannerSaving || bannerUrl.trim() === (savedBannerUrl ?? "")}
+                                    >
                                         {bannerSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                         {t.settings.profile.banner.save}
                                     </Button>
-                                    <Button variant="outline" onClick={() => void saveBanner("")} disabled={bannerSaving || (!savedBannerUrl && bannerUrl.trim().length === 0)}>
+                                    <Button
+                                        variant="outline"
+                                        onClick={() => void saveBanner("")}
+                                        disabled={bannerSaving || (!savedBannerUrl && bannerUrl.trim().length === 0)}
+                                    >
                                         {t.settings.profile.banner.reset}
                                     </Button>
                                 </div>
@@ -335,7 +368,12 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                         </div>
                     </section>
 
-                    <section id="settings-preferences" role="tabpanel" hidden={activeSection !== "preferences"} aria-labelledby="settings-tab-preferences">
+                    <section
+                        id="settings-preferences"
+                        role="tabpanel"
+                        hidden={activeSection !== "preferences"}
+                        aria-labelledby="settings-tab-preferences"
+                    >
                         <h2 id="settings-preferences-title" className="leading-none">
                             <SectionLabel>{t.settings.preferences.title}</SectionLabel>
                         </h2>
@@ -412,7 +450,12 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                         </div>
                     </section>
 
-                    <section id="settings-account" role="tabpanel" hidden={activeSection !== "account"} aria-labelledby="settings-tab-account">
+                    <section
+                        id="settings-account"
+                        role="tabpanel"
+                        hidden={activeSection !== "account"}
+                        aria-labelledby="settings-tab-account"
+                    >
                         <h2 id="settings-account-title" className="leading-none">
                             <SectionLabel>{t.settings.account.title}</SectionLabel>
                         </h2>
@@ -444,14 +487,21 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                         </div>
                     </section>
 
-                    <section id="settings-apiKeys" role="tabpanel" hidden={activeSection !== "apiKeys"} aria-labelledby="settings-tab-apiKeys">
+                    <section
+                        id="settings-apiKeys"
+                        role="tabpanel"
+                        hidden={activeSection !== "apiKeys"}
+                        aria-labelledby="settings-tab-apiKeys"
+                    >
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-6">
                             <div>
                                 <h2 id="settings-apiKeys-title" className="leading-none">
                                     <SectionLabel>{t.settings.apiKeys.title}</SectionLabel>
                                 </h2>
                             </div>
-                            <div className="text-sm text-muted-foreground">{t.settings.apiKeys.usage.replace("{count}", apiKeys.length.toString())}</div>
+                            <div className="text-sm text-muted-foreground">
+                                {t.settings.apiKeys.usage.replace("{count}", apiKeys.length.toString())}
+                            </div>
                         </div>
 
                         <div className="space-y-6">
@@ -467,7 +517,11 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                                                 ))}
                                             </ul>
                                             <div className="mt-2">
-                                                <Link href="https://github.com/hanami-osu/osu-guessr/blob/main/docs/API.md" target="_blank" className="inline-block text-primary hover:underline">
+                                                <Link
+                                                    href="https://github.com/hanami-osu/osu-guessr/blob/main/docs/API.md"
+                                                    target="_blank"
+                                                    className="inline-block text-primary hover:underline"
+                                                >
                                                     {t.settings.apiKeys.actions.viewDocs} →
                                                 </Link>
                                             </div>
@@ -491,7 +545,12 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                         </div>
                     </section>
 
-                    <section id="settings-privacy" role="tabpanel" hidden={activeSection !== "privacy"} aria-labelledby="settings-tab-privacy">
+                    <section
+                        id="settings-privacy"
+                        role="tabpanel"
+                        hidden={activeSection !== "privacy"}
+                        aria-labelledby="settings-tab-privacy"
+                    >
                         <h2 id="settings-privacy-title" className="leading-none">
                             <SectionLabel>{t.settings.privacy.title}</SectionLabel>
                         </h2>
@@ -514,8 +573,16 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                                     <h3 className="font-medium text-destructive">{t.settings.privacy.deletion.title}</h3>
                                     <p className="mt-1 text-sm text-muted-foreground">{t.settings.privacy.deletion.description}</p>
                                 </div>
-                                <Button variant="outline" className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive" asChild>
-                                    <a href="https://hanami.yorunoken.com/profile/privacy?delete=osu-guessr" target="_blank" rel="noreferrer">
+                                <Button
+                                    variant="outline"
+                                    className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                                    asChild
+                                >
+                                    <a
+                                        href="https://hanami.yorunoken.com/profile/privacy?delete=osu-guessr"
+                                        target="_blank"
+                                        rel="noreferrer"
+                                    >
                                         {t.settings.privacy.deletion.action}
                                     </a>
                                 </Button>
@@ -547,7 +614,12 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                                 <AlertTitle>{operationError}</AlertTitle>
                             </Alert>
                         )}
-                        <Input value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} placeholder={t.settings.apiKeys.dialog.create.placeholder} className="w-full" />
+                        <Input
+                            value={newKeyName}
+                            onChange={(e) => setNewKeyName(e.target.value)}
+                            placeholder={t.settings.apiKeys.dialog.create.placeholder}
+                            className="w-full"
+                        />
                     </div>
                     <DialogFooter className="flex-col sm:flex-row gap-2">
                         <Button variant="outline" onClick={() => setDialogs((prev) => ({ ...prev, create: false }))}>
@@ -569,7 +641,9 @@ export default function SettingsClient({ initialApiKeys, initialBannerUrl, initi
                         </DialogTitle>
                         <DialogDescription>
                             <div>
-                                <div className="mb-2">{t.settings.apiKeys.dialog.delete.description.replace("{name}", dialogs.delete?.name || "")}</div>
+                                <div className="mb-2">
+                                    {t.settings.apiKeys.dialog.delete.description.replace("{name}", dialogs.delete?.name || "")}
+                                </div>
                                 <div className="font-medium text-destructive">{t.settings.apiKeys.dialog.delete.warning}</div>
                             </div>
                         </DialogDescription>

@@ -19,7 +19,9 @@ export function useGameKeyboardShortcuts({ disabled, onNextRound, onSkip }: Game
             const target = event.target;
             if (
                 target instanceof HTMLElement &&
-                target.closest("button, a[href], input, textarea, select, summary, [contenteditable='true'], [role='button'], [role='link'], [role='menuitem'], [role='option']")
+                target.closest(
+                    "button, a[href], input, textarea, select, summary, [contenteditable='true'], [role='button'], [role='link'], [role='menuitem'], [role='option']",
+                )
             )
                 return;
 

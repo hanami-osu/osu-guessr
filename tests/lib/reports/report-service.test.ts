@@ -34,7 +34,9 @@ describe("createReportRecord", () => {
 
         await createReportRecord(validReport, {
             findMapset,
-            saveReport: async () => { stored = true; },
+            saveReport: async () => {
+                stored = true;
+            },
             webhookUrl,
             fetchImpl: async () => {
                 expect(stored).toBe(true);
@@ -55,7 +57,9 @@ describe("createReportRecord", () => {
 
         await createReportRecord(validReport, {
             findMapset,
-            saveReport: async () => { stored = true; },
+            saveReport: async () => {
+                stored = true;
+            },
             webhookUrl: "https://discord.example/private-webhook",
             webhookTimeoutMs: 5,
             fetchImpl: async (_input, init) => {
@@ -87,7 +91,9 @@ describe("createReportRecord", () => {
     test("rejects an invalid report type before looking up a mapset", async () => {
         const findMapset = mock(async () => null);
 
-        await expect(createReportRecord({ ...validReport, reportType: "not-a-report-type" }, { findMapset, saveReport: async () => {} })).rejects.toBeInstanceOf(ZodError);
+        await expect(
+            createReportRecord({ ...validReport, reportType: "not-a-report-type" }, { findMapset, saveReport: async () => {} }),
+        ).rejects.toBeInstanceOf(ZodError);
 
         expect(findMapset).not.toHaveBeenCalled();
     });

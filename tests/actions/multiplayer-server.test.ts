@@ -204,14 +204,38 @@ describe("multiplayer pre-game lifecycle", () => {
         seedLobby({
             gameMode,
             status: "playing",
-            players: [player(1, { round: 1, submittedRound: 1, resultRound: 1, resultCorrect: true, resultPoints: 140, resultGuess: "First answer", points: 640 }), player(2, { round: 1 })],
+            players: [
+                player(1, {
+                    round: 1,
+                    submittedRound: 1,
+                    resultRound: 1,
+                    resultCorrect: true,
+                    resultPoints: 140,
+                    resultGuess: "First answer",
+                    points: 640,
+                }),
+                player(2, { round: 1 }),
+            ],
         });
 
         const pending = await joinMultiplayerLobbyAction(lobbyCode);
         expect(pending.players[0].resultGuess).toBeUndefined();
         if (gameMode === GameMode.ScorePp) expect(pending.players[0]).toMatchObject({ points: 500, resultCorrect: null, resultPoints: 0 });
 
-        await updateMultiplayerProgress(lobbyCode, 2, { round: 1, submittedRound: 1, resultRound: 1, resultCorrect: false, resultPoints: -50, resultGuess: "Other answer", points: -50 }, "match-old");
+        await updateMultiplayerProgress(
+            lobbyCode,
+            2,
+            {
+                round: 1,
+                submittedRound: 1,
+                resultRound: 1,
+                resultCorrect: false,
+                resultPoints: -50,
+                resultGuess: "Other answer",
+                points: -50,
+            },
+            "match-old",
+        );
         const revealed = await joinMultiplayerLobbyAction(lobbyCode);
         expect(revealed.players[0]).toMatchObject({ points: 640, resultCorrect: true, resultPoints: 140, resultGuess: "First answer" });
         expect(revealed.players[1].resultGuess).toBe("Other answer");
@@ -255,7 +279,10 @@ describe("multiplayer pre-game lifecycle", () => {
         expect((await joinMultiplayerLobbyAction(lobbyCode)).players[0].playAlongGuess).toBeUndefined();
         await updateMultiplayerProgress(lobbyCode, 2, { points: 100, round: 2, submittedRound: 2 });
         expect((await getPlayAlongRound(lobbyCode, 1, lobby.matchId, 2)).answer).toBe("A");
-        expect((await joinMultiplayerLobbyAction(lobbyCode)).players[0]).toMatchObject({ ...lobby.players[0], playAlongGuess: { round: 2, guess: "Score B" } });
+        expect((await joinMultiplayerLobbyAction(lobbyCode)).players[0]).toMatchObject({
+            ...lobby.players[0],
+            playAlongGuess: { round: 2, guess: "Score B" },
+        });
         expect(await submitPlayAlongGuess(lobbyCode, 1, lobby.matchId, 2, "Score A")).toBe("Score B");
     });
 
@@ -377,7 +404,15 @@ describe("multiplayer pre-game lifecycle", () => {
         const playing = await storedLobby();
         expect(playing.status).toBe("playing");
         expect(playing.startAt).toBe(started.startAt);
-        expect(playing.players.map((item) => ({ points: item.points, round: item.round, submittedRound: item.submittedRound, readyRound: item.readyRound, finished: item.finished }))).toEqual([
+        expect(
+            playing.players.map((item) => ({
+                points: item.points,
+                round: item.round,
+                submittedRound: item.submittedRound,
+                readyRound: item.readyRound,
+                finished: item.finished,
+            })),
+        ).toEqual([
             { points: 0, round: 1, submittedRound: 0, readyRound: 0, finished: false },
             { points: 0, round: 1, submittedRound: 0, readyRound: 0, finished: false },
         ]);
@@ -510,8 +545,26 @@ describe("multiplayer pre-game lifecycle", () => {
 
     test("resets a finished match while preserving lobby identity and messages", async () => {
         const originalPlayers = [
-            player(1, { points: 120, round: 15, submittedRound: 15, readyRound: 15, scoreSessionId: "score-host", finished: true, completedMatch: true, ready: true }),
-            player(2, { points: 80, round: 15, submittedRound: 15, readyRound: 15, scoreSessionId: "score-guest", finished: true, completedMatch: true, ready: true }),
+            player(1, {
+                points: 120,
+                round: 15,
+                submittedRound: 15,
+                readyRound: 15,
+                scoreSessionId: "score-host",
+                finished: true,
+                completedMatch: true,
+                ready: true,
+            }),
+            player(2, {
+                points: 80,
+                round: 15,
+                submittedRound: 15,
+                readyRound: 15,
+                scoreSessionId: "score-guest",
+                finished: true,
+                completedMatch: true,
+                ready: true,
+            }),
         ];
         const messages = [{ id: "message-1", userId: 2, username: "Player 2", message: "Good game", sentAt: now.toISOString() }];
         seedLobby({
@@ -548,7 +601,15 @@ describe("multiplayer pre-game lifecycle", () => {
         );
         expect(
             reset.players.every(
-                (item) => item.points === 0 && item.round === 0 && item.submittedRound === 0 && item.readyRound === 0 && item.scoreSessionId === null && !item.finished && !item.completedMatch && !item.ready,
+                (item) =>
+                    item.points === 0 &&
+                    item.round === 0 &&
+                    item.submittedRound === 0 &&
+                    item.readyRound === 0 &&
+                    item.scoreSessionId === null &&
+                    !item.finished &&
+                    !item.completedMatch &&
+                    !item.ready,
             ),
         ).toBe(true);
     });
@@ -614,6 +675,12 @@ describe("multiplayer pre-game lifecycle", () => {
 
         const lobby = await storedLobby();
         expect(lobby.players[1].results).toEqual({ correct: 8, incorrect: 3, skipped: 2, timedOut: 2 });
-        expect(lobby.players[1]).toMatchObject({ points: 80, round: 15, scoreSessionId: "score-guest", finished: true, completedMatch: true });
+        expect(lobby.players[1]).toMatchObject({
+            points: 80,
+            round: 15,
+            scoreSessionId: "score-guest",
+            finished: true,
+            completedMatch: true,
+        });
     });
 });

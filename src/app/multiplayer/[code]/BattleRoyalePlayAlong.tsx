@@ -60,7 +60,12 @@ export default function BattleRoyalePlayAlong({
     const answer = content?.answer;
     const finishedRound = revealed || answer !== undefined;
     const closed = finishedRound || round === eliminationRound || guess != null;
-    const answerLabel = answer !== undefined && content?.kind === "score_pp" ? (answer === content.pair.left.sourceScoreId ? "Score A" : "Score B") : answer;
+    const answerLabel =
+        answer !== undefined && content?.kind === "score_pp"
+            ? answer === content.pair.left.sourceScoreId
+                ? "Score A"
+                : "Score B"
+            : answer;
     const correct = guess && answerLabel && (content?.kind === "media" ? checkGuess(guess, answerLabel) : guess === answerLabel);
 
     async function submit(value: string) {
@@ -81,7 +86,15 @@ export default function BattleRoyalePlayAlong({
             <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="font-display text-xl font-semibold">Round {round}</h2>
                 <p role="status" className="text-sm text-muted-foreground">
-                    {onViewStandings ? "Match complete" : !connected ? "Connecting…" : finishedRound ? "Waiting for the next round…" : round === eliminationRound || guess ? "Waiting for players…" : "Playing along · Unscored"}
+                    {onViewStandings
+                        ? "Match complete"
+                        : !connected
+                          ? "Connecting…"
+                          : finishedRound
+                            ? "Waiting for the next round…"
+                            : round === eliminationRound || guess
+                              ? "Waiting for players…"
+                              : "Playing along · Unscored"}
                 </p>
             </div>
             {loadError ? (
@@ -118,10 +131,25 @@ export default function BattleRoyalePlayAlong({
                         <GameAudio mediaUrl={content.media} isRevealed={finishedRound} />
                     ) : (
                         <div className="relative aspect-video max-h-[44dvh] lg:max-h-[clamp(10rem,calc(100dvh-25rem),46dvh)] w-full overflow-hidden rounded-md bg-muted/30">
-                            <Image src={content.media} alt={gameMode === GameMode.Skin ? "Skin to guess" : "Beatmap background to guess"} fill unoptimized className="object-contain" />
+                            <Image
+                                src={content.media}
+                                alt={gameMode === GameMode.Skin ? "Skin to guess" : "Beatmap background to guess"}
+                                fill
+                                unoptimized
+                                className="object-contain"
+                            />
                         </div>
                     )}
-                    {!closed && <GuessEntry gameMode={gameMode} guess={input} setGuess={setInput} isBusy={saving || !connected} getSuggestions={getSuggestions} onGuess={() => void submit(input)} />}
+                    {!closed && (
+                        <GuessEntry
+                            gameMode={gameMode}
+                            guess={input}
+                            setGuess={setInput}
+                            isBusy={saving || !connected}
+                            getSuggestions={getSuggestions}
+                            onGuess={() => void submit(input)}
+                        />
+                    )}
                 </>
             )}
             {answerLabel !== undefined ? (

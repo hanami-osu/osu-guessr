@@ -61,8 +61,14 @@ describe("performance points", () => {
     });
 
     test("ranks death runs by streak first and by speed and difficulty only between equal streaks", () => {
-        const slowTen = [...Array.from({ length: 10 }, () => round({ response_time_ms: 29_000, difficulty_snapshot: 0.75 })), round({ correct: false })];
-        const fastNine = [...Array.from({ length: 9 }, () => round({ response_time_ms: 500, difficulty_snapshot: 1.5 })), round({ correct: false })];
+        const slowTen = [
+            ...Array.from({ length: 10 }, () => round({ response_time_ms: 29_000, difficulty_snapshot: 0.75 })),
+            round({ correct: false }),
+        ];
+        const fastNine = [
+            ...Array.from({ length: 9 }, () => round({ response_time_ms: 500, difficulty_snapshot: 1.5 })),
+            round({ correct: false }),
+        ];
         const fastTen = Array.from({ length: 10 }, () => round({ response_time_ms: 500 }));
         const hardTen = Array.from({ length: 10 }, () => round({ response_time_ms: 29_000, difficulty_snapshot: 1.5 }));
 

@@ -9,8 +9,12 @@ const sessionId = "00000000-0000-4000-8000-000000000000";
 const userId = 123;
 const answer = "Test Map";
 
-const contentStatFindManyMock = mock(async () => [] as Array<{ itemId: number; appearances: bigint; correctCount: bigint; totalResponseTimeMs: bigint }>);
-const contentStatFindUniqueMock = mock(async () => null as { appearances: bigint; correctCount: bigint; totalResponseTimeMs: bigint; fastestCorrectMs: number | null } | null);
+const contentStatFindManyMock = mock(
+    async () => [] as Array<{ itemId: number; appearances: bigint; correctCount: bigint; totalResponseTimeMs: bigint }>,
+);
+const contentStatFindUniqueMock = mock(
+    async () => null as { appearances: bigint; correctCount: bigint; totalResponseTimeMs: bigint; fastestCorrectMs: number | null } | null,
+);
 const contentStatUpsertMock = mock(async () => ({}));
 const contentStatContributionCreateManyMock = mock(
     async (args: {
@@ -31,16 +35,26 @@ const contentStatContributionCreateManyMock = mock(
         return { count: 1 };
     },
 );
-const gameFindUniqueMock = mock(async () => null as { id: bigint; runType?: string; endReason?: string | null; roundsPlayed?: number } | null);
+const gameFindUniqueMock = mock(
+    async () => null as { id: bigint; runType?: string; endReason?: string | null; roundsPlayed?: number } | null,
+);
 const dailyGameAttemptCreateMock = mock(async (args: { data: Record<string, unknown> }) => args.data);
 const dailyGameAttemptUpsertMock = mock(async (args: { create: Record<string, unknown> }) => args.create);
 const dailyGameAttemptFindUniqueMock = mock(async () => null as { sessionId: string } | null);
-const gameCreateMock = mock(async (args: { data: { pp: number; [key: string]: unknown } }) => ({ id: 1n, endedAt: new Date(), ...args.data }));
+const gameCreateMock = mock(async (args: { data: { pp: number; [key: string]: unknown } }) => ({
+    id: 1n,
+    endedAt: new Date(),
+    ...args.data,
+}));
 const gameFindManyMock = mock(async () => [{ pp: 50 }]);
-const gameRoundCreateManyMock = mock(async (args: { data: Array<{ difficultySnapshot: number | null; answeredAt: Date | null; resultType: string; [key: string]: unknown }> }) => {
-    void args;
-    return { count: 1 };
-});
+const gameRoundCreateManyMock = mock(
+    async (args: {
+        data: Array<{ difficultySnapshot: number | null; answeredAt: Date | null; resultType: string; [key: string]: unknown }>;
+    }) => {
+        void args;
+        return { count: 1 };
+    },
+);
 const userAchievementFindUniqueMock = mock(async () => null as { highestStreak: number; highestScore: number; bestRunPp: number } | null);
 const userAchievementUpsertMock = mock(async (args: { create: { profilePp: number; [key: string]: unknown }; [key: string]: unknown }) => {
     void args;
@@ -63,7 +77,11 @@ const txMock = {
     contentStatContribution: { createMany: contentStatContributionCreateManyMock },
     game: { findUnique: gameFindUniqueMock, create: gameCreateMock, findMany: gameFindManyMock },
     gameRound: { createMany: gameRoundCreateManyMock },
-    dailyGameAttempt: { create: dailyGameAttemptCreateMock, upsert: dailyGameAttemptUpsertMock, findUnique: dailyGameAttemptFindUniqueMock },
+    dailyGameAttempt: {
+        create: dailyGameAttemptCreateMock,
+        upsert: dailyGameAttemptUpsertMock,
+        findUnique: dailyGameAttemptFindUniqueMock,
+    },
     userAchievement: { findUnique: userAchievementFindUniqueMock, upsert: userAchievementUpsertMock },
 };
 const transactionMock = mock(async (operation: (tx: typeof txMock) => Promise<unknown>) => operation(txMock));
@@ -72,7 +90,11 @@ const prismaMock = {
     game: { findUnique: gameFindUniqueMock },
     mapsetData: { findUnique: mapsetDataFindUniqueMock, findMany: mapsetDataFindManyMock },
     skin: { findUnique: skinFindUniqueMock, findMany: skinFindManyMock },
-    dailyGameAttempt: { create: dailyGameAttemptCreateMock, upsert: dailyGameAttemptUpsertMock, findUnique: dailyGameAttemptFindUniqueMock },
+    dailyGameAttempt: {
+        create: dailyGameAttemptCreateMock,
+        upsert: dailyGameAttemptUpsertMock,
+        findUnique: dailyGameAttemptFindUniqueMock,
+    },
     $transaction: transactionMock,
 };
 const getRandomActionMock = mock(async () => ({
@@ -106,7 +128,19 @@ const getMultiplayerRoundStateMock = mock(async () => ({
 }));
 const getOrCreateMultiplayerRoundMock = mock(async (_code: string, _round: number, create: () => Promise<unknown>) => create());
 const updateMultiplayerProgressMock = mock(
-    async (_code: string, _userId: number, _progress: { points: number; round: number; submittedRound?: number; readyRound?: number; scoreSessionId?: string | null; finished?: boolean }, _matchId?: string) => {
+    async (
+        _code: string,
+        _userId: number,
+        _progress: {
+            points: number;
+            round: number;
+            submittedRound?: number;
+            readyRound?: number;
+            scoreSessionId?: string | null;
+            finished?: boolean;
+        },
+        _matchId?: string,
+    ) => {
         void _matchId;
         if (_progress.scoreSessionId !== undefined) multiplayerLobby.players[0].scoreSessionId = _progress.scoreSessionId;
         if (_progress.finished !== undefined) multiplayerLobby.players[0].finished = _progress.finished;
@@ -161,7 +195,15 @@ mock.module("@/lib/multiplayer/multiplayer", () => ({
 }));
 mock.module("server-only", () => ({}));
 
-const { beginDailyGameAction, claimGuestDailyResultAction, endGameAction, resumeGameAction, getGuestDailyResultAction, startGameAction, applyGameRoundAction } = await import("@/actions/game-server");
+const {
+    beginDailyGameAction,
+    claimGuestDailyResultAction,
+    endGameAction,
+    resumeGameAction,
+    getGuestDailyResultAction,
+    startGameAction,
+    applyGameRoundAction,
+} = await import("@/actions/game-server");
 
 function makeSession(overrides: Partial<DatabaseGameSession> = {}): DatabaseGameSession {
     return {
@@ -268,7 +310,9 @@ describe("game server lifecycle", () => {
     test("rejects regular game actions for Score PP sessions even when the pair ID matches a mapset", async () => {
         putSession(makeSession({ game_mode: GameMode.ScorePp }));
 
-        await expect(applyGameRoundAction(sessionId, { type: "guess", guess: answer })).rejects.toThrow("Game session not found or expired");
+        await expect(applyGameRoundAction(sessionId, { type: "guess", guess: answer })).rejects.toThrow(
+            "Game session not found or expired",
+        );
         await expect(resumeGameAction(sessionId)).rejects.toThrow("Game session not found or expired");
         await expect(endGameAction(sessionId)).rejects.toThrow("Game session not found or expired");
     });
@@ -299,14 +343,29 @@ describe("game server lifecycle", () => {
     });
 
     test("freezes each round's difficulty before answering and keeps it through finalization", async () => {
-        contentStatFindUniqueMock.mockResolvedValue({ appearances: 100n, correctCount: 20n, totalResponseTimeMs: 2_400_000n, fastestCorrectMs: null });
+        contentStatFindUniqueMock.mockResolvedValue({
+            appearances: 100n,
+            correctCount: 20n,
+            totalResponseTimeMs: 2_400_000n,
+            fastestCorrectMs: null,
+        });
         const started = await startGameAction(GameMode.Background, "survival");
 
-        contentStatFindUniqueMock.mockResolvedValue({ appearances: 100n, correctCount: 95n, totalResponseTimeMs: 400_000n, fastestCorrectMs: null });
+        contentStatFindUniqueMock.mockResolvedValue({
+            appearances: 100n,
+            correctCount: 95n,
+            totalResponseTimeMs: 400_000n,
+            fastestCorrectMs: null,
+        });
         contentStatFindManyMock.mockResolvedValue([{ itemId: 2, appearances: 100n, correctCount: 95n, totalResponseTimeMs: 400_000n }]);
         await applyGameRoundAction(started.sessionId, { type: "guess", guess: answer });
         await applyGameRoundAction(started.sessionId, { type: "advance" });
-        contentStatFindUniqueMock.mockResolvedValue({ appearances: 100n, correctCount: 20n, totalResponseTimeMs: 2_400_000n, fastestCorrectMs: null });
+        contentStatFindUniqueMock.mockResolvedValue({
+            appearances: 100n,
+            correctCount: 20n,
+            totalResponseTimeMs: 2_400_000n,
+            fastestCorrectMs: null,
+        });
         await applyGameRoundAction(started.sessionId, { type: "guess", guess: answer });
         await endGameAction(started.sessionId);
 
@@ -326,7 +385,11 @@ describe("game server lifecycle", () => {
         expect(started.runType).toBe("daily");
         expect(stored.run_type).toBe("daily");
         expect(stored.ranked).toBe(false);
-        expect(dailyGameAttemptCreateMock.mock.calls[0]?.[0].data).toMatchObject({ userId, gameMode: GameMode.Background, sessionId: started.sessionId });
+        expect(dailyGameAttemptCreateMock.mock.calls[0]?.[0].data).toMatchObject({
+            userId,
+            gameMode: GameMode.Background,
+            sessionId: started.sessionId,
+        });
     });
 
     test("issues a browser-bound cookie for an unauthenticated daily run", async () => {
@@ -412,7 +475,9 @@ describe("game server lifecycle", () => {
         putSession(makeSession({ multiplayer_lobby_id: "ROOM123", multiplayer_match_id: "old-match" }));
 
         await expect(resumeGameAction(sessionId)).rejects.toThrow("Game session belongs to a previous match");
-        await expect(applyGameRoundAction(sessionId, { type: "guess", guess: answer })).rejects.toThrow("Game session belongs to a previous match");
+        await expect(applyGameRoundAction(sessionId, { type: "guess", guess: answer })).rejects.toThrow(
+            "Game session belongs to a previous match",
+        );
     });
 
     test("keeps a survival result retryable on media failure and saves it on content exhaustion", async () => {
@@ -657,7 +722,9 @@ describe("game server lifecycle", () => {
                 ],
             }),
         );
-        contentStatFindManyMock.mockResolvedValueOnce([{ itemId: 1, appearances: 100n, correctCount: 0n, totalResponseTimeMs: 3_000_000n }]);
+        contentStatFindManyMock.mockResolvedValueOnce([
+            { itemId: 1, appearances: 100n, correctCount: 0n, totalResponseTimeMs: 3_000_000n },
+        ]);
 
         await resumeGameAction(sessionId);
 
@@ -698,5 +765,4 @@ describe("game server lifecycle", () => {
         setSystemTime(new Date("2026-01-01T00:01:05Z"));
         expect((await beginDailyGameAction(state.sessionId)).timeLeft).toBe(25);
     });
-
 });

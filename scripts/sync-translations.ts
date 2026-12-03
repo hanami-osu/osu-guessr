@@ -73,7 +73,7 @@ function syncTranslations(): void {
                 }
             });
 
-            fs.writeFileSync(langPath, JSON.stringify(langJson, null, 4));
+            fs.writeFileSync(langPath, `${JSON.stringify(langJson, null, 4)}\n`);
             console.log(`  Added ${missingKeys.length} missing translations`);
         } else {
             console.log(`  No missing translations`);

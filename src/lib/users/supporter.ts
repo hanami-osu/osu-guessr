@@ -9,7 +9,11 @@ export function parseSupporterBadge(profile: Record<string, unknown>): boolean |
 }
 
 /** Anyone who has supported keeps the badge. */
-export async function applySupporterBadge(database: Pick<PrismaClient, "user" | "userBadge">, banchoId: number, badge: boolean): Promise<void> {
+export async function applySupporterBadge(
+    database: Pick<PrismaClient, "user" | "userBadge">,
+    banchoId: number,
+    badge: boolean,
+): Promise<void> {
     if (!badge || !(await database.user.findUnique({ where: { banchoId }, select: { banchoId: true } }))) return;
     await database.userBadge.upsert({
         where: { userId_badgeName: { userId: banchoId, badgeName: SUPPORTER_BADGE } },

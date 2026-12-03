@@ -3,7 +3,12 @@ import { AUTO_ADVANCE_DELAY_MS } from "@/app/games/config";
 import { calculateArcadeScore } from "./arcade-score";
 import { DAILY_ROUNDS, DAILY_ROUND_TIME } from "./daily";
 
-type DailyItem = Partial<Pick<DatabaseGameSession, "current_item_id" | "current_score_pp_pair" | "title" | "artist" | "mapper" | "image_filename" | "audio_filename">>;
+type DailyItem = Partial<
+    Pick<
+        DatabaseGameSession,
+        "current_item_id" | "current_score_pp_pair" | "title" | "artist" | "mapper" | "image_filename" | "audio_filename"
+    >
+>;
 type TimeoutItem = Pick<PersistedGameRound, "item_id" | "item_type" | "answer_snapshot" | "difficulty_snapshot" | "content_snapshot">;
 
 export async function catchUpDailyRounds(

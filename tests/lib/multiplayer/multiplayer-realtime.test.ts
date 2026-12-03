@@ -74,5 +74,9 @@ test("broadcasts indistinguishable pending Score PP outcomes and reveals them af
     lobby.players[0] = player;
     lobby.players[1].submittedRound = 2;
     await publishMultiplayerLobby(lobby);
-    expect(JSON.parse(publish.mock.calls.at(-1)![1]).lobby.players[0]).toMatchObject({ points: 315, resultCorrect: true, resultPoints: 165 });
+    expect(JSON.parse(publish.mock.calls.at(-1)![1]).lobby.players[0]).toMatchObject({
+        points: 315,
+        resultCorrect: true,
+        resultPoints: 165,
+    });
 });

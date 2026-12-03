@@ -5,7 +5,12 @@ function isDecimalLike(value: unknown): value is { toNumber: () => number; d: un
 
     const maybeDecimal = value as { toNumber?: unknown; d?: unknown; e?: unknown; s?: unknown };
 
-    return typeof maybeDecimal.toNumber === "function" && Array.isArray(maybeDecimal.d) && typeof maybeDecimal.e === "number" && typeof maybeDecimal.s === "number";
+    return (
+        typeof maybeDecimal.toNumber === "function" &&
+        Array.isArray(maybeDecimal.d) &&
+        typeof maybeDecimal.e === "number" &&
+        typeof maybeDecimal.s === "number"
+    );
 }
 
 export function normalizeDatabaseValue(value: unknown): unknown {

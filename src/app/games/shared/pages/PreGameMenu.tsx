@@ -7,7 +7,19 @@ import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
-import { BASE_POINTS, DAILY_ROUNDS, GAME_MODES, GameVariant, MAX_ROUNDS, ROUND_TIME, SKIP_PENALTY, STREAK_BONUS, SURVIVAL_LIVES, TIME_BONUS_MULTIPLIER, isContinuousVariant } from "@/app/games/config";
+import {
+    BASE_POINTS,
+    DAILY_ROUNDS,
+    GAME_MODES,
+    GameVariant,
+    MAX_ROUNDS,
+    ROUND_TIME,
+    SKIP_PENALTY,
+    STREAK_BONUS,
+    SURVIVAL_LIVES,
+    TIME_BONUS_MULTIPLIER,
+    isContinuousVariant,
+} from "@/app/games/config";
 import { useTranslationsContext } from "@/context/translations-provider";
 import { SectionLabel } from "@/components/page-heading";
 import { GameMode, type GameRunType } from "@/actions/types";
@@ -43,7 +55,12 @@ function readDailyStatusCache(gameMode: GameMode): DailyStatus | null {
         if (!cached) return null;
         const status = JSON.parse(cached) as DailyStatus;
         const today = new Date().toISOString().slice(0, 10);
-        if (typeof status.day !== "number" || status.day < 1 || status.day !== Number(window.localStorage.getItem(`osu-guessr:daily-day:${gameMode}`))) return null;
+        if (
+            typeof status.day !== "number" ||
+            status.day < 1 ||
+            status.day !== Number(window.localStorage.getItem(`osu-guessr:daily-day:${gameMode}`))
+        )
+            return null;
         if (window.localStorage.getItem(`osu-guessr:daily-date:${gameMode}`) !== today) return null;
         dailyStatusCache.set(gameMode, status);
         return status;
@@ -148,7 +165,9 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
                 </li>
                 <li className={listItemClass}>
                     <span aria-hidden="true" className={markerClass} />
-                    {selectedMode === "death" ? t.game.preGame.howToPlay.oneLife.lives : t.game.preGame.howToPlay.death.lives.replace("{count}", SURVIVAL_LIVES.toString())}
+                    {selectedMode === "death"
+                        ? t.game.preGame.howToPlay.oneLife.lives
+                        : t.game.preGame.howToPlay.death.lives.replace("{count}", SURVIVAL_LIVES.toString())}
                 </li>
                 <li className={listItemClass}>
                     <span aria-hidden="true" className={markerClass} />
@@ -162,11 +181,28 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
         <section>
             <SectionLabel className="mb-3">{t.game.preGame.howToPlay.title}</SectionLabel>
             <ul className={listClass}>
-                <li className={listItemClass}><span aria-hidden="true" className={markerClass} />{gameDescription}</li>
-                <li className={listItemClass}><span aria-hidden="true" className={markerClass} />{t.game.preGame.howToPlay.daily.rounds.replace("{count}", DAILY_ROUNDS.toString())}</li>
-                <li className={listItemClass}><span aria-hidden="true" className={markerClass} />{t.game.preGame.howToPlay.classic.time.replace("{seconds}", DAILY_ROUND_TIME.toString())}</li>
-                <li className={listItemClass}><span aria-hidden="true" className={markerClass} />{t.game.preGame.howToPlay.daily.seeded}</li>
-                {activeGameMode === GameMode.ScorePp && <li className={listItemClass}><span aria-hidden="true" className={markerClass} />{t.game.preGame.howToPlay.scorePp.choose}</li>}
+                <li className={listItemClass}>
+                    <span aria-hidden="true" className={markerClass} />
+                    {gameDescription}
+                </li>
+                <li className={listItemClass}>
+                    <span aria-hidden="true" className={markerClass} />
+                    {t.game.preGame.howToPlay.daily.rounds.replace("{count}", DAILY_ROUNDS.toString())}
+                </li>
+                <li className={listItemClass}>
+                    <span aria-hidden="true" className={markerClass} />
+                    {t.game.preGame.howToPlay.classic.time.replace("{seconds}", DAILY_ROUND_TIME.toString())}
+                </li>
+                <li className={listItemClass}>
+                    <span aria-hidden="true" className={markerClass} />
+                    {t.game.preGame.howToPlay.daily.seeded}
+                </li>
+                {activeGameMode === GameMode.ScorePp && (
+                    <li className={listItemClass}>
+                        <span aria-hidden="true" className={markerClass} />
+                        {t.game.preGame.howToPlay.scorePp.choose}
+                    </li>
+                )}
             </ul>
         </section>
     );
@@ -175,91 +211,132 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
         <div className="overflow-hidden rounded-lg bg-card">
             <div>
                 <div className="relative isolate overflow-hidden px-5 pb-4 pt-10 sm:px-6 sm:pb-5 sm:pt-12">
-                    <Image src={modeArtwork} alt="" fill priority sizes="(min-width: 896px) 896px, 100vw" className="-z-20 object-cover object-center" />
-                    <div aria-hidden="true" className="absolute -inset-px -z-10 bg-gradient-to-t from-card from-5% via-card/85 to-card/40" />
+                    <Image
+                        src={modeArtwork}
+                        alt=""
+                        fill
+                        priority
+                        sizes="(min-width: 896px) 896px, 100vw"
+                        className="-z-20 object-cover object-center"
+                    />
+                    <div
+                        aria-hidden="true"
+                        className="absolute -inset-px -z-10 bg-gradient-to-t from-card from-5% via-card/85 to-card/40"
+                    />
                     <div className="min-w-0 pr-6">
-                        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">{dailyModePicker ? t.game.daily.title : t.game.preGame.title[activeGameMode as keyof typeof t.game.preGame.title]}</h1>
-                        <p className="mt-1 max-w-xl text-sm leading-5 text-muted-foreground">{dailyModePicker ? t.game.daily.chooseMode : gameDescription}</p>
+                        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground">
+                            {dailyModePicker
+                                ? t.game.daily.title
+                                : t.game.preGame.title[activeGameMode as keyof typeof t.game.preGame.title]}
+                        </h1>
+                        <p className="mt-1 max-w-xl text-sm leading-5 text-muted-foreground">
+                            {dailyModePicker ? t.game.daily.chooseMode : gameDescription}
+                        </p>
                     </div>
                 </div>
 
                 <section className="relative z-10 bg-card">
-                    <div className="grid grid-cols-2 gap-2 px-3 py-2.5 sm:grid-cols-4 sm:px-5" role="radiogroup" aria-label={dailyModePicker ? t.game.preGame.modeLabel : t.game.preGame.variantLabel}>
-                        {dailyModePicker ? GAME_MODES.map((mode) => (
-                            <button
-                                key={mode.id}
-                                type="button"
-                                role="radio"
-                                onClick={() => setSelectedGameMode(mode.id)}
-                                className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${activeGameMode === mode.id ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-                                aria-checked={activeGameMode === mode.id}
-                            >
-                                <span className="flex min-h-10 items-center text-sm font-semibold">{t.gameModes.modes[mode.id].title}</span>
-                            </button>
-                        )) : <>
-                        <button
-                            type="button"
-                            role="radio"
-                            onClick={() => setSelectedMode("classic")}
-                            className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${selectedMode === "classic" ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-                            aria-checked={selectedMode === "classic"}
-                        >
-                            <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-                                <span className="text-sm font-semibold">{t.game.preGame.modes.classic.title}</span>
-                                <span className="text-xs text-muted-foreground">{t.game.preGame.modes.classic.description.replace("{count}", MAX_ROUNDS.toString())}</span>
-                            </span>
-                        </button>
-                        <button
-                            type="button"
-                            role="radio"
-                            onClick={() => setSelectedMode("survival")}
-                            className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${selectedMode === "survival" ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-                            aria-checked={selectedMode === "survival"}
-                        >
-                            <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-                                <span className="text-sm font-semibold">{t.game.preGame.modes.death.title}</span>
-                                <span className="text-xs text-muted-foreground">{t.game.preGame.modes.death.description.replace("{count}", SURVIVAL_LIVES.toString())}</span>
-                            </span>
-                        </button>
-                        <button
-                            type="button"
-                            role="radio"
-                            onClick={() => setSelectedMode("death")}
-                            className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${selectedMode === "death" ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-                            aria-checked={selectedMode === "death"}
-                        >
-                            <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-                                <span className="text-sm font-semibold">{t.game.preGame.modes.oneLife.title}</span>
-                                <span className="text-xs text-muted-foreground">{t.game.preGame.modes.oneLife.description}</span>
-                            </span>
-                        </button>
-                        {supportsDaily && (
-                            <button
-                                type="button"
-                                role="radio"
-                                onClick={() => setSelectedMode("daily")}
-                                className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${selectedMode === "daily" ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
-                                aria-checked={selectedMode === "daily"}
-                            >
-                                <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-                                    <span className="text-sm font-semibold">{t.game.preGame.modes.daily.title}</span>
-                                    <span className="text-xs text-muted-foreground">{t.game.preGame.modes.classic.description.replace("{count}", DAILY_ROUNDS.toString())}</span>
-                                </span>
-                            </button>
+                    <div
+                        className="grid grid-cols-2 gap-2 px-3 py-2.5 sm:grid-cols-4 sm:px-5"
+                        role="radiogroup"
+                        aria-label={dailyModePicker ? t.game.preGame.modeLabel : t.game.preGame.variantLabel}
+                    >
+                        {dailyModePicker ? (
+                            GAME_MODES.map((mode) => (
+                                <button
+                                    key={mode.id}
+                                    type="button"
+                                    role="radio"
+                                    onClick={() => setSelectedGameMode(mode.id)}
+                                    className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${activeGameMode === mode.id ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                                    aria-checked={activeGameMode === mode.id}
+                                >
+                                    <span className="flex min-h-10 items-center text-sm font-semibold">
+                                        {t.gameModes.modes[mode.id].title}
+                                    </span>
+                                </button>
+                            ))
+                        ) : (
+                            <>
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    onClick={() => setSelectedMode("classic")}
+                                    className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${selectedMode === "classic" ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                                    aria-checked={selectedMode === "classic"}
+                                >
+                                    <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                                        <span className="text-sm font-semibold">{t.game.preGame.modes.classic.title}</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {t.game.preGame.modes.classic.description.replace("{count}", MAX_ROUNDS.toString())}
+                                        </span>
+                                    </span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    onClick={() => setSelectedMode("survival")}
+                                    className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${selectedMode === "survival" ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                                    aria-checked={selectedMode === "survival"}
+                                >
+                                    <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                                        <span className="text-sm font-semibold">{t.game.preGame.modes.death.title}</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {t.game.preGame.modes.death.description.replace("{count}", SURVIVAL_LIVES.toString())}
+                                        </span>
+                                    </span>
+                                </button>
+                                <button
+                                    type="button"
+                                    role="radio"
+                                    onClick={() => setSelectedMode("death")}
+                                    className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${selectedMode === "death" ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                                    aria-checked={selectedMode === "death"}
+                                >
+                                    <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                                        <span className="text-sm font-semibold">{t.game.preGame.modes.oneLife.title}</span>
+                                        <span className="text-xs text-muted-foreground">{t.game.preGame.modes.oneLife.description}</span>
+                                    </span>
+                                </button>
+                                {supportsDaily && (
+                                    <button
+                                        type="button"
+                                        role="radio"
+                                        onClick={() => setSelectedMode("daily")}
+                                        className={`rounded-md px-3 py-2.5 text-left transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${selectedMode === "daily" ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
+                                        aria-checked={selectedMode === "daily"}
+                                    >
+                                        <span className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+                                            <span className="text-sm font-semibold">{t.game.preGame.modes.daily.title}</span>
+                                            <span className="text-xs text-muted-foreground">
+                                                {t.game.preGame.modes.classic.description.replace("{count}", DAILY_ROUNDS.toString())}
+                                            </span>
+                                        </span>
+                                    </button>
+                                )}
+                            </>
                         )}
-                        </>}
                     </div>
                 </section>
 
                 <div className="px-5 py-4 sm:px-6 sm:py-5">
-                    {selectedMode === "daily" ? <DailyModeContent /> : isContinuousVariant(selectedMode) ? <ContinuousModeContent /> : <ClassicModeContent />}
+                    {selectedMode === "daily" ? (
+                        <DailyModeContent />
+                    ) : isContinuousVariant(selectedMode) ? (
+                        <ContinuousModeContent />
+                    ) : (
+                        <ClassicModeContent />
+                    )}
 
                     <details className="group mt-6">
                         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-1 text-sm font-semibold text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
                             <span className="flex items-center gap-2">
                                 <SectionLabel className="mb-0">{t.game.preGame.scoring.title}</SectionLabel>
                             </span>
-                            <ChevronDown aria-hidden="true" className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+                            <ChevronDown
+                                aria-hidden="true"
+                                className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180"
+                            />
                         </summary>
                         <div className="pt-3">
                             {selectedMode === "classic" || selectedMode === "daily" ? (
@@ -301,7 +378,9 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
                                     </li>
                                     <li className={listItemClass}>
                                         <span aria-hidden="true" className={markerClass} />
-                                        {selectedMode === "death" ? t.game.preGame.scoring.oneLife.streakFirst : t.game.preGame.scoring.death.streakOnly}
+                                        {selectedMode === "death"
+                                            ? t.game.preGame.scoring.oneLife.streakFirst
+                                            : t.game.preGame.scoring.death.streakOnly}
                                     </li>
                                     <li className={listItemClass}>
                                         <span aria-hidden="true" className={markerClass} />
@@ -312,12 +391,18 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
                         </div>
                     </details>
 
-                    {selectedMode === "daily" && <div className="mt-5 border-t border-border/60 pt-4"><DailyResetCountdown /></div>}
+                    {selectedMode === "daily" && (
+                        <div className="mt-5 border-t border-border/60 pt-4">
+                            <DailyResetCountdown />
+                        </div>
+                    )}
 
                     {selectedMode === "classic" && (
                         <section className="mt-6">
                             <h2 className="text-xs font-semibold text-foreground">{t.game.preGame.warning.title}</h2>
-                            <p className="mt-1 text-xs leading-5 text-muted-foreground">{t.game.preGame.warning.description.replace("{rounds}", MAX_ROUNDS.toString())}</p>
+                            <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                                {t.game.preGame.warning.description.replace("{rounds}", MAX_ROUNDS.toString())}
+                            </p>
                         </section>
                     )}
                 </div>
@@ -331,7 +416,8 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
                                 } else if (selectedMode === "daily" && dailyStatus?.scoreId) {
                                     router.push(`/scores/${dailyStatus.scoreId}`);
                                 } else if (selectedMode === "daily") {
-                                    if (!session?.user?.banchoId && !readGuestDailyAttempt(activeGameMode)) writeGuestDailyAttempt(activeGameMode, { status: "started" });
+                                    if (!session?.user?.banchoId && !readGuestDailyAttempt(activeGameMode))
+                                        writeGuestDailyAttempt(activeGameMode, { status: "started" });
                                     onStart("classic", "daily", dailyModePicker ? activeGameMode : undefined);
                                 } else {
                                     onStart(selectedMode, undefined, dailyModePicker ? activeGameMode : undefined);
@@ -339,18 +425,23 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
                             }}
                             className="h-11 flex-1 px-5 sm:flex-none sm:min-w-36"
                             variant="default"
-                            disabled={selectedMode === "daily" && Boolean(dailyStatus?.attempted && !dailyStatus.scoreId && !dailyStatus.resumable && !dailyStatus.guestSessionId)}
+                            disabled={
+                                selectedMode === "daily" &&
+                                Boolean(
+                                    dailyStatus?.attempted && !dailyStatus.scoreId && !dailyStatus.resumable && !dailyStatus.guestSessionId,
+                                )
+                            }
                         >
                             {selectedMode === "daily"
                                 ? dailyStatus?.guestSessionId
                                     ? t.game.actions.viewResults
                                     : dailyStatus?.scoreId
-                                    ? t.game.actions.viewResults
-                                                                : dailyStatus?.attempted && dailyStatus.resumable
-                                                                    ? t.game.daily.continueChallenge
-                                                                    : dailyStatus?.attempted
-                                      ? t.game.daily.alreadyPlayed
-                                                                            : t.game.preGame.actions.startGame
+                                      ? t.game.actions.viewResults
+                                      : dailyStatus?.attempted && dailyStatus.resumable
+                                        ? t.game.daily.continueChallenge
+                                        : dailyStatus?.attempted
+                                          ? t.game.daily.alreadyPlayed
+                                          : t.game.preGame.actions.startGame
                                 : t.game.preGame.actions.startGame}
                         </Button>
                         <Button type="button" variant="ghost" className="h-11 flex-1 px-4 sm:flex-none" onClick={onCancel}>

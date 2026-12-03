@@ -103,7 +103,11 @@ export function ImportResults({ results }: { results: ImportOutcome[] }) {
                     <li key={id} className="flex items-baseline gap-4 py-2 text-sm">
                         <span className="w-20 shrink-0 font-mono tabular-nums">{id}</span>
                         <span className={`shrink-0 font-medium ${OUTCOME_STYLES[status].className}`}>{OUTCOME_STYLES[status].label}</span>
-                        {detail && <span className="min-w-0 truncate text-muted-foreground" title={detail}>{detail}</span>}
+                        {detail && (
+                            <span className="min-w-0 truncate text-muted-foreground" title={detail}>
+                                {detail}
+                            </span>
+                        )}
                     </li>
                 ))}
             </ul>
@@ -115,11 +119,17 @@ export function FileToTextButton({ onLoad, disabled }: { onLoad: (text: string) 
     return (
         <label className={`cursor-pointer text-sm text-primary hover:underline ${disabled ? "pointer-events-none opacity-50" : ""}`}>
             Load from .txt file
-            <input type="file" accept=".txt,text/plain" className="sr-only" disabled={disabled} onChange={async (event) => {
-                const file = event.target.files?.[0];
-                if (file) onLoad(await file.text());
-                event.target.value = "";
-            }} />
+            <input
+                type="file"
+                accept=".txt,text/plain"
+                className="sr-only"
+                disabled={disabled}
+                onChange={async (event) => {
+                    const file = event.target.files?.[0];
+                    if (file) onLoad(await file.text());
+                    event.target.value = "";
+                }}
+            />
         </label>
     );
 }

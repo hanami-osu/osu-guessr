@@ -13,7 +13,9 @@ import { cookies } from "next/headers";
 import { getTranslations, isLocale } from "@/lib/i18n/translations";
 import Link from "next/link";
 
-const SectionHeading = ({ children }: { children: React.ReactNode }) => <h2 className="mb-3 text-base font-semibold tracking-tight text-foreground">{children}</h2>;
+const SectionHeading = ({ children }: { children: React.ReactNode }) => (
+    <h2 className="mb-3 text-base font-semibold tracking-tight text-foreground">{children}</h2>
+);
 
 export default async function AboutPage() {
     const cookieStore = await cookies();
@@ -38,7 +40,11 @@ export default async function AboutPage() {
                         <div className="grid gap-x-8 gap-y-5 md:grid-cols-3">
                             <div className="min-w-0">
                                 <h3 className="mb-1.5 text-sm font-semibold text-foreground">
-                                    <Link href="/?game=background" scroll={false} className="underline decoration-border underline-offset-4 hover:text-primary">
+                                    <Link
+                                        href="/?game=background"
+                                        scroll={false}
+                                        className="underline decoration-border underline-offset-4 hover:text-primary"
+                                    >
                                         {t.about.gameModes.background.title}
                                     </Link>
                                 </h3>
@@ -46,7 +52,11 @@ export default async function AboutPage() {
                             </div>
                             <div className="min-w-0">
                                 <h3 className="mb-1.5 text-sm font-semibold text-foreground">
-                                    <Link href="/?game=audio" scroll={false} className="underline decoration-border underline-offset-4 hover:text-primary">
+                                    <Link
+                                        href="/?game=audio"
+                                        scroll={false}
+                                        className="underline decoration-border underline-offset-4 hover:text-primary"
+                                    >
                                         {t.about.gameModes.audio.title}
                                     </Link>
                                 </h3>
@@ -54,7 +64,11 @@ export default async function AboutPage() {
                             </div>
                             <div className="min-w-0">
                                 <h3 className="mb-1.5 text-sm font-semibold text-foreground">
-                                    <Link href="/?game=skin" scroll={false} className="underline decoration-border underline-offset-4 hover:text-primary">
+                                    <Link
+                                        href="/?game=skin"
+                                        scroll={false}
+                                        className="underline decoration-border underline-offset-4 hover:text-primary"
+                                    >
                                         {t.about.gameModes.skin.title}
                                     </Link>
                                 </h3>
@@ -77,7 +91,9 @@ export default async function AboutPage() {
                                 <div className="w-5 flex-shrink-0 pt-0.5 text-sm tabular-nums text-primary">2</div>
                                 <div>
                                     <h3 className="mb-1 text-sm font-semibold">{t.about.howToPlay.steps[2].title}</h3>
-                                    <p className="text-sm leading-6 text-muted-foreground">{t.about.howToPlay.steps[2].description.replace("{seconds}", ROUND_TIME.toString())}</p>
+                                    <p className="text-sm leading-6 text-muted-foreground">
+                                        {t.about.howToPlay.steps[2].description.replace("{seconds}", ROUND_TIME.toString())}
+                                    </p>
                                 </div>
                             </div>
                             <div className="flex items-start gap-4">
@@ -94,9 +110,13 @@ export default async function AboutPage() {
                         <SectionHeading>{t.about.scoringSystem.title}</SectionHeading>
                         <div className="space-y-2">
                             <p className="text-sm leading-6 text-muted-foreground">
-                                {t.about.scoringSystem.gameInfo.length.replace("{rounds}", MAX_ROUNDS.toString()).replace("{lives}", SURVIVAL_LIVES.toString())}
+                                {t.about.scoringSystem.gameInfo.length
+                                    .replace("{rounds}", MAX_ROUNDS.toString())
+                                    .replace("{lives}", SURVIVAL_LIVES.toString())}
                             </p>
-                            <p className="text-sm leading-6 text-muted-foreground">{t.about.scoringSystem.gameInfo.time.replace("{seconds}", ROUND_TIME.toString())}</p>
+                            <p className="text-sm leading-6 text-muted-foreground">
+                                {t.about.scoringSystem.gameInfo.time.replace("{seconds}", ROUND_TIME.toString())}
+                            </p>
                         </div>
                         <div className="mt-8">
                             <h3 className="mb-2 text-sm font-semibold">{t.about.howToPlay.steps[3].title}</h3>
@@ -134,7 +154,12 @@ export default async function AboutPage() {
                             <div className="min-w-0">
                                 <h3 className="mb-1.5 text-sm font-semibold text-foreground">{t.about.documentation.technical.title}</h3>
                                 <p className="mb-3 text-sm leading-6 text-foreground/80">{t.about.documentation.technical.description}</p>
-                                <a href="https://github.com/hanami-osu/osu-guessr#readme" className="inline-flex items-center gap-2 text-sm text-primary underline" target="_blank" rel="noopener noreferrer">
+                                <a
+                                    href="https://github.com/hanami-osu/osu-guessr#readme"
+                                    className="inline-flex items-center gap-2 text-sm text-primary underline"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                >
                                     {t.common.viewMore} →
                                 </a>
                             </div>
@@ -151,7 +176,12 @@ export default async function AboutPage() {
                                         <React.Fragment key={index}>
                                             {part}
                                             {index < array.length - 1 && (
-                                                <a href="https://osu.ppy.sh/u/yorunoken" className="text-primary underline" target="_blank" rel="noopener noreferrer">
+                                                <a
+                                                    href="https://osu.ppy.sh/u/yorunoken"
+                                                    className="text-primary underline"
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                >
                                                     yorunoken
                                                 </a>
                                             )}
@@ -162,7 +192,12 @@ export default async function AboutPage() {
                             <div className="min-w-0">
                                 <h3 className="mb-1.5 text-sm font-semibold text-foreground">{t.about.credits.artwork.title}</h3>
                                 <p className="text-sm leading-6 text-muted-foreground">
-                                    <a href="https://twitter.com/Akariimia" className="text-primary underline" target="_blank" rel="noopener noreferrer">
+                                    <a
+                                        href="https://twitter.com/Akariimia"
+                                        className="text-primary underline"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
                                         {t.home.hero.artCredit}
                                     </a>
                                 </p>
@@ -175,7 +210,12 @@ export default async function AboutPage() {
                                             <React.Fragment key={index}>
                                                 {part}
                                                 {index < array.length - 1 && (
-                                                    <a href="https://guesser.lapaii.dev" className="text-primary underline" target="_blank" rel="noopener noreferrer">
+                                                    <a
+                                                        href="https://guesser.lapaii.dev"
+                                                        className="text-primary underline"
+                                                        target="_blank"
+                                                        rel="noopener noreferrer"
+                                                    >
                                                         Lapaii{"'"}s Score Guesser
                                                     </a>
                                                 )}
@@ -205,8 +245,12 @@ export default async function AboutPage() {
                                 <h3 className="mb-1.5 text-sm font-semibold text-foreground">{t.about.credits.specialThanks.title}</h3>
                                 <div className="space-y-2">
                                     <p className="text-sm leading-6 text-muted-foreground">{t.about.credits.specialThanks.items.peppy}</p>
-                                    <p className="text-sm leading-6 text-muted-foreground">{t.about.credits.specialThanks.items.community}</p>
-                                    <p className="text-sm leading-6 text-muted-foreground">{t.about.credits.specialThanks.items.creators}</p>
+                                    <p className="text-sm leading-6 text-muted-foreground">
+                                        {t.about.credits.specialThanks.items.community}
+                                    </p>
+                                    <p className="text-sm leading-6 text-muted-foreground">
+                                        {t.about.credits.specialThanks.items.creators}
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -220,13 +264,23 @@ export default async function AboutPage() {
                                 <div className="space-y-2">
                                     <p className="text-sm leading-6 text-muted-foreground">
                                         • GitHub:{" "}
-                                        <a href="https://github.com/hanami-osu/osu-guessr" className="text-primary underline" target="_blank" rel="noopener noreferrer">
+                                        <a
+                                            href="https://github.com/hanami-osu/osu-guessr"
+                                            className="text-primary underline"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
                                             osu-guessr
                                         </a>
                                     </p>
                                     <p className="text-sm leading-6 text-muted-foreground">
                                         • Twitter:{" "}
-                                        <a href="https://twitter.com/_yorunoken" className="text-primary underline" target="_blank" rel="noopener noreferrer">
+                                        <a
+                                            href="https://twitter.com/_yorunoken"
+                                            className="text-primary underline"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                        >
                                             @_yorunoken
                                         </a>
                                     </p>
@@ -241,7 +295,12 @@ export default async function AboutPage() {
                                     <p className="text-sm leading-6 text-muted-foreground">{t.about.contact.contribute.items.bugs}</p>
                                     <p className="text-sm leading-6 text-muted-foreground">{t.about.contact.contribute.items.code}</p>
                                     <p className="text-sm leading-6 text-muted-foreground">{t.about.contact.contribute.items.docs}</p>
-                                    <a href="https://github.com/hanami-osu/osu-guessr" className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline" target="_blank" rel="noopener noreferrer">
+                                    <a
+                                        href="https://github.com/hanami-osu/osu-guessr"
+                                        className="mt-2 inline-flex items-center gap-2 text-sm text-primary underline"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
                                         {t.common.viewMore} →
                                     </a>
                                 </div>

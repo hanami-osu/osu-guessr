@@ -6,7 +6,11 @@ type ApiRouteOptions = {
     logLabel: string;
 };
 
-export async function withApiKey(request: Request, handler: () => Promise<Response>, { fallbackMessage, logLabel }: ApiRouteOptions): Promise<Response> {
+export async function withApiKey(
+    request: Request,
+    handler: () => Promise<Response>,
+    { fallbackMessage, logLabel }: ApiRouteOptions,
+): Promise<Response> {
     try {
         await validateApiKey(request.headers.get("X-API-Key"));
         return await handler();

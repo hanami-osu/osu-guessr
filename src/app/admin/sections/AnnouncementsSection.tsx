@@ -49,11 +49,22 @@ export default function AnnouncementsSection() {
                 <form onSubmit={publish} className="max-w-2xl space-y-4">
                     <div className="space-y-2">
                         <Label htmlFor="announcement-title">Title</Label>
-                        <Input id="announcement-title" placeholder="Service update" value={title} onChange={(event) => setTitle(event.target.value)} />
+                        <Input
+                            id="announcement-title"
+                            placeholder="Service update"
+                            value={title}
+                            onChange={(event) => setTitle(event.target.value)}
+                        />
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="announcement-content">Content</Label>
-                        <Textarea id="announcement-content" rows={6} placeholder="What should players know?" value={content} onChange={(event) => setContent(event.target.value)} />
+                        <Textarea
+                            id="announcement-content"
+                            rows={6}
+                            placeholder="What should players know?"
+                            value={content}
+                            onChange={(event) => setContent(event.target.value)}
+                        />
                     </div>
                     <Button type="submit" disabled={pending || !title.trim() || !content.trim()}>
                         Publish
@@ -73,11 +84,20 @@ export default function AnnouncementsSection() {
                                 <div className="min-w-0 flex-1">
                                     <div className="flex flex-wrap items-baseline gap-x-3">
                                         <span className="text-sm font-medium">{announcement.title}</span>
-                                        <span className="text-xs text-muted-foreground">{new Date(announcement.created_at).toLocaleString()}</span>
+                                        <span className="text-xs text-muted-foreground">
+                                            {new Date(announcement.created_at).toLocaleString()}
+                                        </span>
                                     </div>
                                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{announcement.content}</p>
                                 </div>
-                                <Button variant="ghost" size="icon" className="size-8 shrink-0 text-destructive hover:text-destructive" onClick={() => remove(announcement)} disabled={pending} aria-label={`Delete ${announcement.title}`}>
+                                <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-8 shrink-0 text-destructive hover:text-destructive"
+                                    onClick={() => remove(announcement)}
+                                    disabled={pending}
+                                    aria-label={`Delete ${announcement.title}`}
+                                >
                                     <Trash2 />
                                 </Button>
                             </li>

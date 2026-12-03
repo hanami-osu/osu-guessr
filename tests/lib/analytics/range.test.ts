@@ -17,7 +17,11 @@ describe("analytics range", () => {
     });
 
     test("lists every bucket including the current one", () => {
-        expect(listBuckets(new Date("2026-11-10T15:00:00Z"), new Date("2026-11-12T01:00:00Z"), "day")).toEqual(["2026-11-10", "2026-11-11", "2026-11-12"]);
+        expect(listBuckets(new Date("2026-11-10T15:00:00Z"), new Date("2026-11-12T01:00:00Z"), "day")).toEqual([
+            "2026-11-10",
+            "2026-11-11",
+            "2026-11-12",
+        ]);
     });
 
     test("uses weekly buckets and no comparison period for long all-time ranges", () => {
@@ -26,7 +30,10 @@ describe("analytics range", () => {
         expect(resolved.previousSince).toBeNull();
     });
     test("uses a valid from/to pair and falls back to the preset otherwise", () => {
-        expect(parseAnalyticsSelection({ from: "2026-11-01", to: "2026-11-07", range: "7d" })).toEqual({ from: "2026-11-01", to: "2026-11-07" });
+        expect(parseAnalyticsSelection({ from: "2026-11-01", to: "2026-11-07", range: "7d" })).toEqual({
+            from: "2026-11-01",
+            to: "2026-11-07",
+        });
         expect(parseAnalyticsSelection({ from: "2026-11-07", to: "2026-11-01", range: "7d" })).toBe("7d");
         expect(parseAnalyticsSelection({ from: "2026-02-31", to: "2026-03-02" })).toBe("30d");
         expect(parseAnalyticsSelection({ from: "2026-11-01" })).toBe("30d");

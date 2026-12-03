@@ -3,7 +3,16 @@ import redisClient from "@/lib/infra/redis";
 import { z } from "zod";
 import { GAME_VARIANTS, getRoundTime, getGameRoundLimit, getVariantLives, isContinuousVariant, type GameVariant } from "@/app/games/config";
 import { getDailyAudio, getDailyBackground, getDailySkin, getRandomAudio, getRandomBackground, getRandomSkin } from "./mapsets";
-import { GameMode, type GameRunType, type MapsetDataWithTags, type GameState, type DatabaseGameSession, type GameEndReason, type PersistedGameRound, type SkinData } from "@/actions/types";
+import {
+    GameMode,
+    type GameRunType,
+    type MapsetDataWithTags,
+    type GameState,
+    type DatabaseGameSession,
+    type GameEndReason,
+    type PersistedGameRound,
+    type SkinData,
+} from "@/actions/types";
 import { getMediaData } from "@/actions/media";
 import { checkGuess } from "./guess-checker";
 import type { GameRoundAction } from "./types";
@@ -14,8 +23,22 @@ import { canPersistGameResult } from "./completion";
 import { CURRENT_PP_VERSION, CURRENT_RULESET_VERSION } from "./versioning";
 import { calculateEmpiricalDifficulty, calculateProfilePp, calculateRunPp, type ContentPerformanceStats } from "./performance-points";
 import { Prisma } from "@/generated/prisma/client";
-import { acquireGameSessionLock, deleteGameSession, readOwnedGameSession, releaseGameSessionLock, writeGameSession } from "./session-storage";
-import { getMultiplayerRoundState, getOrCreateMultiplayerRound, normalizeLobbyCode, readMultiplayerLobby, requireActiveMultiplayerLobby, updateMultiplayerProgress, withMultiplayerUserLock } from "@/lib/multiplayer/multiplayer";
+import {
+    acquireGameSessionLock,
+    deleteGameSession,
+    readOwnedGameSession,
+    releaseGameSessionLock,
+    writeGameSession,
+} from "./session-storage";
+import {
+    getMultiplayerRoundState,
+    getOrCreateMultiplayerRound,
+    normalizeLobbyCode,
+    readMultiplayerLobby,
+    requireActiveMultiplayerLobby,
+    updateMultiplayerProgress,
+    withMultiplayerUserLock,
+} from "@/lib/multiplayer/multiplayer";
 import { DAILY_CHALLENGE_ALREADY_PLAYED, DAILY_ROUNDS, getDailyChallengeDay, getDailyDate, getNextDailyReset } from "./daily";
 import { env } from "@/lib/infra/env";
 
@@ -76,8 +99,14 @@ async function pickRandomGuessItem(gameMode: GameMode, sessionId: string): Promi
 }
 
 async function getGuessRoundItem(
-    gameMode: GameMode, sessionId: string, lobbyCode?: string, round = 1, multiplayerMatchId?: string,
-    runType: GameRunType = "standard", dailyDay?: number, cyclePool = false,
+    gameMode: GameMode,
+    sessionId: string,
+    lobbyCode?: string,
+    round = 1,
+    multiplayerMatchId?: string,
+    runType: GameRunType = "standard",
+    dailyDay?: number,
+    cyclePool = false,
 ): Promise<GuessRoundItem> {
     if (!lobbyCode) {
         if (runType === "daily") {
@@ -102,26 +131,34 @@ async function getGuessRoundItem(
     if (!multiplayerMatchId) throw new Error("Game session belongs to a previous match");
     const roundNamespace = `${normalizeLobbyCode(lobbyCode)}:${multiplayerMatchId}`;
     const selectionId = `multiplayer_${normalizeLobbyCode(roundNamespace)}`;
-    const data = await getOrCreateMultiplayerRound<(MapsetDataWithTags | SkinData) & { difficulty_snapshot?: number }>(roundNamespace, round, async () => {
-        const itemType = gameMode === GameMode.Skin ? "skin" : "mapset";
-        const key = `session_items:${selectionId}:${itemType}`;
-        const pick = () => pickRandomGuessItem(gameMode, selectionId);
-        const { data: selected } = await pick().catch(async (error) => {
-            if (!cyclePool || !isNoGameContentError(error)) throw error;
-            await redisClient.del(key);
-            return pick();
-        });
-        const itemId = "mapset_id" in selected ? selected.mapset_id : selected.id;
-        await redisClient.sAdd(key, itemId.toString());
-        await redisClient.expire(key, 3600);
-        return { ...selected, difficulty_snapshot: await getRoundDifficultySnapshot(gameMode, itemType, itemId) };
-    });
+    const data = await getOrCreateMultiplayerRound<(MapsetDataWithTags | SkinData) & { difficulty_snapshot?: number }>(
+        roundNamespace,
+        round,
+        async () => {
+            const itemType = gameMode === GameMode.Skin ? "skin" : "mapset";
+            const key = `session_items:${selectionId}:${itemType}`;
+            const pick = () => pickRandomGuessItem(gameMode, selectionId);
+            const { data: selected } = await pick().catch(async (error) => {
+                if (!cyclePool || !isNoGameContentError(error)) throw error;
+                await redisClient.del(key);
+                return pick();
+            });
+            const itemId = "mapset_id" in selected ? selected.mapset_id : selected.id;
+            await redisClient.sAdd(key, itemId.toString());
+            await redisClient.expire(key, 3600);
+            return { ...selected, difficulty_snapshot: await getRoundDifficultySnapshot(gameMode, itemType, itemId) };
+        },
+    );
 
     if (gameMode === GameMode.Audio && "audio_filename" in data) {
         return { data, audioData: await getMediaData(GameMode.Audio, data.audio_filename), difficultySnapshot: data.difficulty_snapshot };
     }
     if (gameMode === GameMode.Background && "image_filename" in data) {
-        return { data, backgroundData: await getMediaData(GameMode.Background, data.image_filename), difficultySnapshot: data.difficulty_snapshot };
+        return {
+            data,
+            backgroundData: await getMediaData(GameMode.Background, data.image_filename),
+            difficultySnapshot: data.difficulty_snapshot,
+        };
     }
     if (gameMode === GameMode.Skin && "image_filename" in data) {
         return { data, skinData: await getMediaData(GameMode.Skin, data.image_filename), difficultySnapshot: data.difficulty_snapshot };
@@ -142,7 +179,12 @@ async function getGameSession(sessionId: string, userId: number): Promise<Databa
 
 async function validateGameSession(sessionId: string, userId: number): Promise<DatabaseGameSession> {
     const session = await getGameSession(sessionId, userId);
-    if (!gameModeSchema.safeParse(session.game_mode).success || (userId === 0 && session.run_type !== "daily") || !session.is_active || session.end_pending) {
+    if (
+        !gameModeSchema.safeParse(session.game_mode).success ||
+        (userId === 0 && session.run_type !== "daily") ||
+        !session.is_active ||
+        session.end_pending
+    ) {
         throw new Error("Game session not found or expired");
     }
     return session;
@@ -150,7 +192,12 @@ async function validateGameSession(sessionId: string, userId: number): Promise<D
 
 function resolveEndReason(gameState: DatabaseGameSession, requestedReason?: GameEndReason): GameEndReason {
     if (gameState.end_reason) return gameState.end_reason;
-    if (requestedReason === "quit" && gameState.variant === "classic" && gameState.current_round === getGameRoundLimit(gameState.run_type ?? "standard", gameState.variant) && gameState.has_guessed_current_round) {
+    if (
+        requestedReason === "quit" &&
+        gameState.variant === "classic" &&
+        gameState.current_round === getGameRoundLimit(gameState.run_type ?? "standard", gameState.variant) &&
+        gameState.has_guessed_current_round
+    ) {
         return "completed";
     }
     if (requestedReason) return requestedReason;
@@ -174,11 +221,24 @@ export async function getRoundDifficultySnapshot(
             totalResponseTimeMs: true,
         },
     });
-    return calculateEmpiricalDifficulty(stats ? { appearances: Number(stats.appearances), correct_count: Number(stats.correctCount), total_response_time_ms: Number(stats.totalResponseTimeMs) } : undefined);
+    return calculateEmpiricalDifficulty(
+        stats
+            ? {
+                  appearances: Number(stats.appearances),
+                  correct_count: Number(stats.correctCount),
+                  total_response_time_ms: Number(stats.totalResponseTimeMs),
+              }
+            : undefined,
+    );
 }
 
 /** Attaches each round's current content stats, which classic pp weighs items by. */
-async function withItemStats(gameMode: GameMode, rounds: PersistedGameRound[], rulesetVersion: number, ppVersion: number): Promise<Array<PersistedGameRound & { item_stats?: ContentPerformanceStats }>> {
+async function withItemStats(
+    gameMode: GameMode,
+    rounds: PersistedGameRound[],
+    rulesetVersion: number,
+    ppVersion: number,
+): Promise<Array<PersistedGameRound & { item_stats?: ContentPerformanceStats }>> {
     if (rounds.length === 0) return rounds;
 
     const stats = await prisma.contentStat.findMany({
@@ -186,7 +246,14 @@ async function withItemStats(gameMode: GameMode, rounds: PersistedGameRound[], r
         select: { itemType: true, itemId: true, appearances: true, correctCount: true, totalResponseTimeMs: true },
     });
     const statsByItem = new Map(
-        stats.map((stat) => [`${stat.itemType}:${stat.itemId}`, { appearances: Number(stat.appearances), correct_count: Number(stat.correctCount), total_response_time_ms: Number(stat.totalResponseTimeMs) }]),
+        stats.map((stat) => [
+            `${stat.itemType}:${stat.itemId}`,
+            {
+                appearances: Number(stat.appearances),
+                correct_count: Number(stat.correctCount),
+                total_response_time_ms: Number(stat.totalResponseTimeMs),
+            },
+        ]),
     );
 
     return rounds.map((round) => ({ ...round, item_stats: statsByItem.get(`${round.item_type}:${round.item_id}`) }));
@@ -227,14 +294,25 @@ export async function finishGameSession(sessionId: string, userId: number, reque
     }
 
     const points = gameState.total_points;
-    const roundHistory = (gameState.round_history ?? []).map((round) => ({ ...round, difficulty_snapshot: round.difficulty_snapshot ?? 1 }));
+    const roundHistory = (gameState.round_history ?? []).map((round) => ({
+        ...round,
+        difficulty_snapshot: round.difficulty_snapshot ?? 1,
+    }));
     const skipCount = roundHistory.filter((round) => round.result_type === "skip").length;
     const timeoutCount = roundHistory.filter((round) => round.result_type === "timeout").length;
-    const totalResponseTimeMs = gameState.total_response_time_ms ?? roundHistory.reduce((total, round) => total + round.response_time_ms, 0);
+    const totalResponseTimeMs =
+        gameState.total_response_time_ms ?? roundHistory.reduce((total, round) => total + round.response_time_ms, 0);
     const rulesetVersion = gameState.ruleset_version ?? 0;
     const ppVersion = gameState.pp_version ?? 0;
     const ranked = gameState.ranked ?? true;
-    const runPp = ranked ? calculateRunPp(gameState.variant === "classic" ? await withItemStats(gameState.game_mode, roundHistory, rulesetVersion, ppVersion) : roundHistory, gameState.variant) : 0;
+    const runPp = ranked
+        ? calculateRunPp(
+              gameState.variant === "classic"
+                  ? await withItemStats(gameState.game_mode, roundHistory, rulesetVersion, ppVersion)
+                  : roundHistory,
+              gameState.variant,
+          )
+        : 0;
     const finalizingState = { ...pendingState, round_history: roundHistory, pp: runPp };
     await writeGameSession(finalizingState);
 
@@ -336,7 +414,9 @@ export async function finishGameSession(sessionId: string, userId: number, reque
                         correct_count: Number(persistedStats?.correctCount ?? 0) + (round.correct ? 1 : 0),
                         total_response_time_ms: Number(persistedStats?.totalResponseTimeMs ?? 0) + round.response_time_ms,
                     });
-                    const fastestCorrectMs = round.correct ? Math.min(persistedStats?.fastestCorrectMs ?? round.response_time_ms, round.response_time_ms) : undefined;
+                    const fastestCorrectMs = round.correct
+                        ? Math.min(persistedStats?.fastestCorrectMs ?? round.response_time_ms, round.response_time_ms)
+                        : undefined;
 
                     await tx.contentStat.upsert({
                         where: { gameMode_itemType_itemId_rulesetVersion_ppVersion: statKey },
@@ -428,7 +508,10 @@ export async function finishGameSession(sessionId: string, userId: number, reque
         ),
     );
 
-    await writeGameSession({ ...finalizingState, pp: persistedPp, end_pending: false }, gameState.run_type === "daily" ? 7 * 24 * 60 * 60 : 120);
+    await writeGameSession(
+        { ...finalizingState, pp: persistedPp, end_pending: false },
+        gameState.run_type === "daily" ? 7 * 24 * 60 * 60 : 120,
+    );
     if (gameState.multiplayer_lobby_id) {
         await updateMultiplayerProgress(
             gameState.multiplayer_lobby_id,
@@ -452,17 +535,30 @@ export async function finishGameSession(sessionId: string, userId: number, reque
     return persistedPp;
 }
 
-export async function startGameForUser(userId: number, gameMode: GameMode, variant: GameVariant = "classic", multiplayerLobbyCode?: string, requestedRunType: GameRunType = "standard"): Promise<GameState> {
+export async function startGameForUser(
+    userId: number,
+    gameMode: GameMode,
+    variant: GameVariant = "classic",
+    multiplayerLobbyCode?: string,
+    requestedRunType: GameRunType = "standard",
+): Promise<GameState> {
     const start = () => startGameSession(userId, gameMode, variant, multiplayerLobbyCode, requestedRunType);
     return multiplayerLobbyCode ? withMultiplayerUserLock(userId, start) : start();
 }
 
-async function startGameSession(userId: number, gameMode: GameMode, variant: GameVariant, multiplayerLobbyCode: string | undefined, requestedRunType: GameRunType): Promise<GameState> {
+async function startGameSession(
+    userId: number,
+    gameMode: GameMode,
+    variant: GameVariant,
+    multiplayerLobbyCode: string | undefined,
+    requestedRunType: GameRunType,
+): Promise<GameState> {
     gameMode = gameModeSchema.parse(gameMode);
     variant = gameVariantSchema.parse(variant);
     const runType = gameRunTypeSchema.parse(requestedRunType);
     const roundTime = getRoundTime(runType);
-    if (runType === "daily" && (variant !== "classic" || multiplayerLobbyCode)) throw new Error("Daily challenges are available in single-player Classic mode only");
+    if (runType === "daily" && (variant !== "classic" || multiplayerLobbyCode))
+        throw new Error("Daily challenges are available in single-player Classic mode only");
     const lobbyCode = multiplayerLobbyCode ? normalizeLobbyCode(multiplayerLobbyCode) : undefined;
     const lobby = lobbyCode ? await requireActiveMultiplayerLobby(lobbyCode, userId, gameMode, variant) : null;
     const lobbyPlayer = lobby?.players.find((player) => player.userId === userId);
@@ -502,7 +598,11 @@ async function startGameSession(userId: number, gameMode: GameMode, variant: Gam
     const itemType = gameMode === GameMode.Skin ? "skin" : "mapset";
     const difficultySnapshot = item.difficultySnapshot ?? (await getRoundDifficultySnapshot(gameMode, itemType, itemId));
 
-    await Promise.all([deleteGameSession(sessionId), redisClient.del(`session_items:${sessionId}:mapset`), redisClient.del(`session_items:${sessionId}:skin`)]);
+    await Promise.all([
+        deleteGameSession(sessionId),
+        redisClient.del(`session_items:${sessionId}:mapset`),
+        redisClient.del(`session_items:${sessionId}:skin`),
+    ]);
 
     const sessionItemsKey = `session_items:${sessionId}:${itemType}`;
     await redisClient.sAdd(sessionItemsKey, itemId.toString());
@@ -510,46 +610,56 @@ async function startGameSession(userId: number, gameMode: GameMode, variant: Gam
 
     const roundStartedAt = lobby?.startAt ?? Date.now();
     const startedAt = new Date(roundStartedAt).toISOString();
-    const initialTimeLeft = lobby ? Math.max(0, Math.min(roundTime, roundTime - Math.floor((Date.now() - roundStartedAt) / 1000))) : roundTime;
-    await writeGameSession({
-        id: sessionId,
-        user_id: userId,
-        game_mode: gameMode,
-        total_points: 0,
-        current_streak: 0,
-        highest_streak: 0,
-        current_round: 1,
-        current_item_id: itemId,
-        current_difficulty_snapshot: difficultySnapshot,
-        time_left: roundTime,
-        last_guess: null,
-        last_guess_correct: null,
-        last_points: null,
-        correct_guesses: 0,
-        total_time_used: 0,
-        total_response_time_ms: 0,
-        is_active: true,
-        variant: variant,
-        run_type: runType,
-        challenge_id: item.challengeId ?? null,
-        seed: dailyDate ? `daily:${dailyDate.toISOString().slice(0, 10)}:${gameMode}` : null,
-        config_snapshot: dailyDate ? { dailyDay, dailyDate: dailyDate.toISOString().slice(0, 10), debugUnlimitedAttempts: env.DEBUG_DAILY_UNLIMITED_ATTEMPTS } : lobby ? { multiplayer: { matchId: lobby.matchId }, ...(lobby.battleRoyale && { battleRoyale: true }) } : null,
-        ranked: runType !== "daily" && !lobby?.battleRoyale,
-        ruleset_version: CURRENT_RULESET_VERSION,
-        pp_version: CURRENT_PP_VERSION,
-        started_at: startedAt,
-        round_history: [],
-        title: "mapset_id" in item.data ? (item.data as MapsetDataWithTags).title : (item.data as SkinData).name,
-        artist: (item.data as MapsetDataWithTags).artist,
-        mapper: (item.data as MapsetDataWithTags).mapper,
-        image_filename: "mapset_id" in item.data ? (item.data as MapsetDataWithTags).image_filename : (item.data as SkinData).image_filename,
-        audio_filename: "mapset_id" in item.data ? (item.data as MapsetDataWithTags).audio_filename : null,
-        has_guessed_current_round: false,
-        multiplayer_lobby_id: lobbyCode ?? null,
-        multiplayer_match_id: lobby?.matchId ?? null,
-        ...(dailyDate && { daily_date: dailyDate.toISOString(), daily_day: dailyDay, daily_started_at: null }),
-        last_action_at: startedAt,
-    }, runType === "daily" ? 24 * 60 * 60 : undefined);
+    const initialTimeLeft = lobby
+        ? Math.max(0, Math.min(roundTime, roundTime - Math.floor((Date.now() - roundStartedAt) / 1000)))
+        : roundTime;
+    await writeGameSession(
+        {
+            id: sessionId,
+            user_id: userId,
+            game_mode: gameMode,
+            total_points: 0,
+            current_streak: 0,
+            highest_streak: 0,
+            current_round: 1,
+            current_item_id: itemId,
+            current_difficulty_snapshot: difficultySnapshot,
+            time_left: roundTime,
+            last_guess: null,
+            last_guess_correct: null,
+            last_points: null,
+            correct_guesses: 0,
+            total_time_used: 0,
+            total_response_time_ms: 0,
+            is_active: true,
+            variant: variant,
+            run_type: runType,
+            challenge_id: item.challengeId ?? null,
+            seed: dailyDate ? `daily:${dailyDate.toISOString().slice(0, 10)}:${gameMode}` : null,
+            config_snapshot: dailyDate
+                ? { dailyDay, dailyDate: dailyDate.toISOString().slice(0, 10), debugUnlimitedAttempts: env.DEBUG_DAILY_UNLIMITED_ATTEMPTS }
+                : lobby
+                  ? { multiplayer: { matchId: lobby.matchId }, ...(lobby.battleRoyale && { battleRoyale: true }) }
+                  : null,
+            ranked: runType !== "daily" && !lobby?.battleRoyale,
+            ruleset_version: CURRENT_RULESET_VERSION,
+            pp_version: CURRENT_PP_VERSION,
+            started_at: startedAt,
+            round_history: [],
+            title: "mapset_id" in item.data ? (item.data as MapsetDataWithTags).title : (item.data as SkinData).name,
+            artist: (item.data as MapsetDataWithTags).artist,
+            mapper: (item.data as MapsetDataWithTags).mapper,
+            image_filename:
+                "mapset_id" in item.data ? (item.data as MapsetDataWithTags).image_filename : (item.data as SkinData).image_filename,
+            audio_filename: "mapset_id" in item.data ? (item.data as MapsetDataWithTags).audio_filename : null,
+            has_guessed_current_round: false,
+            multiplayer_lobby_id: lobbyCode ?? null,
+            multiplayer_match_id: lobby?.matchId ?? null,
+            ...(dailyDate && { daily_date: dailyDate.toISOString(), daily_day: dailyDay, daily_started_at: null }),
+            last_action_at: startedAt,
+        },
+        runType === "daily" ? 24 * 60 * 60 : undefined,
+    );
 
     if (dailyDate && userId !== 0) {
         try {
@@ -564,20 +674,36 @@ async function startGameSession(userId: number, gameMode: GameMode, variant: Gam
                 await prisma.dailyGameAttempt.create({ data: { ...attemptKey, sessionId } });
             }
         } catch (error) {
-            await Promise.all([deleteGameSession(sessionId), redisClient.del(`session_items:${sessionId}:mapset`), redisClient.del(`session_items:${sessionId}:skin`)]);
-            if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") throw new Error(DAILY_CHALLENGE_ALREADY_PLAYED);
+            await Promise.all([
+                deleteGameSession(sessionId),
+                redisClient.del(`session_items:${sessionId}:mapset`),
+                redisClient.del(`session_items:${sessionId}:skin`),
+            ]);
+            if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002")
+                throw new Error(DAILY_CHALLENGE_ALREADY_PLAYED);
             throw error;
         }
     }
 
     if (lobbyCode) {
-        await updateMultiplayerProgress(lobbyCode, userId, { points: 0, round: 1, scoreSessionId: sessionId, finished: false }, lobby!.matchId);
+        await updateMultiplayerProgress(
+            lobbyCode,
+            userId,
+            { points: 0, round: 1, scoreSessionId: sessionId, finished: false },
+            lobby!.matchId,
+        );
     }
 
-    const dailyMedia = runType === "daily" ? await Promise.all(Array.from({ length: DAILY_ROUNDS }, async (_, i) => {
-        const round = i === 0 ? item : await getGuessRoundItem(gameMode, sessionId, undefined, i + 1, undefined, "daily", contentDay);
-        return round.audioData ?? round.backgroundData ?? round.skinData ?? "";
-    })) : undefined;
+    const dailyMedia =
+        runType === "daily"
+            ? await Promise.all(
+                  Array.from({ length: DAILY_ROUNDS }, async (_, i) => {
+                      const round =
+                          i === 0 ? item : await getGuessRoundItem(gameMode, sessionId, undefined, i + 1, undefined, "daily", contentDay);
+                      return round.audioData ?? round.backgroundData ?? round.skinData ?? "";
+                  }),
+              )
+            : undefined;
     const currentBeatmap =
         gameMode === GameMode.Audio
             ? { audioUrl: "audioData" in item ? item.audioData : undefined, revealed: false }
@@ -612,7 +738,13 @@ async function startGameSession(userId: number, gameMode: GameMode, variant: Gam
 
 export async function getGuestDailyResult(sessionId: string) {
     const state = await getGameSession(z.string().uuid().parse(sessionId), 0);
-    if (state.run_type !== "daily" || state.is_active || state.end_pending || state.current_round < DAILY_ROUNDS || !state.has_guessed_current_round) {
+    if (
+        state.run_type !== "daily" ||
+        state.is_active ||
+        state.end_pending ||
+        state.current_round < DAILY_ROUNDS ||
+        !state.has_guessed_current_round
+    ) {
         throw new Error("Daily result is unavailable");
     }
     return {
@@ -624,13 +756,24 @@ export async function getGuestDailyResult(sessionId: string) {
         highestStreak: state.highest_streak,
         totalResponseTimeMs: state.total_response_time_ms,
         endedAt: new Date(state.last_action_at).toISOString(),
-        outcomes: state.round_history.map((round) => ({ correct: round.correct, resultType: round.result_type, answer: round.answer_snapshot, guess: round.submitted_guess })),
+        outcomes: state.round_history.map((round) => ({
+            correct: round.correct,
+            resultType: round.result_type,
+            answer: round.answer_snapshot,
+            guess: round.submitted_guess,
+        })),
     };
 }
 
 export async function claimGuestDailyResult(userId: number, sessionId: string): Promise<string> {
     const guestState = await getGameSession(z.string().uuid().parse(sessionId), 0);
-    if (guestState.run_type !== "daily" || guestState.is_active || guestState.end_pending || guestState.current_round < DAILY_ROUNDS || !guestState.has_guessed_current_round) {
+    if (
+        guestState.run_type !== "daily" ||
+        guestState.is_active ||
+        guestState.end_pending ||
+        guestState.current_round < DAILY_ROUNDS ||
+        !guestState.has_guessed_current_round
+    ) {
         throw new Error("Daily result is unavailable");
     }
     const dailyDate = getDailyDate(new Date(guestState.daily_date ?? Date.now()), 0);
@@ -647,7 +790,11 @@ export async function claimGuestDailyResult(userId: number, sessionId: string): 
                     where: { sessionId: existing.sessionId },
                     select: { id: true, runType: true, endReason: true, roundsPlayed: true },
                 });
-                if (existingGame?.runType === "daily" && existingGame.endReason === "completed" && existingGame.roundsPlayed === DAILY_ROUNDS) {
+                if (
+                    existingGame?.runType === "daily" &&
+                    existingGame.endReason === "completed" &&
+                    existingGame.roundsPlayed === DAILY_ROUNDS
+                ) {
                     return existingGame.id.toString();
                 }
             }
@@ -698,9 +845,15 @@ async function getCurrentRoundContent(game: DatabaseGameSession) {
     const artist = mapset.artist ?? "";
     const mapper = mapset.mapper ?? "";
     return {
-        title, artist, mapper, itemType: "mapset" as const,
+        title,
+        artist,
+        mapper,
+        itemType: "mapset" as const,
         snapshot: {
-            title, artist, mapper, rankedAt: mapset.rankedAt,
+            title,
+            artist,
+            mapper,
+            rankedAt: mapset.rankedAt,
             starRatingMin: mapset.starRatingMin == null ? null : Number(mapset.starRatingMin),
             starRatingMax: mapset.starRatingMax == null ? null : Number(mapset.starRatingMax),
         },
@@ -810,7 +963,10 @@ async function advanceRound(game: DatabaseGameSession): Promise<GameState> {
         const state = await getMultiplayerRoundState(game.multiplayer_lobby_id, game.user_id, game.current_round);
         if (!state.allReady) throw new Error("Waiting for other players");
     }
-    if (isContinuousVariant(game.variant) && (game.round_history ?? []).filter((entry) => !entry.correct).length >= getVariantLives(game.variant)) {
+    if (
+        isContinuousVariant(game.variant) &&
+        (game.round_history ?? []).filter((entry) => !entry.correct).length >= getVariantLives(game.variant)
+    ) {
         const media = await getRoundMedia(game);
         const pp = await finishGameSession(game.id, game.user_id, "failed");
         const state = presentGame({ ...game, is_active: false, pp: pp ?? undefined }, media, 0);
@@ -836,7 +992,14 @@ async function advanceRound(game: DatabaseGameSession): Promise<GameState> {
         const media = await getRoundMedia(game);
         const pp = await finishGameSession(game.id, game.user_id, "content_exhausted");
         const state = presentGame({ ...game, is_active: false, last_points: 0, pp: pp ?? undefined }, media, 0);
-        state.currentBeatmap = { ...state.currentBeatmap, revealed: true, title: item.title, artist: item.artist, mapper: item.mapper, mapsetId: game.current_item_id };
+        state.currentBeatmap = {
+            ...state.currentBeatmap,
+            revealed: true,
+            title: item.title,
+            artist: item.artist,
+            mapper: item.mapper,
+            mapsetId: game.current_item_id,
+        };
         state.rounds.total = game.current_round;
         state.lastGuess = undefined;
         return state;
@@ -850,7 +1013,9 @@ async function advanceRound(game: DatabaseGameSession): Promise<GameState> {
         ...game,
         current_round: game.current_round + 1,
         current_item_id: itemId,
-        current_difficulty_snapshot: next.difficultySnapshot ?? (await getRoundDifficultySnapshot(game.game_mode, itemType, itemId, game.ruleset_version, game.pp_version)),
+        current_difficulty_snapshot:
+            next.difficultySnapshot ??
+            (await getRoundDifficultySnapshot(game.game_mode, itemType, itemId, game.ruleset_version, game.pp_version)),
         title: isMapset ? item.title : item.name,
         artist: isMapset ? item.artist : "",
         mapper: isMapset ? item.mapper : "",
@@ -877,7 +1042,7 @@ async function advanceRound(game: DatabaseGameSession): Promise<GameState> {
     await redisClient.sAdd(sessionItemsKey, itemId.toString());
     await redisClient.expire(sessionItemsKey, 3600);
 
-    const media = game.run_type === "daily" ? undefined : next.audioData ?? next.backgroundData ?? next.skinData;
+    const media = game.run_type === "daily" ? undefined : (next.audioData ?? next.backgroundData ?? next.skinData);
     return presentGame(updated, media, updated.time_left);
 }
 
@@ -924,7 +1089,9 @@ export async function beginDailyGameForUser(userId: number, sessionId: string): 
             const started = new Date().toISOString();
             await writeGameSession({ ...game, daily_started_at: started, started_at: started, last_action_at: started }, 24 * 60 * 60);
         }
-    } finally { await releaseSessionLock(lock); }
+    } finally {
+        await releaseSessionLock(lock);
+    }
     return resumeGameForUser(userId, sessionId, false);
 }
 
@@ -937,8 +1104,11 @@ export async function resumeGameForUser(userId: number, sessionId: string, inclu
     if (gameState.run_type === "daily" && gameState.is_active && gameState.daily_started_at !== null) {
         const lock = await acquireGameSessionLock(sessionId);
         if (!lock) throw new Error("Action in progress, please wait");
-        try { gameState = await expireDailyGame(await getGameSession(sessionId, userId)); }
-        finally { await releaseSessionLock(lock); }
+        try {
+            gameState = await expireDailyGame(await getGameSession(sessionId, userId));
+        } finally {
+            await releaseSessionLock(lock);
+        }
     }
     if (gameState.end_pending) {
         const lock = await acquireGameSessionLock(sessionId);
@@ -952,15 +1122,28 @@ export async function resumeGameForUser(userId: number, sessionId: string, inclu
         }
     }
 
-    const timeElapsed = gameState.has_guessed_current_round || gameState.daily_started_at === null ? 0 : Math.floor((Date.now() - new Date(gameState.last_action_at).getTime()) / 1000);
+    const timeElapsed =
+        gameState.has_guessed_current_round || gameState.daily_started_at === null
+            ? 0
+            : Math.floor((Date.now() - new Date(gameState.last_action_at).getTime()) / 1000);
     const timeLeft = Math.max(0, Math.min(gameState.time_left, getRoundTime(gameState.run_type)) - timeElapsed);
 
     let dailyMedia: string[] | undefined;
     if (includeDailyMedia && gameState.run_type === "daily" && gameState.is_active) {
-        dailyMedia = await Promise.all(Array.from({ length: DAILY_ROUNDS }, async (_, i) => {
-            const item = await getGuessRoundItem(gameState.game_mode, sessionId, undefined, i + 1, undefined, "daily", gameState.daily_day);
-            return item.audioData ?? item.backgroundData ?? item.skinData ?? "";
-        }));
+        dailyMedia = await Promise.all(
+            Array.from({ length: DAILY_ROUNDS }, async (_, i) => {
+                const item = await getGuessRoundItem(
+                    gameState.game_mode,
+                    sessionId,
+                    undefined,
+                    i + 1,
+                    undefined,
+                    "daily",
+                    gameState.daily_day,
+                );
+                return item.audioData ?? item.backgroundData ?? item.skinData ?? "";
+            }),
+        );
     }
     const state = presentGame(gameState, await getRoundMedia(gameState), timeLeft);
     return { ...state, dailyMedia };
@@ -1014,9 +1197,14 @@ export async function endGameForUser(userId: number, sessionId: string): Promise
         const lock = await acquireGameSessionLock(sessionId);
         if (!lock) throw new Error("Action in progress, please wait");
         try {
-            await expireDailyGame({ ...await getGameSession(sessionId, userId), daily_started_at: session.daily_started_at ?? new Date().toISOString() }, true);
+            await expireDailyGame(
+                { ...(await getGameSession(sessionId, userId)), daily_started_at: session.daily_started_at ?? new Date().toISOString() },
+                true,
+            );
             return (await getGameSession(sessionId, userId)).pp ?? null;
-        } finally { await releaseSessionLock(lock); }
+        } finally {
+            await releaseSessionLock(lock);
+        }
     }
 
     const lock = await acquireGameSessionLock(sessionId);
@@ -1051,8 +1239,12 @@ export async function getDailyStatusForUser(userId: number, gameMode: GameMode) 
     const day = getDailyChallengeDay(dailyDate);
     if (!attempt) return { attempted: false as const, resumable: false, scoreId: null, day };
 
-    const game = await prisma.game.findUnique({ where: { sessionId: attempt.sessionId }, select: { id: true, runType: true, endReason: true, roundsPlayed: true } });
-    const scoreId = game?.runType === "daily" && game.endReason === "completed" && game.roundsPlayed === DAILY_ROUNDS ? game.id.toString() : null;
+    const game = await prisma.game.findUnique({
+        where: { sessionId: attempt.sessionId },
+        select: { id: true, runType: true, endReason: true, roundsPlayed: true },
+    });
+    const scoreId =
+        game?.runType === "daily" && game.endReason === "completed" && game.roundsPlayed === DAILY_ROUNDS ? game.id.toString() : null;
     let resumable = false;
     if (!scoreId && !game) {
         try {

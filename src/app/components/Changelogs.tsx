@@ -14,7 +14,10 @@ export async function ChangelogsSection({ changelogs }: { changelogs: Release[] 
             <div className="border-t border-border pt-6">
                 <div className="mb-3 flex items-center justify-between gap-4">
                     <SectionLabel>{t.home.updates.title}</SectionLabel>
-                    <Link href="/announcements?tab=changelog" className="subtle-link shrink-0 text-sm text-foreground/65 transition-colors hover:text-primary">
+                    <Link
+                        href="/announcements?tab=changelog"
+                        className="subtle-link shrink-0 text-sm text-foreground/65 transition-colors hover:text-primary"
+                    >
                         {t.common.viewMore}
                     </Link>
                 </div>

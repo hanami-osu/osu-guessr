@@ -12,7 +12,13 @@ import { GameMode } from "@/actions/types";
 function ScorePpPreview() {
     return (
         <div className="relative aspect-[16/9] overflow-hidden rounded-lg border border-border bg-card">
-            <Image src="/main_bg.webp" alt="" fill sizes="(min-width: 1280px) 25vw, (min-width: 768px) 50vw, 100vw" className="object-cover opacity-35" />
+            <Image
+                src="/main_bg.webp"
+                alt=""
+                fill
+                sizes="(min-width: 1280px) 25vw, (min-width: 768px) 50vw, 100vw"
+                className="object-cover opacity-35"
+            />
             <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-background/20 via-background/45 to-card/90" />
             <div className="absolute inset-0 grid grid-cols-[1fr_auto_1fr] items-center gap-2 p-4 sm:p-5">
                 <div className="min-w-0 bg-background/75 p-3 backdrop-blur-sm">
@@ -81,7 +87,9 @@ export default function GameModeCards() {
                                 </div>
                             )}
                             <div className="pt-3">
-                                <h3 className="mb-1 text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">{t.gameModes.modes[mode.id].title}</h3>
+                                <h3 className="mb-1 text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
+                                    {t.gameModes.modes[mode.id].title}
+                                </h3>
                                 <p className="text-foreground/70 text-sm leading-relaxed">{t.gameModes.modes[mode.id].description}</p>
                             </div>
                         </Link>
@@ -92,8 +100,12 @@ export default function GameModeCards() {
             <Dialog open={Boolean(selectedGame) || dailyPickerOpen} onOpenChange={(open) => !open && closeGameModal()}>
                 {(selectedGame || dailyPickerOpen) && (
                     <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-border bg-card p-0 sm:max-w-4xl">
-                        <DialogTitle className="sr-only">{dailyPickerOpen ? t.game.daily.title : t.game.preGame.title[pickerGameMode]}</DialogTitle>
-                        <DialogDescription className="sr-only">{dailyPickerOpen ? t.game.daily.chooseMode : t.game.preGame.description[pickerGameMode]}</DialogDescription>
+                        <DialogTitle className="sr-only">
+                            {dailyPickerOpen ? t.game.daily.title : t.game.preGame.title[pickerGameMode]}
+                        </DialogTitle>
+                        <DialogDescription className="sr-only">
+                            {dailyPickerOpen ? t.game.daily.chooseMode : t.game.preGame.description[pickerGameMode]}
+                        </DialogDescription>
                         <PreGameMenu
                             key={dailyPickerOpen ? "daily-picker" : selectedGame?.id}
                             gameMode={pickerGameMode}

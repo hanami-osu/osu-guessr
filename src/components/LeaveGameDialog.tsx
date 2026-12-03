@@ -14,7 +14,16 @@ interface LeaveGameDialogProps {
     disabled?: boolean;
 }
 
-export function LeaveGameDialog({ open, onOpenChange, title, description, confirmLabel, cancelLabel, onConfirm, disabled = false }: LeaveGameDialogProps) {
+export function LeaveGameDialog({
+    open,
+    onOpenChange,
+    title,
+    description,
+    confirmLabel,
+    cancelLabel,
+    onConfirm,
+    disabled = false,
+}: LeaveGameDialogProps) {
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>

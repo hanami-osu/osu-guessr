@@ -5,9 +5,20 @@ import redisClient from "@/lib/infra/redis";
 import { GameMode, type GameVariant } from "@/actions/types";
 import { applyGameRoundForUser, endGameForUser, getSuggestions, resumeGameForUser, startGameForUser } from "@/lib/game/server";
 import { readOwnedGameSession } from "@/lib/game/session-storage";
-import { endScorePpRunForUser, getScorePpRoundForUser, resumeScorePpRunForUser, startScorePpRunForUser, submitScorePpGuessForUser } from "@/lib/score-pp/server";
+import {
+    endScorePpRunForUser,
+    getScorePpRoundForUser,
+    resumeScorePpRunForUser,
+    startScorePpRunForUser,
+    submitScorePpGuessForUser,
+} from "@/lib/score-pp/server";
 import { getPlayAlongRound, submitPlayAlongGuess } from "./play-along";
-import { decodeRoundAction, parseMultiplayerMessage, stringifyMultiplayerMessage, type MultiplayerRpcRequest } from "./multiplayer-protocol";
+import {
+    decodeRoundAction,
+    parseMultiplayerMessage,
+    stringifyMultiplayerMessage,
+    type MultiplayerRpcRequest,
+} from "./multiplayer-protocol";
 import {
     addMultiplayerMessage,
     cleanupDisconnectedMultiplayerPlayer,
@@ -123,7 +134,9 @@ function scheduleDisconnectedPlayerCleanup(context: Pick<SocketContext, "code" |
     const timer = setTimeout(() => {
         if (disconnectCleanups.get(key) !== timer) return;
         disconnectCleanups.delete(key);
-        void cleanupDisconnectedMultiplayerPlayer(context.code, context.userId).catch((error) => console.error("Failed to clean up disconnected multiplayer player:", error));
+        void cleanupDisconnectedMultiplayerPlayer(context.code, context.userId).catch((error) =>
+            console.error("Failed to clean up disconnected multiplayer player:", error),
+        );
     }, DISCONNECT_GRACE_MS);
     disconnectCleanups.set(key, timer);
     timer.unref();
@@ -139,7 +152,13 @@ function parseClientMessage(data: RawData): ClientMessage | null {
         if (value.type === "chat" && typeof value.message === "string") {
             return { type: "chat", message: value.message };
         }
-        if (value.type === "rpc" && typeof value.id === "string" && typeof value.action === "string" && value.payload && typeof value.payload === "object") {
+        if (
+            value.type === "rpc" &&
+            typeof value.id === "string" &&
+            typeof value.action === "string" &&
+            value.payload &&
+            typeof value.payload === "object"
+        ) {
             return value as MultiplayerRpcRequest;
         }
         return null;
@@ -192,11 +211,22 @@ async function handleRpc(context: SocketContext, message: MultiplayerRpcRequest)
         }
         case "score_pp.round": {
             const sessionId = await requireMultiplayerSession(context, payload.sessionId);
-            return getScorePpRoundForUser(context.userId, sessionId, payload.round as number, payload.exclusions as { scoreIds: string[]; userIds: number[]; beatmapIds: number[] });
+            return getScorePpRoundForUser(
+                context.userId,
+                sessionId,
+                payload.round as number,
+                payload.exclusions as { scoreIds: string[]; userIds: number[]; beatmapIds: number[] },
+            );
         }
         case "score_pp.submit": {
             const sessionId = await requireMultiplayerSession(context, payload.sessionId);
-            return submitScorePpGuessForUser(context.userId, sessionId, payload.pairId as number, payload.selectedScoreId as string | null, payload.submissionType as "guess" | "skip" | "timeout");
+            return submitScorePpGuessForUser(
+                context.userId,
+                sessionId,
+                payload.pairId as number,
+                payload.selectedScoreId as string | null,
+                payload.submissionType as "guess" | "skip" | "timeout",
+            );
         }
         case "score_pp.end": {
             const sessionId = await requireMultiplayerSession(context, payload.sessionId);
@@ -319,7 +349,9 @@ async function registerSocket(socket: WebSocket, requestUrl: URL): Promise<void>
     }
     scheduleCountdown(currentLobby);
     socket.send(JSON.stringify({ type: "lobby", lobby: toPublicMultiplayerLobby(currentLobby) } satisfies MultiplayerRealtimeEvent));
-    socket.send(JSON.stringify({ type: "presence", code, userIds: await getPresentMultiplayerUsers(code) } satisfies MultiplayerRealtimeEvent));
+    socket.send(
+        JSON.stringify({ type: "presence", code, userIds: await getPresentMultiplayerUsers(code) } satisfies MultiplayerRealtimeEvent),
+    );
     await publishPresence(code);
 }
 
@@ -382,7 +414,11 @@ export async function attachMultiplayerSocketServer(server: Server, fallbackUpgr
                     if (lobby?.status === "starting") scheduleCountdown(lobby);
                     if (lobby && lobby.status !== "playing") {
                         for (const player of lobby.players) {
-                            if (!userIds.includes(player.userId) && (!player.completedMatch || lobby.hostId === player.userId) && Date.now() - Date.parse(player.joinedAt) >= HEARTBEAT_MS) {
+                            if (
+                                !userIds.includes(player.userId) &&
+                                (!player.completedMatch || lobby.hostId === player.userId) &&
+                                Date.now() - Date.parse(player.joinedAt) >= HEARTBEAT_MS
+                            ) {
                                 const cleanupKey = `${code}:${player.userId}`;
                                 if (!disconnectCleanups.has(cleanupKey)) scheduleDisconnectedPlayerCleanup({ code, userId: player.userId });
                             }

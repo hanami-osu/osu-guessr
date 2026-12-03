@@ -87,6 +87,10 @@ Mapset Link: https://osu.ppy.sh/s/${report.mapsetId}
             if (timeout) clearTimeout(timeout);
         }
     } catch (error) {
-        dependencies.logError?.(error instanceof Error && error.message === "Report webhook delivery timed out" ? error.message : "Report webhook delivery failed");
+        dependencies.logError?.(
+            error instanceof Error && error.message === "Report webhook delivery timed out"
+                ? error.message
+                : "Report webhook delivery failed",
+        );
     }
 }

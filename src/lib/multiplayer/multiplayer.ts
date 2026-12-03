@@ -1,7 +1,13 @@
 import type { GameMode, GameVariant } from "@/actions/types";
 import redisClient from "@/lib/infra/redis";
 import { acquireRedisLock, releaseRedisLock } from "@/lib/infra/redis-lock-core";
-import { getPresentMultiplayerUsers, publishMultiplayerBrowserChanged, publishMultiplayerLobby, publishMultiplayerLobbyDeleted, revokeMultiplayerSocketTokens } from "./multiplayer-realtime";
+import {
+    getPresentMultiplayerUsers,
+    publishMultiplayerBrowserChanged,
+    publishMultiplayerLobby,
+    publishMultiplayerLobbyDeleted,
+    revokeMultiplayerSocketTokens,
+} from "./multiplayer-realtime";
 
 const LOBBY_TTL_SECONDS = 4 * 60 * 60;
 const LOBBY_LOCK_TTL_MS = 5_000;
@@ -97,7 +103,10 @@ export function toPublicMultiplayerLobby(lobby: MultiplayerLobby): MultiplayerLo
         ...lobby,
         players: lobby.players.map((player) => {
             const playAlong = player.playAlongGuess;
-            const visible = playAlong && !multiplayerRoundState(lobby, player.userId, playAlong.round).allSubmitted ? { ...player, playAlongGuess: undefined } : player;
+            const visible =
+                playAlong && !multiplayerRoundState(lobby, player.userId, playAlong.round).allSubmitted
+                    ? { ...player, playAlongGuess: undefined }
+                    : player;
             if (!player.resultRound || multiplayerRoundState(lobby, player.userId, player.resultRound).allSubmitted) return visible;
             if (!lobby.battleRoyale && lobby.gameMode !== "score_pp") return { ...visible, resultGuess: undefined };
             return {
@@ -188,7 +197,10 @@ export async function finishMultiplayerCountdown(code: string): Promise<void> {
         const lobby = await readMultiplayerLobby(code);
         if (!lobby || lobby.status !== "starting" || !lobby.startAt || lobby.startAt > Date.now()) return;
         const present = new Set(await getPresentMultiplayerUsers(code));
-        if (lobby.players.length < 2 || lobby.players.some((player) => !present.has(player.userId) || (player.userId !== lobby.hostId && !player.ready))) {
+        if (
+            lobby.players.length < 2 ||
+            lobby.players.some((player) => !present.has(player.userId) || (player.userId !== lobby.hostId && !player.ready))
+        ) {
             cancelMultiplayerCountdown(lobby, "A player is no longer ready or connected. Start cancelled.");
             for (const player of lobby.players) if (!present.has(player.userId)) player.ready = false;
         } else {
@@ -409,7 +421,8 @@ export async function cleanupDisconnectedMultiplayerPlayer(code: string, userId:
         if (lobby.players.length === 0) {
             await deleteMultiplayerLobby(normalizedCode);
         } else {
-            if (lobby.hostId === userId) lobby.hostId = lobby.players.find((item) => present.has(item.userId))?.userId ?? lobby.players[0].userId;
+            if (lobby.hostId === userId)
+                lobby.hostId = lobby.players.find((item) => present.has(item.userId))?.userId ?? lobby.players[0].userId;
             if (lobby.status === "playing" && lobby.players.every((item) => item.finished)) lobby.status = "finished";
             await writeMultiplayerLobby(lobby);
         }
@@ -443,7 +456,12 @@ export async function removeMultiplayerUser(userId: number): Promise<void> {
     await revokeMultiplayerSocketTokens(userId);
 }
 
-async function requireMultiplayerLobbyAccess(code: string, userId: number, gameMode?: GameMode, variant?: GameVariant): Promise<MultiplayerLobby> {
+async function requireMultiplayerLobbyAccess(
+    code: string,
+    userId: number,
+    gameMode?: GameMode,
+    variant?: GameVariant,
+): Promise<MultiplayerLobby> {
     const lobby = await readMultiplayerLobby(code);
     if (!lobby || !lobby.players.some((player) => player.userId === userId)) {
         throw new Error("Multiplayer lobby not found");
@@ -453,7 +471,12 @@ async function requireMultiplayerLobbyAccess(code: string, userId: number, gameM
     return lobby;
 }
 
-export async function requireActiveMultiplayerLobby(code: string, userId: number, gameMode: GameMode, variant: GameVariant): Promise<MultiplayerLobby> {
+export async function requireActiveMultiplayerLobby(
+    code: string,
+    userId: number,
+    gameMode: GameMode,
+    variant: GameVariant,
+): Promise<MultiplayerLobby> {
     const lobby = await requireMultiplayerLobbyAccess(code, userId, gameMode, variant);
     if (lobby.status !== "playing") throw new Error("Multiplayer game has not started");
     return lobby;
@@ -461,7 +484,7 @@ export async function requireActiveMultiplayerLobby(code: string, userId: number
 
 export async function readMultiplayerRound<T>(namespace: string, round: number): Promise<T | null> {
     const value = await redisClient.get(roundKey(normalizeLobbyCode(namespace), round));
-    return value ? JSON.parse(value) as T : null;
+    return value ? (JSON.parse(value) as T) : null;
 }
 
 export async function getOrCreateMultiplayerRound<T>(code: string, round: number, create: () => Promise<T>): Promise<T> {
@@ -513,7 +536,12 @@ export async function getMultiplayerRoundState(code: string, userId: number, rou
     return multiplayerRoundState(lobby, userId, round);
 }
 
-export async function markMultiplayerRoundReady(code: string, userId: number, round: number, matchId: string): Promise<MultiplayerRoundState> {
+export async function markMultiplayerRoundReady(
+    code: string,
+    userId: number,
+    round: number,
+    matchId: string,
+): Promise<MultiplayerRoundState> {
     return withMultiplayerLobbyLock(code, async () => {
         const lobby = await readMultiplayerLobby(code);
         if (!lobby) throw new Error("Multiplayer lobby not found");
@@ -574,7 +602,12 @@ export async function updateMultiplayerProgress(
     await withMultiplayerLobbyLock(code, async () => {
         const lobby = await readMultiplayerLobby(code);
         if (!lobby) return;
-        if ((lobby.status !== "playing" && !(lobby.status === "finished" && (progress.completedMatch === true || progress.scoreSessionId !== undefined))) || (matchId && lobby.matchId !== matchId)) return;
+        if (
+            (lobby.status !== "playing" &&
+                !(lobby.status === "finished" && (progress.completedMatch === true || progress.scoreSessionId !== undefined))) ||
+            (matchId && lobby.matchId !== matchId)
+        )
+            return;
         const player = lobby.players.find((item) => item.userId === userId);
         if (!player) return;
         player.points = progress.points;

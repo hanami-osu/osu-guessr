@@ -55,10 +55,32 @@ export default function RangePicker({ active, from, to, today }: RangePickerProp
                     open("custom", { from: start, to: end });
                 }}
             >
-                <Input type="date" aria-label="From" className="h-8 w-auto" value={start} max={end || today} required onChange={(event) => setStart(event.target.value)} />
+                <Input
+                    type="date"
+                    aria-label="From"
+                    className="h-8 w-auto"
+                    value={start}
+                    max={end || today}
+                    required
+                    onChange={(event) => setStart(event.target.value)}
+                />
                 <span>to</span>
-                <Input type="date" aria-label="To" className="h-8 w-auto" value={end} min={start} max={today} required onChange={(event) => setEnd(event.target.value)} />
-                <Button type="submit" size="sm" variant={active === "custom" ? "default" : "outline"} disabled={pending || !start || !end || start > end}>
+                <Input
+                    type="date"
+                    aria-label="To"
+                    className="h-8 w-auto"
+                    value={end}
+                    min={start}
+                    max={today}
+                    required
+                    onChange={(event) => setEnd(event.target.value)}
+                />
+                <Button
+                    type="submit"
+                    size="sm"
+                    variant={active === "custom" ? "default" : "outline"}
+                    disabled={pending || !start || !end || start > end}
+                >
                     {spinner("custom")}
                     Apply
                 </Button>

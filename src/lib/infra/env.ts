@@ -12,7 +12,10 @@ const envSchema = z.object({
     AUTH_SECRET: z.string().min(1, "AUTH_SECRET is required"),
     HANAMI_ISSUER: z.string().url("HANAMI_ISSUER must be a valid URL"),
     HANAMI_CLIENT_ID: z.string().min(1, "HANAMI_CLIENT_ID is required"),
-    HANAMI_INTERNAL_SECRET: z.preprocess((value) => (value === "" ? undefined : value), z.string().min(32, "HANAMI_INTERNAL_SECRET must be at least 32 characters").optional()),
+    HANAMI_INTERNAL_SECRET: z.preprocess(
+        (value) => (value === "" ? undefined : value),
+        z.string().min(32, "HANAMI_INTERNAL_SECRET must be at least 32 characters").optional(),
+    ),
     NEXTAUTH_URL: optionalUrl("NEXTAUTH_URL must be a valid URL"),
 
     OSU_API_KEY: z.string().min(1, "OSU_API_KEY is required"),
@@ -25,8 +28,14 @@ const envSchema = z.object({
     NEXT_PUBLIC_API_URL: z.string().optional(),
     NEXT_PUBLIC_APP_URL: optionalUrl("NEXT_PUBLIC_APP_URL must be a valid URL").default("http://localhost:3000"),
     DEBUG_DAILY_DAY_OFFSET: z.coerce.number().int().default(0),
-    DEBUG_DAILY_UNLIMITED_ATTEMPTS: z.string().optional().transform((value) => value === "true"),
-    DEBUG_DAILY_REUSE_CHECK: z.string().optional().transform((value) => value === undefined ? true : value === "true"),
+    DEBUG_DAILY_UNLIMITED_ATTEMPTS: z
+        .string()
+        .optional()
+        .transform((value) => value === "true"),
+    DEBUG_DAILY_REUSE_CHECK: z
+        .string()
+        .optional()
+        .transform((value) => (value === undefined ? true : value === "true")),
 });
 
 const processEnv = {
@@ -61,16 +70,18 @@ if (!parsed.success && !isDockerBuild) {
     throw new Error("Invalid environment variables");
 }
 
-export const env: z.infer<typeof envSchema> = parsed.success ? parsed.data : {
-    ...processEnv,
-    DB_HOST: processEnv.DB_HOST ?? "127.0.0.1",
-    REDIS_URL: processEnv.REDIS_URL ?? "redis://127.0.0.1:6379",
-    AUTH_SECRET: processEnv.AUTH_SECRET ?? "",
-    HANAMI_ISSUER: processEnv.HANAMI_ISSUER ?? "http://localhost:3000",
-    HANAMI_CLIENT_ID: processEnv.HANAMI_CLIENT_ID ?? "",
-    OSU_API_KEY: processEnv.OSU_API_KEY ?? "",
-    NEXT_PUBLIC_APP_URL: processEnv.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
-    DEBUG_DAILY_DAY_OFFSET: Number(processEnv.DEBUG_DAILY_DAY_OFFSET ?? 0),
-    DEBUG_DAILY_UNLIMITED_ATTEMPTS: processEnv.DEBUG_DAILY_UNLIMITED_ATTEMPTS === "true",
-    DEBUG_DAILY_REUSE_CHECK: processEnv.DEBUG_DAILY_REUSE_CHECK !== "false",
-};
+export const env: z.infer<typeof envSchema> = parsed.success
+    ? parsed.data
+    : {
+          ...processEnv,
+          DB_HOST: processEnv.DB_HOST ?? "127.0.0.1",
+          REDIS_URL: processEnv.REDIS_URL ?? "redis://127.0.0.1:6379",
+          AUTH_SECRET: processEnv.AUTH_SECRET ?? "",
+          HANAMI_ISSUER: processEnv.HANAMI_ISSUER ?? "http://localhost:3000",
+          HANAMI_CLIENT_ID: processEnv.HANAMI_CLIENT_ID ?? "",
+          OSU_API_KEY: processEnv.OSU_API_KEY ?? "",
+          NEXT_PUBLIC_APP_URL: processEnv.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+          DEBUG_DAILY_DAY_OFFSET: Number(processEnv.DEBUG_DAILY_DAY_OFFSET ?? 0),
+          DEBUG_DAILY_UNLIMITED_ATTEMPTS: processEnv.DEBUG_DAILY_UNLIMITED_ATTEMPTS === "true",
+          DEBUG_DAILY_REUSE_CHECK: processEnv.DEBUG_DAILY_REUSE_CHECK !== "false",
+      };

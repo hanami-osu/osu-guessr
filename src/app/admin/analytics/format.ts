@@ -31,7 +31,12 @@ export const MODE_COLORS: Record<string, string> = { background: "#3987e5", audi
 /** Round outcomes are states, so they use the reserved status colors, always alongside a label. */
 export const OUTCOME_COLORS = { correct: "#0ca30c", wrong: "#d03b3b", skipped: "#898781", timedOut: "#fab219" } as const;
 
-export const END_REASON_COLORS: Record<string, string> = { completed: "#0ca30c", failed: "#ec835a", quit: "#d03b3b", content_exhausted: "#fab219" };
+export const END_REASON_COLORS: Record<string, string> = {
+    completed: "#0ca30c",
+    failed: "#ec835a",
+    quit: "#d03b3b",
+    content_exhausted: "#fab219",
+};
 
 export const NEUTRAL_SERIES = "hsl(var(--primary))";
 

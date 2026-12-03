@@ -29,7 +29,11 @@ export interface ScorePpPoolRefreshResult {
     pairCount: number;
 }
 
-async function mapConcurrent<T, R>(values: readonly T[], concurrency: number, mapper: (value: T, index: number) => Promise<R>): Promise<R[]> {
+async function mapConcurrent<T, R>(
+    values: readonly T[],
+    concurrency: number,
+    mapper: (value: T, index: number) => Promise<R>,
+): Promise<R[]> {
     const results = new Array<R>(values.length);
     let nextIndex = 0;
 
@@ -63,7 +67,9 @@ async function sampleDailyScores(source: OsuApiScoreSource): Promise<ScorePpScor
         return enriched.filter((score): score is ScorePpScoreSnapshot => score !== null);
     });
 
-    const completePlayers = sampledByPlayer.filter((scores) => scores.length === SCORE_PP_SCORES_PER_PLAYER).slice(0, SCORE_PP_SAMPLE_PLAYER_COUNT);
+    const completePlayers = sampledByPlayer
+        .filter((scores) => scores.length === SCORE_PP_SCORES_PER_PLAYER)
+        .slice(0, SCORE_PP_SAMPLE_PLAYER_COUNT);
     if (completePlayers.length < SCORE_PP_SAMPLE_PLAYER_COUNT) {
         throw new Error(`Only ${completePlayers.length} sampled players had ${SCORE_PP_SCORES_PER_PLAYER} eligible top-100 plays`);
     }
@@ -97,7 +103,11 @@ function pairKey(leftScoreId: string, rightScoreId: string): string {
     return leftScoreId.localeCompare(rightScoreId) <= 0 ? `${leftScoreId}:${rightScoreId}` : `${rightScoreId}:${leftScoreId}`;
 }
 
-function pickPairFromSample(sortedScores: readonly ScorePpScoreSnapshot[], round: number, usedPairKeys: ReadonlySet<string>): ScorePpPairCandidate | null {
+function pickPairFromSample(
+    sortedScores: readonly ScorePpScoreSnapshot[],
+    round: number,
+    usedPairKeys: ReadonlySet<string>,
+): ScorePpPairCandidate | null {
     const maxGap = getScorePpMaxRelativeGap(round);
 
     for (let anchorAttempt = 0; anchorAttempt < 64; anchorAttempt += 1) {
@@ -158,12 +168,20 @@ function batchNeedsBuild(batch: Awaited<ReturnType<typeof getActiveBatch>>, targ
 }
 
 async function getOrCreateBuildingBatch(targetCount: number, active: Awaited<ReturnType<typeof getActiveBatch>>) {
-    if (active?.activatedAt && active.targetCount === targetCount && active.pairCount < targetCount && Date.now() - active.activatedAt.getTime() < SCORE_PP_ROTATION_MS) {
+    if (
+        active?.activatedAt &&
+        active.targetCount === targetCount &&
+        active.pairCount < targetCount &&
+        Date.now() - active.activatedAt.getTime() < SCORE_PP_ROTATION_MS
+    ) {
         return active;
     }
 
     const staleBefore = new Date(Date.now() - SCORE_PP_BUILD_STALE_MS);
-    await prisma.scorePpBatch.updateMany({ where: { status: "building", startedAt: { lt: staleBefore } }, data: { status: "failed", completedAt: new Date() } });
+    await prisma.scorePpBatch.updateMany({
+        where: { status: "building", startedAt: { lt: staleBefore } },
+        data: { status: "failed", completedAt: new Date() },
+    });
 
     const existing = await prisma.scorePpBatch.findFirst({ where: { status: "building" }, orderBy: { startedAt: "desc" } });
     if (existing) {
@@ -200,7 +218,10 @@ async function activateBatch(batchId: string, pairCount: number, targetCount: nu
     });
     const staleIds = stale.map(({ id }) => id);
     if (staleIds.length > 0) {
-        await prisma.$transaction([prisma.scorePpPair.deleteMany({ where: { batchId: { in: staleIds } } }), prisma.scorePpBatch.deleteMany({ where: { id: { in: staleIds } } })]);
+        await prisma.$transaction([
+            prisma.scorePpPair.deleteMany({ where: { batchId: { in: staleIds } } }),
+            prisma.scorePpBatch.deleteMany({ where: { id: { in: staleIds } } }),
+        ]);
     }
 }
 
@@ -209,7 +230,12 @@ export async function refreshScorePpPairPool(options: { force?: boolean; targetC
     const activeBeforeLock = await getActiveBatch();
     const nowBeforeLock = Date.now();
     const readyBeforeLock = await getReadyBatch(targetCount);
-    if (!options.force && activeBeforeLock?.activatedAt && nowBeforeLock - activeBeforeLock.activatedAt.getTime() >= SCORE_PP_ROTATION_MS && readyBeforeLock) {
+    if (
+        !options.force &&
+        activeBeforeLock?.activatedAt &&
+        nowBeforeLock - activeBeforeLock.activatedAt.getTime() >= SCORE_PP_ROTATION_MS &&
+        readyBeforeLock
+    ) {
         await activateBatch(readyBeforeLock.id, readyBeforeLock.pairCount, targetCount, true);
         return { refreshed: true, batchId: readyBeforeLock.id, pairCount: readyBeforeLock.pairCount };
     }
@@ -238,14 +264,18 @@ export async function refreshScorePpPairPool(options: { force?: boolean; targetC
         if (!options.force && !batchNeedsBuild(active, targetCount, now)) {
             return { refreshed: false, batchId: active?.id ?? null, pairCount: active?.pairCount ?? 0 };
         }
-        if (!env.OSU_CLIENT_ID || !env.OSU_CLIENT_SECRET) throw new Error("OSU_CLIENT_ID and OSU_CLIENT_SECRET are required to prepare Score PP pairs");
+        if (!env.OSU_CLIENT_ID || !env.OSU_CLIENT_SECRET)
+            throw new Error("OSU_CLIENT_ID and OSU_CLIENT_SECRET are required to prepare Score PP pairs");
 
         const batch = await getOrCreateBuildingBatch(targetCount, active);
         const isActiveBatch = batch.id === active?.id;
         let pairCount = await prisma.scorePpPair.count({ where: { batchId: batch.id } });
         source = await OsuApiScoreSource.create(env.OSU_CLIENT_ID, env.OSU_CLIENT_SECRET);
         const sampledScores = (await sampleDailyScores(source)).sort((left, right) => left.pp - right.pp);
-        const existingPairs = await prisma.scorePpPair.findMany({ where: { batchId: batch.id }, select: { leftScoreId: true, rightScoreId: true } });
+        const existingPairs = await prisma.scorePpPair.findMany({
+            where: { batchId: batch.id },
+            select: { leftScoreId: true, rightScoreId: true },
+        });
         const usedPairKeys = new Set(existingPairs.map((pair) => pairKey(pair.leftScoreId, pair.rightScoreId)));
         let misses = 0;
 

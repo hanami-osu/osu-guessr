@@ -6,7 +6,13 @@ import { MapsetResult } from "@/app/games/shared/components/MapsetResult";
 import { useTranslationsContext } from "@/context/translations-provider";
 import type { GameMediaProps } from "@/lib/game/types";
 import { Button } from "@/components/ui/button";
-import { AUDIO_AUTOPLAY_STORAGE_KEY, DEFAULT_AUDIO_AUTOPLAY, DEFAULT_AUDIO_VOLUME_PERCENT, readAudioVolumePreference, readBooleanPreference } from "@/lib/game/preferences";
+import {
+    AUDIO_AUTOPLAY_STORAGE_KEY,
+    DEFAULT_AUDIO_AUTOPLAY,
+    DEFAULT_AUDIO_VOLUME_PERCENT,
+    readAudioVolumePreference,
+    readBooleanPreference,
+} from "@/lib/game/preferences";
 
 export default function GameAudio({ mediaUrl, isRevealed, result, songInfo }: GameMediaProps) {
     const audioRef = useRef<HTMLAudioElement>(null);

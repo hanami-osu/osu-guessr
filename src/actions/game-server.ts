@@ -4,7 +4,18 @@ import { getAuthSession } from "./server";
 import { GameMode, type GameRunType, type GameState } from "./types";
 import type { GameRoundAction } from "@/lib/game/types";
 import type { GameVariant } from "@/app/games/config";
-import { beginDailyGameForUser, claimGuestDailyResult, endGameForUser, getDailyChallengeInfo, getDailyStatusForUser, resumeGameForUser, getGuestDailyResult, getSuggestions, startGameForUser, applyGameRoundForUser } from "@/lib/game/server";
+import {
+    beginDailyGameForUser,
+    claimGuestDailyResult,
+    endGameForUser,
+    getDailyChallengeInfo,
+    getDailyStatusForUser,
+    resumeGameForUser,
+    getGuestDailyResult,
+    getSuggestions,
+    startGameForUser,
+    applyGameRoundForUser,
+} from "@/lib/game/server";
 import { requireGuestDailySessionAccess, setGuestDailySessionAccess } from "@/lib/game/guest-daily-access";
 
 async function getActionUserId(allowGuestDaily = false): Promise<number> {
@@ -16,7 +27,12 @@ async function getActionUserId(allowGuestDaily = false): Promise<number> {
     }
 }
 
-export async function startGameAction(gameMode: GameMode, variant: GameVariant = "classic", multiplayerLobbyCode?: string, runType: GameRunType = "standard"): Promise<GameState> {
+export async function startGameAction(
+    gameMode: GameMode,
+    variant: GameVariant = "classic",
+    multiplayerLobbyCode?: string,
+    runType: GameRunType = "standard",
+): Promise<GameState> {
     const userId = await getActionUserId(runType === "daily" && !multiplayerLobbyCode);
     const gameState = await startGameForUser(userId, gameMode, variant, multiplayerLobbyCode, runType);
     if (userId === 0 && runType === "daily" && !multiplayerLobbyCode) {
@@ -71,7 +87,6 @@ export async function getSuggestionsAction(str: string, gamemode: GameMode) {
     }
     return getSuggestions(str, gamemode);
 }
-
 
 export async function beginDailyGameAction(sessionId: string): Promise<GameState> {
     const userId = await getActionUserId(true);

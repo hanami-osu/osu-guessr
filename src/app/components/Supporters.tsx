@@ -20,8 +20,18 @@ export async function SupportersSection({ supporters }: { supporters: SupporterL
                 <ul className="flex flex-wrap gap-x-6 gap-y-3">
                     {supporters.map((supporter) => (
                         <li key={supporter.bancho_id}>
-                            <Link href={`/user/${supporter.bancho_id}`} className="flex items-center gap-2.5 font-semibold transition-colors hover:text-primary">
-                                <Image src={supporter.avatar_url || "/placeholder.svg"} alt="" width={28} height={28} unoptimized className="size-7 rounded-xl" />
+                            <Link
+                                href={`/user/${supporter.bancho_id}`}
+                                className="flex items-center gap-2.5 font-semibold transition-colors hover:text-primary"
+                            >
+                                <Image
+                                    src={supporter.avatar_url || "/placeholder.svg"}
+                                    alt=""
+                                    width={28}
+                                    height={28}
+                                    unoptimized
+                                    className="size-7 rounded-xl"
+                                />
                                 {supporter.username}
                             </Link>
                         </li>

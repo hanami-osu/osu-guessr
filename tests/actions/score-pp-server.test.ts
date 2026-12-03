@@ -3,16 +3,24 @@ import { beforeEach, expect, mock, test } from "bun:test";
 const sessionId = "00000000-0000-4000-8000-000000000003";
 const cookieValues = new Map<string, string>();
 const guestResult = mock(async () => ({ sessionId }));
-mock.module("next/headers", () => ({ cookies: async () => ({
-    get: (name: string) => cookieValues.has(name) ? { value: cookieValues.get(name) } : undefined,
-    set: (name: string, value: string) => cookieValues.set(name, value),
-}) }));
-mock.module("@/actions/server", () => ({ authenticatedAction: async () => { throw new Error("Unauthorized"); } }));
+mock.module("next/headers", () => ({
+    cookies: async () => ({
+        get: (name: string) => (cookieValues.has(name) ? { value: cookieValues.get(name) } : undefined),
+        set: (name: string, value: string) => cookieValues.set(name, value),
+    }),
+}));
+mock.module("@/actions/server", () => ({
+    authenticatedAction: async () => {
+        throw new Error("Unauthorized");
+    },
+}));
 mock.module("@/lib/game/server", () => ({ getGuestDailyResult: guestResult }));
 mock.module("@/lib/score-pp/server", () => ({
     startScorePpRunForUser: async () => sessionId,
-    getScorePpRoundForUser: async () => ({}), resumeScorePpRunForUser: async () => ({}),
-    endScorePpRunForUser: async () => null, submitScorePpGuessForUser: async () => ({}),
+    getScorePpRoundForUser: async () => ({}),
+    resumeScorePpRunForUser: async () => ({}),
+    endScorePpRunForUser: async () => null,
+    submitScorePpGuessForUser: async () => ({}),
 }));
 const actions = await import("@/actions/score-pp-server");
 const { hasGuestDailyAccess, getGuestDailyCookieName } = await import("@/lib/game/guest-daily-access");

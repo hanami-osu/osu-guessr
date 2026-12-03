@@ -185,7 +185,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
             });
         }
 
-        if (game.runType === "daily" && getDailyDate(new Date(String(asSnapshot(game.configSnapshot).dailyDate ?? game.startedAt))).getTime() >= getDailyDate().getTime()) {
+        if (
+            game.runType === "daily" &&
+            getDailyDate(new Date(String(asSnapshot(game.configSnapshot).dailyDate ?? game.startedAt))).getTime() >=
+                getDailyDate().getTime()
+        ) {
             const session = await auth();
             if (session?.user?.banchoId !== game.userId) {
                 return createPageMetadata({ title: "Score", description: "Daily score.", path: `/scores/${id}` });
@@ -198,7 +202,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         const battleRoyale = asSnapshot(game.configSnapshot).battleRoyale === true;
         const descriptionParts = [
             `${formatMode(game.gameMode)} · ${battleRoyale ? "Battle Royale" : formatMode(game.variant)}`,
-            game.ppVersion > 0 && game.runType !== "daily" && !battleRoyale ? `${Number(game.pp).toLocaleString("en-US", { maximumFractionDigits: 1 })} pp` : null,
+            game.ppVersion > 0 && game.runType !== "daily" && !battleRoyale
+                ? `${Number(game.pp).toLocaleString("en-US", { maximumFractionDigits: 1 })} pp`
+                : null,
             roundsPlayed > 0 ? `${accuracy.toLocaleString("en-US", { maximumFractionDigits: 1 })}% accuracy` : null,
             `${game.points.toLocaleString("en-US")} points`,
         ].filter(Boolean);
@@ -227,7 +233,10 @@ export default async function ScorePage({ params, searchParams }: Props) {
     const game = await findGameByRouteId(id);
     if (!game) notFound();
 
-    if (game.runType === "daily" && getDailyDate(new Date(String(asSnapshot(game.configSnapshot).dailyDate ?? game.startedAt))).getTime() >= getDailyDate().getTime()) {
+    if (
+        game.runType === "daily" &&
+        getDailyDate(new Date(String(asSnapshot(game.configSnapshot).dailyDate ?? game.startedAt))).getTime() >= getDailyDate().getTime()
+    ) {
         const session = await auth();
         if (!session?.user?.banchoId) redirect(`/signin?callbackUrl=${encodeURIComponent(`/scores/${game.id.toString()}`)}`);
         if (session.user.banchoId !== game.userId) notFound();
@@ -238,7 +247,10 @@ export default async function ScorePage({ params, searchParams }: Props) {
 
     if (!/^\d+$/.test(id)) redirect(`/scores/${game.id.toString()}${lobbyCode ? `?lobby=${encodeURIComponent(lobbyCode)}` : ""}`);
 
-    const [rounds, cookieStore] = await Promise.all([prisma.gameRound.findMany({ where: { gameId: game.id }, orderBy: { roundNumber: "asc" } }), cookies()]);
+    const [rounds, cookieStore] = await Promise.all([
+        prisma.gameRound.findMany({ where: { gameId: game.id }, orderBy: { roundNumber: "asc" } }),
+        cookies(),
+    ]);
 
     const localeCookie = cookieStore.get("locale")?.value;
     const locale = isLocale(localeCookie) ? localeCookie : "en";
@@ -306,7 +318,9 @@ export default async function ScorePage({ params, searchParams }: Props) {
             <ScoreResultCard
                 subtitle={
                     <>
-                        {modeLabel} · {battleRoyale ? "Battle Royale" : isDaily ? t.game.preGame.modes.daily.title : formatMode(game.variant)} · {game.endedAt.toLocaleString(locale)}
+                        {modeLabel} ·{" "}
+                        {battleRoyale ? "Battle Royale" : isDaily ? t.game.preGame.modes.daily.title : formatMode(game.variant)} ·{" "}
+                        {game.endedAt.toLocaleString(locale)}
                     </>
                 }
                 title={
@@ -320,8 +334,18 @@ export default async function ScorePage({ params, searchParams }: Props) {
                         &apos;s score
                     </>
                 }
-                pointsLabel={battleRoyale ? "Rounds survived" : isDaily ? t.game.stats.classic.totalPoints : isScorePp ? t.game.scorePp.pp : "pp"}
-                points={battleRoyale ? game.correctCount.toLocaleString(locale) : isDaily ? game.points.toLocaleString(locale) : hasPp ? `${Number(game.pp).toLocaleString(undefined, { maximumFractionDigits: 1 })} pp` : "Legacy"}
+                pointsLabel={
+                    battleRoyale ? "Rounds survived" : isDaily ? t.game.stats.classic.totalPoints : isScorePp ? t.game.scorePp.pp : "pp"
+                }
+                points={
+                    battleRoyale
+                        ? game.correctCount.toLocaleString(locale)
+                        : isDaily
+                          ? game.points.toLocaleString(locale)
+                          : hasPp
+                            ? `${Number(game.pp).toLocaleString(undefined, { maximumFractionDigits: 1 })} pp`
+                            : "Legacy"
+                }
                 highlightedPoints={hasPp}
                 stats={scoreStats}
                 statsClassName={scoreStatsClassName}
@@ -345,7 +369,9 @@ export default async function ScorePage({ params, searchParams }: Props) {
                 </div>
 
                 {rounds.length === 0 ? (
-                    <div className="rounded-lg bg-muted/35 px-5 py-8 text-sm text-muted-foreground">Round details are unavailable for this legacy score.</div>
+                    <div className="rounded-lg bg-muted/35 px-5 py-8 text-sm text-muted-foreground">
+                        Round details are unavailable for this legacy score.
+                    </div>
                 ) : (
                     <div className="space-y-2">
                         {rounds.map((round) => {
@@ -355,7 +381,10 @@ export default async function ScorePage({ params, searchParams }: Props) {
 
                                 if (!review) {
                                     return (
-                                        <article key={round.id.toString()} className="rounded-xl bg-muted/45 px-4 py-5 text-sm text-muted-foreground md:px-5">
+                                        <article
+                                            key={round.id.toString()}
+                                            className="rounded-xl bg-muted/45 px-4 py-5 text-sm text-muted-foreground md:px-5"
+                                        >
                                             {t.game.scorePp.results.reviewUnavailable}
                                         </article>
                                     );
@@ -383,17 +412,27 @@ export default async function ScorePage({ params, searchParams }: Props) {
                             const title = snapshotText(snapshot, "title") ?? snapshotText(snapshot, "name") ?? round.answerSnapshot;
                             const artist = snapshotText(snapshot, "artist");
                             const mapper = snapshotText(snapshot, "mapper");
-                            const submitted = round.resultType === "skip" ? "Skipped" : round.resultType === "timeout" ? "Timed out" : round.submittedGuess?.trim() || "No guess";
+                            const submitted =
+                                round.resultType === "skip"
+                                    ? "Skipped"
+                                    : round.resultType === "timeout"
+                                      ? "Timed out"
+                                      : round.submittedGuess?.trim() || "No guess";
 
                             return (
-                                <article key={round.id.toString()} className="grid gap-4 rounded-xl bg-muted/45 px-4 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8 md:px-5">
+                                <article
+                                    key={round.id.toString()}
+                                    className="grid gap-4 rounded-xl bg-muted/45 px-4 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8 md:px-5"
+                                >
                                     <div className="min-w-0">
                                         <div className="mb-1 text-xs font-medium text-muted-foreground">Round {round.roundNumber}</div>
                                         <div className="flex items-start gap-3">
                                             <div className="min-w-0 flex-1">
                                                 <div className="truncate font-medium text-foreground">{title}</div>
                                                 {(artist || mapper) && (
-                                                    <div className="mt-0.5 truncate text-xs text-muted-foreground">{[artist, mapper ? `mapped by ${mapper}` : null].filter(Boolean).join(" · ")}</div>
+                                                    <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                                                        {[artist, mapper ? `mapped by ${mapper}` : null].filter(Boolean).join(" · ")}
+                                                    </div>
                                                 )}
                                             </div>
                                             {round.itemType === "mapset" && (
@@ -417,9 +456,17 @@ export default async function ScorePage({ params, searchParams }: Props) {
                                                 className={`inline-flex items-center gap-1.5 text-sm font-semibold ${round.correct ? "text-emerald-500" : round.resultType === "skip" ? "text-warning" : "text-destructive"}`}
                                             >
                                                 {round.correct ? <Check className="size-4" /> : <X className="size-4" />}
-                                                {round.correct ? "Correct" : round.resultType === "guess" ? "Incorrect" : formatResult(round.resultType)}
+                                                {round.correct
+                                                    ? "Correct"
+                                                    : round.resultType === "guess"
+                                                      ? "Incorrect"
+                                                      : formatResult(round.resultType)}
                                             </div>
-                                            <div className={`col-span-2 line-clamp-2 min-h-10 break-words font-medium ${round.resultType === "skip" ? "text-warning" : ""}`}>{submitted}</div>
+                                            <div
+                                                className={`col-span-2 line-clamp-2 min-h-10 break-words font-medium ${round.resultType === "skip" ? "text-warning" : ""}`}
+                                            >
+                                                {submitted}
+                                            </div>
                                         </div>
                                         <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
                                             <span className="inline-flex items-center gap-1.5">
@@ -469,13 +516,22 @@ function ScorePpReviewRound({
     locale: string;
     t: ReviewTranslations;
 }) {
-    const resultLabel = resultType === "skip" ? t.game.result.skipped : resultType === "timeout" ? t.game.scorePp.timeUp : correct ? t.game.scorePp.correct : t.game.scorePp.wrong;
+    const resultLabel =
+        resultType === "skip"
+            ? t.game.result.skipped
+            : resultType === "timeout"
+              ? t.game.scorePp.timeUp
+              : correct
+                ? t.game.scorePp.correct
+                : t.game.scorePp.wrong;
     const resultClass = correct ? "text-success" : resultType === "skip" ? "text-warning" : "text-destructive";
 
     return (
         <article className="space-y-3 rounded-xl bg-muted/45 px-4 py-4 md:px-5">
             <div className="flex items-center justify-between gap-3">
-                <div className="text-xs font-medium text-muted-foreground">{t.game.scorePp.results.round.replace("{round}", roundNumber.toString())}</div>
+                <div className="text-xs font-medium text-muted-foreground">
+                    {t.game.scorePp.results.round.replace("{round}", roundNumber.toString())}
+                </div>
                 <div className={`inline-flex items-center gap-1.5 text-sm font-semibold ${resultClass}`} role="status" aria-live="polite">
                     {correct ? <Check className="size-4" /> : <X className="size-4" />}
                     {resultLabel}
@@ -483,8 +539,22 @@ function ScorePpReviewRound({
             </div>
 
             <div className="grid gap-3 md:grid-cols-2">
-                <ScorePpReviewCard score={left} side="A" selected={selectedScoreId === left.sourceScoreId} winner={higherScoreId === left.sourceScoreId} locale={locale} t={t} />
-                <ScorePpReviewCard score={right} side="B" selected={selectedScoreId === right.sourceScoreId} winner={higherScoreId === right.sourceScoreId} locale={locale} t={t} />
+                <ScorePpReviewCard
+                    score={left}
+                    side="A"
+                    selected={selectedScoreId === left.sourceScoreId}
+                    winner={higherScoreId === left.sourceScoreId}
+                    locale={locale}
+                    t={t}
+                />
+                <ScorePpReviewCard
+                    score={right}
+                    side="B"
+                    selected={selectedScoreId === right.sourceScoreId}
+                    winner={higherScoreId === right.sourceScoreId}
+                    locale={locale}
+                    t={t}
+                />
             </div>
 
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-muted-foreground">
@@ -502,14 +572,34 @@ function ScorePpReviewRound({
     );
 }
 
-function ScorePpReviewCard({ score, side, selected, winner, locale, t }: { score: ScorePpReviewScore; side: "A" | "B"; selected: boolean; winner: boolean; locale: string; t: ReviewTranslations }) {
-    const cardClass = winner ? "border-success/70 bg-success/[0.045]" : selected ? "border-destructive/70 bg-destructive/[0.045]" : "border-border/50 bg-background/20";
+function ScorePpReviewCard({
+    score,
+    side,
+    selected,
+    winner,
+    locale,
+    t,
+}: {
+    score: ScorePpReviewScore;
+    side: "A" | "B";
+    selected: boolean;
+    winner: boolean;
+    locale: string;
+    t: ReviewTranslations;
+}) {
+    const cardClass = winner
+        ? "border-success/70 bg-success/[0.045]"
+        : selected
+          ? "border-destructive/70 bg-destructive/[0.045]"
+          : "border-border/50 bg-background/20";
 
     return (
         <article className={`min-w-0 border px-3 py-3 ${cardClass}`}>
             <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{t.game.scorePp.results.scoreSide.replace("{side}", side)}</div>
+                    <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                        {t.game.scorePp.results.scoreSide.replace("{side}", side)}
+                    </div>
                     <a
                         href={`https://osu.ppy.sh/users/${score.player.userId}`}
                         target="_blank"
@@ -527,8 +617,16 @@ function ScorePpReviewCard({ score, side, selected, winner, locale, t }: { score
                         {score.pp.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}pp
                     </div>
                     <div className="mt-1 flex justify-end gap-1 text-[0.7rem] font-semibold uppercase tracking-wide">
-                        {selected && <span className={`${winner ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive"} px-1.5 py-0.5`}>{t.game.scorePp.results.yourPick}</span>}
-                        {winner && !selected && <span className="bg-success/15 px-1.5 py-0.5 text-success">{t.game.scorePp.results.winningChoice}</span>}
+                        {selected && (
+                            <span
+                                className={`${winner ? "bg-success/15 text-success" : "bg-destructive/15 text-destructive"} px-1.5 py-0.5`}
+                            >
+                                {t.game.scorePp.results.yourPick}
+                            </span>
+                        )}
+                        {winner && !selected && (
+                            <span className="bg-success/15 px-1.5 py-0.5 text-success">{t.game.scorePp.results.winningChoice}</span>
+                        )}
                     </div>
                 </div>
             </div>

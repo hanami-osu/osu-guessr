@@ -164,10 +164,19 @@ export default function BeatmapsAdmin({ initialMapsets }: BeatmapsAdminProps) {
                 </div>
             </header>
 
-            <form onSubmit={handleSearch} className="sticky top-0 z-10 -mx-2 flex flex-col gap-3 border-b border-border/60 bg-background/95 px-2 py-4 backdrop-blur sm:flex-row sm:items-center">
+            <form
+                onSubmit={handleSearch}
+                className="sticky top-0 z-10 -mx-2 flex flex-col gap-3 border-b border-border/60 bg-background/95 px-2 py-4 backdrop-blur sm:flex-row sm:items-center"
+            >
                 <div className="relative min-w-0 flex-1 sm:max-w-md">
                     <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input aria-label="Search beatmaps" className="pl-9" placeholder="Search artist or title" value={searchInput} onChange={(e) => setSearchInput(e.target.value)} />
+                    <Input
+                        aria-label="Search beatmaps"
+                        className="pl-9"
+                        placeholder="Search artist or title"
+                        value={searchInput}
+                        onChange={(e) => setSearchInput(e.target.value)}
+                    />
                 </div>
                 <div className="flex flex-wrap gap-2">
                     <Button type="submit" size="sm" disabled={isLoading}>
@@ -178,10 +187,22 @@ export default function BeatmapsAdmin({ initialMapsets }: BeatmapsAdminProps) {
                             Clear
                         </Button>
                     )}
-                    <Button type="button" size="sm" variant="outline" onClick={handleSelectAll} disabled={isLoading || mapsets.length === 0}>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={handleSelectAll}
+                        disabled={isLoading || mapsets.length === 0}
+                    >
                         {allSelected ? "Unselect page" : "Select page"}
                     </Button>
-                    <Button type="button" size="sm" variant="destructive" onClick={handleBulkDelete} disabled={isLoading || selectedCount === 0}>
+                    <Button
+                        type="button"
+                        size="sm"
+                        variant="destructive"
+                        onClick={handleBulkDelete}
+                        disabled={isLoading || selectedCount === 0}
+                    >
                         <Trash2 />
                         Delete {selectedCount > 0 ? selectedCount : "selected"}
                     </Button>
@@ -198,7 +219,10 @@ export default function BeatmapsAdmin({ initialMapsets }: BeatmapsAdminProps) {
 
             <div className="divide-y divide-border/60 border-b border-border/60">
                 {mapsets.map((mapset) => (
-                    <div key={mapset.mapset_id} className="grid grid-cols-[auto_4.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 py-3 sm:grid-cols-[auto_5rem_minmax(0,1fr)_6rem_auto] sm:items-center sm:gap-x-4">
+                    <div
+                        key={mapset.mapset_id}
+                        className="grid grid-cols-[auto_4.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 py-3 sm:grid-cols-[auto_5rem_minmax(0,1fr)_6rem_auto] sm:items-center sm:gap-x-4"
+                    >
                         <input
                             type="checkbox"
                             aria-label={`Select ${mapset.title}`}
@@ -212,9 +236,13 @@ export default function BeatmapsAdmin({ initialMapsets }: BeatmapsAdminProps) {
                                 // eslint-disable-next-line @next/next/no-img-element
                                 <img src={images[mapset.mapset_id] as string} alt="" className="h-full w-full object-cover" />
                             ) : mapset.image_filename ? (
-                                <div className="flex h-full items-center justify-center px-1 text-center text-[10px] leading-tight text-muted-foreground">Loading</div>
+                                <div className="flex h-full items-center justify-center px-1 text-center text-[10px] leading-tight text-muted-foreground">
+                                    Loading
+                                </div>
                             ) : (
-                                <div className="flex h-full items-center justify-center px-1 text-center text-[10px] leading-tight text-muted-foreground">No image</div>
+                                <div className="flex h-full items-center justify-center px-1 text-center text-[10px] leading-tight text-muted-foreground">
+                                    No image
+                                </div>
                             )}
                         </div>
 
@@ -229,7 +257,13 @@ export default function BeatmapsAdmin({ initialMapsets }: BeatmapsAdminProps) {
 
                         <div className="col-start-3 flex gap-1 sm:col-start-auto sm:justify-end">
                             <Button asChild size="icon" variant="ghost">
-                                <a href={`https://osu.ppy.sh/beatmapsets/${mapset.mapset_id}`} target="_blank" rel="noreferrer" aria-label={`Open ${mapset.title} on osu!`} title="Open on osu!">
+                                <a
+                                    href={`https://osu.ppy.sh/beatmapsets/${mapset.mapset_id}`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    aria-label={`Open ${mapset.title} on osu!`}
+                                    title="Open on osu!"
+                                >
                                     <ExternalLink />
                                 </a>
                             </Button>
@@ -249,15 +283,29 @@ export default function BeatmapsAdmin({ initialMapsets }: BeatmapsAdminProps) {
                 ))}
             </div>
 
-            {mapsets.length === 0 && !isLoading && <div className="py-16 text-center text-sm text-muted-foreground">{search ? `No mapsets found for “${search}”.` : "No mapsets found."}</div>}
+            {mapsets.length === 0 && !isLoading && (
+                <div className="py-16 text-center text-sm text-muted-foreground">
+                    {search ? `No mapsets found for “${search}”.` : "No mapsets found."}
+                </div>
+            )}
 
             <footer className="flex items-center justify-between gap-4 py-5">
                 <span className="text-sm text-muted-foreground">Page {page}</span>
                 <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={isLoading || page === 1}>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setPage((current) => Math.max(1, current - 1))}
+                        disabled={isLoading || page === 1}
+                    >
                         Previous
                     </Button>
-                    <Button size="sm" variant="outline" onClick={() => setPage((current) => current + 1)} disabled={isLoading || mapsets.length < limit}>
+                    <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => setPage((current) => current + 1)}
+                        disabled={isLoading || mapsets.length < limit}
+                    >
                         Next
                     </Button>
                 </div>

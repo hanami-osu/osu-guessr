@@ -52,16 +52,22 @@ export default function TranslationsSection() {
     }, [checkAll]);
 
     const fix = async (language: string, kind: "fill" | "remove") => {
-        const result = await run(async () => {
-            const response = kind === "fill" ? await fillMissingTranslations(language) : await removeExtraTranslations(language);
-            if (!response.success) throw new Error(response.error);
-            return checkLanguage(language);
-        }, kind === "fill" ? `Filled missing ${language} keys with English` : `Removed extra ${language} keys`);
+        const result = await run(
+            async () => {
+                const response = kind === "fill" ? await fillMissingTranslations(language) : await removeExtraTranslations(language);
+                if (!response.success) throw new Error(response.error);
+                return checkLanguage(language);
+            },
+            kind === "fill" ? `Filled missing ${language} keys with English` : `Removed extra ${language} keys`,
+        );
         if (result) setReports((current) => current?.map((report) => (report.language === language ? result : report)) ?? null);
     };
 
     return (
-        <AdminSection title="Translations" description="Compares each language file in src/messages with en.json. Fixes write to the files on this server.">
+        <AdminSection
+            title="Translations"
+            description="Compares each language file in src/messages with en.json. Fixes write to the files on this server."
+        >
             <AdminGroup
                 title="Languages"
                 action={
@@ -81,17 +87,30 @@ export default function TranslationsSection() {
                                     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
                                         <span className="w-10 font-mono text-sm font-semibold uppercase">{language}</span>
                                         <div className="h-1.5 w-32 overflow-hidden rounded-full bg-muted">
-                                            <div className={`h-full ${complete === 100 ? "bg-success" : "bg-primary"}`} style={{ width: `${complete}%` }} />
+                                            <div
+                                                className={`h-full ${complete === 100 ? "bg-success" : "bg-primary"}`}
+                                                style={{ width: `${complete}%` }}
+                                            />
                                         </div>
                                         <span className="text-sm tabular-nums text-muted-foreground">{complete}%</span>
                                         <div className="ml-auto flex gap-2">
                                             {missingKeys.length > 0 && (
-                                                <Button variant="outline" size="sm" onClick={() => fix(language, "fill")} disabled={pending}>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => fix(language, "fill")}
+                                                    disabled={pending}
+                                                >
                                                     Fill {missingKeys.length} with English
                                                 </Button>
                                             )}
                                             {extraKeys.length > 0 && (
-                                                <Button variant="outline" size="sm" onClick={() => fix(language, "remove")} disabled={pending}>
+                                                <Button
+                                                    variant="outline"
+                                                    size="sm"
+                                                    onClick={() => fix(language, "remove")}
+                                                    disabled={pending}
+                                                >
                                                     Remove {extraKeys.length} extra
                                                 </Button>
                                             )}

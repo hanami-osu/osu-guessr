@@ -25,7 +25,10 @@ export async function GET(request: Request, { params }: { params: Promise<{ user
             });
 
             const banchoId = apiUserIdSchema.parse(userId);
-            const [games, total] = await Promise.all([getUserLatestGamesAction(banchoId, query.mode, query.variant, query.limit, query.offset), getUserGamesCountAction(banchoId, query.mode, query.variant)]);
+            const [games, total] = await Promise.all([
+                getUserLatestGamesAction(banchoId, query.mode, query.variant, query.limit, query.offset),
+                getUserGamesCountAction(banchoId, query.mode, query.variant),
+            ]);
 
             return NextResponse.json({
                 success: true,

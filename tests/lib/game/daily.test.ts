@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { DAILY_ROUNDS, formatDailyShareResult, getDailyChallengeDay, getDailyDate, getDailyItemId, getNextDailyReset, parseFutureDailyDate } from "@/lib/game/daily";
+import {
+    DAILY_ROUNDS,
+    formatDailyShareResult,
+    getDailyChallengeDay,
+    getDailyDate,
+    getDailyItemId,
+    getNextDailyReset,
+    parseFutureDailyDate,
+} from "@/lib/game/daily";
 import { shouldAutoClaimGuestDailyResult } from "@/lib/game/daily-client";
 
 describe("daily challenge helpers", () => {
@@ -51,8 +59,16 @@ describe("daily challenge helpers", () => {
     });
 
     test("formats the requested compact daily share result", () => {
-        expect(formatDailyShareResult("background", 213, 3, 2140, 40_000, ["correct", "correct", "skip", "incorrect", "correct"], "https://osuguessr.com/scores/179677")).toBe(
-            "osu!guessr daily background #213\n🟢🟢🟠🔴🟢  3/5 · 2,140 pts · 40s\nhttps://osuguessr.com/scores/179677",
-        );
+        expect(
+            formatDailyShareResult(
+                "background",
+                213,
+                3,
+                2140,
+                40_000,
+                ["correct", "correct", "skip", "incorrect", "correct"],
+                "https://osuguessr.com/scores/179677",
+            ),
+        ).toBe("osu!guessr daily background #213\n🟢🟢🟠🔴🟢  3/5 · 2,140 pts · 40s\nhttps://osuguessr.com/scores/179677");
     });
 });

@@ -15,7 +15,15 @@ interface ScoreResultCardProps {
     statsClassName: string;
 }
 
-export default function ScoreResultCard({ title, subtitle, pointsLabel, points, highlightedPoints = false, stats, statsClassName }: ScoreResultCardProps) {
+export default function ScoreResultCard({
+    title,
+    subtitle,
+    pointsLabel,
+    points,
+    highlightedPoints = false,
+    stats,
+    statsClassName,
+}: ScoreResultCardProps) {
     return (
         <section className="overflow-hidden rounded-lg border border-border bg-card/60">
             <div className="border-b border-border/60 px-5 py-5 sm:px-7">
@@ -26,7 +34,11 @@ export default function ScoreResultCard({ title, subtitle, pointsLabel, points, 
                     </div>
                     <div className="text-right">
                         <div className="text-xs uppercase tracking-wider text-muted-foreground">{pointsLabel}</div>
-                        <div className={`mt-1 text-3xl font-bold tabular-nums ${highlightedPoints ? "text-primary" : "text-muted-foreground"}`}>{points}</div>
+                        <div
+                            className={`mt-1 text-3xl font-bold tabular-nums ${highlightedPoints ? "text-primary" : "text-muted-foreground"}`}
+                        >
+                            {points}
+                        </div>
                     </div>
                 </div>
             </div>

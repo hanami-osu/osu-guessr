@@ -15,7 +15,9 @@ export interface AudioImportCandidate {
 
 export class UnsupportedAudioFormatError extends Error {
     constructor() {
-        super("This mapset does not contain valid MP3 audio. OGG and WAV data are not supported, even when renamed with an .mp3 extension.");
+        super(
+            "This mapset does not contain valid MP3 audio. OGG and WAV data are not supported, even when renamed with an .mp3 extension.",
+        );
         this.name = "UnsupportedAudioFormatError";
     }
 }
@@ -34,7 +36,14 @@ function getMp3FrameLength(data: Uint8Array, offset: number): number | null {
     const bitrateIndex = (byte2 >> 4) & 0x0f;
     const sampleRateIndex = (byte2 >> 2) & 0x03;
 
-    if (versionBits === 0x01 || layerBits !== 0x01 || bitrateIndex === 0 || bitrateIndex === 0x0f || sampleRateIndex === 0x03 || (byte3 & 0x03) === 0x02) {
+    if (
+        versionBits === 0x01 ||
+        layerBits !== 0x01 ||
+        bitrateIndex === 0 ||
+        bitrateIndex === 0x0f ||
+        sampleRateIndex === 0x03 ||
+        (byte3 & 0x03) === 0x02
+    ) {
         return null;
     }
 
@@ -49,7 +58,12 @@ function getMp3FrameLength(data: Uint8Array, offset: number): number | null {
 
 function hasMp3FrameSequence(data: Uint8Array): boolean {
     if (data.length >= 4 && String.fromCharCode(...data.subarray(0, 4)) === "OggS") return false;
-    if (data.length >= 12 && String.fromCharCode(...data.subarray(0, 4)) === "RIFF" && String.fromCharCode(...data.subarray(8, 12)) === "WAVE") return false;
+    if (
+        data.length >= 12 &&
+        String.fromCharCode(...data.subarray(0, 4)) === "RIFF" &&
+        String.fromCharCode(...data.subarray(8, 12)) === "WAVE"
+    )
+        return false;
 
     for (let offset = 0; offset + 4 <= data.length; offset += 1) {
         const frameLength = getMp3FrameLength(data, offset);

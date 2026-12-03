@@ -14,7 +14,11 @@ export const metadata: Metadata = {
     robots: { index: false, follow: false },
 };
 
-export default async function BackgroundGuessr({ searchParams }: { searchParams: Promise<{ variant?: string | string[]; run?: string | string[]; lobby?: string | string[] }> }) {
+export default async function BackgroundGuessr({
+    searchParams,
+}: {
+    searchParams: Promise<{ variant?: string | string[]; run?: string | string[]; lobby?: string | string[] }>;
+}) {
     const { variant, run, lobby } = await searchParams;
     return <GamePage gameMode={GameMode.Background} gameVariant={variant} gameRunType={run} multiplayerLobbyCode={lobby} />;
 }

@@ -32,8 +32,15 @@ async function checkWithTimeout(check: () => Promise<unknown>, timeoutMs: number
     });
 }
 
-export async function getApplicationHealth(dependencies: HealthDependencies, deploymentId: string | undefined, timeoutMs: number = 2000): Promise<{ status: 200 | 503; body: HealthPayload }> {
-    const [redis, mariadb] = await Promise.all([checkWithTimeout(dependencies.redisPing, timeoutMs), checkWithTimeout(dependencies.mariaDbPing, timeoutMs)]);
+export async function getApplicationHealth(
+    dependencies: HealthDependencies,
+    deploymentId: string | undefined,
+    timeoutMs: number = 2000,
+): Promise<{ status: 200 | 503; body: HealthPayload }> {
+    const [redis, mariadb] = await Promise.all([
+        checkWithTimeout(dependencies.redisPing, timeoutMs),
+        checkWithTimeout(dependencies.mariaDbPing, timeoutMs),
+    ]);
     const ok = redis === "ok" && mariadb === "ok";
 
     return {

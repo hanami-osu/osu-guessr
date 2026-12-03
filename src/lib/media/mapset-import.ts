@@ -25,7 +25,6 @@ const MAX_ARCHIVE_FILES = 1000;
 const MAX_ARCHIVE_TOTAL_BYTES = 300 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRY_BYTES = 100 * 1024 * 1024;
 
-
 export interface ImportMapsetResult {
     success: boolean;
     note?: "already_exists";
@@ -60,7 +59,13 @@ interface ArchiveEntryMetadata {
 }
 
 function resolveContainedPath(baseDir: string, unsafePath: string): string {
-    if (!unsafePath || unsafePath.includes("\0") || unsafePath.includes("\\") || path.isAbsolute(unsafePath) || unsafePath.split("/").includes("..")) {
+    if (
+        !unsafePath ||
+        unsafePath.includes("\0") ||
+        unsafePath.includes("\\") ||
+        path.isAbsolute(unsafePath) ||
+        unsafePath.split("/").includes("..")
+    ) {
         throw new Error("Unsafe archive path");
     }
 
@@ -282,7 +287,12 @@ async function extractAudio(mapsetId: number, mapsetDir: string): Promise<string
     return audioFilename;
 }
 
-async function saveMapsetToDatabase(mapsetId: number, beatmapData: BeatmapData, imageFilename: string, audioFilename: string): Promise<void> {
+async function saveMapsetToDatabase(
+    mapsetId: number,
+    beatmapData: BeatmapData,
+    imageFilename: string,
+    audioFilename: string,
+): Promise<void> {
     const metadata = {
         title: beatmapData.title,
         artist: beatmapData.artist,
@@ -293,10 +303,11 @@ async function saveMapsetToDatabase(mapsetId: number, beatmapData: BeatmapData, 
     };
     const media = { imageFilename, audioFilename };
     const where = { mapsetId };
-    const save = () => prisma.$transaction([
-        prisma.mapsetData.upsert({ where, create: { mapsetId, ...metadata }, update: metadata }),
-        prisma.mapsetTag.upsert({ where, create: { mapsetId, ...media }, update: media }),
-    ]);
+    const save = () =>
+        prisma.$transaction([
+            prisma.mapsetData.upsert({ where, create: { mapsetId, ...metadata }, update: metadata }),
+            prisma.mapsetTag.upsert({ where, create: { mapsetId, ...media }, update: media }),
+        ]);
     try {
         await save();
     } catch (error) {
@@ -384,7 +395,15 @@ export async function importMapset(mapsetId: number): Promise<ImportMapsetResult
 }
 
 export function parseMapsetIds(fileContent: string): number[] {
-    return [...new Set(fileContent.split("\n").map((line) => line.match(/beatmapsets\/(\d+)/)?.[1]).filter((id): id is string => id !== undefined).map(Number))];
+    return [
+        ...new Set(
+            fileContent
+                .split("\n")
+                .map((line) => line.match(/beatmapsets\/(\d+)/)?.[1])
+                .filter((id): id is string => id !== undefined)
+                .map(Number),
+        ),
+    ];
 }
 
 export async function deleteMapset(mapsetId: number): Promise<void> {

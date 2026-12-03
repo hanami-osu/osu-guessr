@@ -8,7 +8,17 @@ function isGameVariant(value: string | undefined): value is GameVariant {
     return (GAME_VARIANTS as readonly string[]).includes(value ?? "");
 }
 
-export default async function GamePage({ gameMode, gameVariant, gameRunType, multiplayerLobbyCode }: { gameMode: GuessGameMode; gameVariant?: string | string[]; gameRunType?: string | string[]; multiplayerLobbyCode?: string | string[] }) {
+export default async function GamePage({
+    gameMode,
+    gameVariant,
+    gameRunType,
+    multiplayerLobbyCode,
+}: {
+    gameMode: GuessGameMode;
+    gameVariant?: string | string[];
+    gameRunType?: string | string[];
+    multiplayerLobbyCode?: string | string[];
+}) {
     const selectedVariant = Array.isArray(gameVariant) ? gameVariant[0] : gameVariant;
     const selectedRunType = Array.isArray(gameRunType) ? gameRunType[0] : gameRunType;
     const selectedLobby = Array.isArray(multiplayerLobbyCode) ? multiplayerLobbyCode[0] : multiplayerLobbyCode;
@@ -25,5 +35,13 @@ export default async function GamePage({ gameMode, gameVariant, gameRunType, mul
         return <SignInPrompt />;
     }
 
-    return <MenuManager gameMode={gameMode} gameVariant={selectedVariant} gameRunType={(selectedRunType ?? "standard") as GameRunType} multiplayerLobbyCode={selectedLobby} isGuestDaily={!session?.user?.banchoId && selectedRunType === "daily"} />;
+    return (
+        <MenuManager
+            gameMode={gameMode}
+            gameVariant={selectedVariant}
+            gameRunType={(selectedRunType ?? "standard") as GameRunType}
+            multiplayerLobbyCode={selectedLobby}
+            isGuestDaily={!session?.user?.banchoId && selectedRunType === "daily"}
+        />
+    );
 }

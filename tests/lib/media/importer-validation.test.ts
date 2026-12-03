@@ -75,8 +75,12 @@ describe("importer file validation", () => {
 
     test("validates skin API data and rejects NSFW or malformed metadata", () => {
         expect(parseSkinApiResponse(validSkinResponse, 42).name).toBe("Example Skin");
-        expect(() => parseSkinApiResponse({ ...validSkinResponse, message: { ...validSkinResponse.message, _nsfw: true } }, 42)).toThrow("NSFW skins are not allowed");
-        expect(() => parseSkinApiResponse({ ...validSkinResponse, message: { ...validSkinResponse.message, screenshots: [] } }, 42)).toThrow();
+        expect(() => parseSkinApiResponse({ ...validSkinResponse, message: { ...validSkinResponse.message, _nsfw: true } }, 42)).toThrow(
+            "NSFW skins are not allowed",
+        );
+        expect(() =>
+            parseSkinApiResponse({ ...validSkinResponse, message: { ...validSkinResponse.message, screenshots: [] } }, 42),
+        ).toThrow();
         expect(() => parseSkinApiResponse(validSkinResponse, 7)).toThrow("unexpected skin ID");
     });
 });

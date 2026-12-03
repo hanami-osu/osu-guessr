@@ -13,7 +13,19 @@ const GAME_MEDIA: Record<GuessGameMode, typeof GameAudio | typeof GameImage | ty
     [GameMode.Skin]: GameSkin,
 };
 
-export default function MenuManager({ gameMode, gameVariant, gameRunType, multiplayerLobbyCode, isGuestDaily = false }: { gameMode: GuessGameMode; gameVariant: GameVariant; gameRunType: GameRunType; multiplayerLobbyCode?: string; isGuestDaily?: boolean }) {
+export default function MenuManager({
+    gameMode,
+    gameVariant,
+    gameRunType,
+    multiplayerLobbyCode,
+    isGuestDaily = false,
+}: {
+    gameMode: GuessGameMode;
+    gameVariant: GameVariant;
+    gameRunType: GameRunType;
+    multiplayerLobbyCode?: string;
+    isGuestDaily?: boolean;
+}) {
     const router = useRouter();
 
     return (

@@ -8,7 +8,14 @@ type GameActionButtonProps = Omit<ComponentProps<typeof Button>, "size" | "varia
     loadingLabel?: string;
 };
 
-export default function GameActionButton({ intent = "primary", loadingLabel, disabled, className, children, ...props }: GameActionButtonProps) {
+export default function GameActionButton({
+    intent = "primary",
+    loadingLabel,
+    disabled,
+    className,
+    children,
+    ...props
+}: GameActionButtonProps) {
     return (
         <Button
             type="button"
@@ -18,7 +25,8 @@ export default function GameActionButton({ intent = "primary", loadingLabel, dis
             aria-busy={Boolean(loadingLabel)}
             className={cn(
                 "h-auto min-h-11 min-w-0 whitespace-normal py-2 lg:min-h-12 lg:text-base",
-                intent === "skip" && "border border-warning/40 bg-warning/[0.04] text-warning hover:border-warning/60 hover:bg-warning/10 hover:text-warning",
+                intent === "skip" &&
+                    "border border-warning/40 bg-warning/[0.04] text-warning hover:border-warning/60 hover:bg-warning/10 hover:text-warning",
                 className,
             )}
         >

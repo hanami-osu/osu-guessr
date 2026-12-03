@@ -4,7 +4,12 @@ import { validateApiKeyValue } from "@/lib/api/key-validation";
 
 const validKeyRow = { userId: 123, lastUsed: new Date() };
 
-function dependencies({ row = validKeyRow, requestCount = 1, databaseError, redisError }: { row?: typeof validKeyRow | null; requestCount?: number; databaseError?: Error; redisError?: Error } = {}) {
+function dependencies({
+    row = validKeyRow,
+    requestCount = 1,
+    databaseError,
+    redisError,
+}: { row?: typeof validKeyRow | null; requestCount?: number; databaseError?: Error; redisError?: Error } = {}) {
     return {
         findActiveKey: async () => {
             if (databaseError) throw databaseError;
@@ -30,8 +35,12 @@ describe("validateApiKeyValue", () => {
 
     test("maps database and Redis failures to a validation service error", async () => {
         const consoleError = spyOn(console, "error").mockImplementation(() => {});
-        await expect(validateApiKeyValue("key", dependencies({ databaseError: new Error("database unavailable") }))).rejects.toBeInstanceOf(ApiValidationServiceError);
-        await expect(validateApiKeyValue("key", dependencies({ redisError: new Error("redis unavailable") }))).rejects.toBeInstanceOf(ApiValidationServiceError);
+        await expect(validateApiKeyValue("key", dependencies({ databaseError: new Error("database unavailable") }))).rejects.toBeInstanceOf(
+            ApiValidationServiceError,
+        );
+        await expect(validateApiKeyValue("key", dependencies({ redisError: new Error("redis unavailable") }))).rejects.toBeInstanceOf(
+            ApiValidationServiceError,
+        );
         consoleError.mockRestore();
     });
 });

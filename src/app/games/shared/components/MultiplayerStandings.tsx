@@ -25,12 +25,19 @@ export default function MultiplayerStandings({
 }) {
     if (!lobby || lobby.players.length === 0) return null;
 
-    const roundParticipants = currentRound ? lobby.players.filter((player) => !player.finished || player.submittedRound >= currentRound) : [];
-    const roundComplete = Boolean(currentRound && roundParticipants.length > 0 && roundParticipants.every((player) => player.submittedRound >= currentRound));
-    const visiblePoints = (player: MultiplayerLobby["players"][number]) => (!roundComplete && currentRound && player.resultRound === currentRound ? player.points - player.resultPoints : player.points);
+    const roundParticipants = currentRound
+        ? lobby.players.filter((player) => !player.finished || player.submittedRound >= currentRound)
+        : [];
+    const roundComplete = Boolean(
+        currentRound && roundParticipants.length > 0 && roundParticipants.every((player) => player.submittedRound >= currentRound),
+    );
+    const visiblePoints = (player: MultiplayerLobby["players"][number]) =>
+        !roundComplete && currentRound && player.resultRound === currentRound ? player.points - player.resultPoints : player.points;
     const players = [...lobby.players].sort(
         (a, b) =>
-            (lobby.battleRoyale ? Number(a.finished) - Number(b.finished) || roundsSurvived(b) - roundsSurvived(a) : visiblePoints(b) - visiblePoints(a)) ||
+            (lobby.battleRoyale
+                ? Number(a.finished) - Number(b.finished) || roundsSurvived(b) - roundsSurvived(a)
+                : visiblePoints(b) - visiblePoints(a)) ||
             b.round - a.round ||
             a.joinedAt.localeCompare(b.joinedAt),
     );
@@ -42,13 +49,17 @@ export default function MultiplayerStandings({
                     <Users className="size-3.5 text-primary" />
                     {roundComplete ? `Round ${currentRound} guesses` : "Players"}
                 </span>
-                <span className="text-xs text-muted-foreground">{lobby.battleRoyale ? `${players.filter((player) => !player.finished).length}/${players.length} alive` : players.length}</span>
+                <span className="text-xs text-muted-foreground">
+                    {lobby.battleRoyale ? `${players.filter((player) => !player.finished).length}/${players.length} alive` : players.length}
+                </span>
             </div>
 
             <div className="space-y-3">
                 {players.map((player) => {
                     const offline = presenceUserIds ? !presenceUserIds.has(player.userId) : false;
-                    const revealResult = Boolean(roundComplete && currentRound && player.resultRound === currentRound && player.resultCorrect !== null);
+                    const revealResult = Boolean(
+                        roundComplete && currentRound && player.resultRound === currentRound && player.resultCorrect !== null,
+                    );
                     const guessLabel = roundComplete ? roundGuessLabel(player, currentRound) : null;
                     const status =
                         lobby.battleRoyale && player.finished
@@ -70,7 +81,14 @@ export default function MultiplayerStandings({
                     return (
                         <div key={player.userId} className="flex items-center gap-2.5">
                             <div className="relative size-8 shrink-0 overflow-hidden rounded-full bg-muted">
-                                <Image src={player.avatarUrl || "/default-avatar.svg"} alt="" fill unoptimized sizes="32px" className="object-cover" />
+                                <Image
+                                    src={player.avatarUrl || "/default-avatar.svg"}
+                                    alt=""
+                                    fill
+                                    unoptimized
+                                    sizes="32px"
+                                    className="object-cover"
+                                />
                             </div>
                             <div className="min-w-0 flex-1">
                                 <div className="truncate text-sm font-medium">
@@ -82,7 +100,9 @@ export default function MultiplayerStandings({
                                     >
                                         {player.username}
                                     </Link>
-                                    {player.userId === currentUserId && <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">You</span>}
+                                    {player.userId === currentUserId && (
+                                        <span className="ml-1.5 text-[10px] font-normal text-muted-foreground">You</span>
+                                    )}
                                 </div>
                                 <div
                                     className={`flex items-baseline gap-1 text-xs ${revealResult ? (player.resultSkipped ? "text-warning" : player.resultCorrect ? "text-success" : "text-destructive") : "text-muted-foreground"}`}
@@ -98,7 +118,9 @@ export default function MultiplayerStandings({
                                     <span className="min-w-0 break-words">{guessLabel ?? status}</span>
                                 </div>
                                 {guessLabel && player.finished && lobby.battleRoyale && (
-                                    <div className="text-[11px] text-muted-foreground">{player.playAlongGuess?.round === currentRound ? "Play along · Unscored" : status}</div>
+                                    <div className="text-[11px] text-muted-foreground">
+                                        {player.playAlongGuess?.round === currentRound ? "Play along · Unscored" : status}
+                                    </div>
                                 )}
                             </div>
                             <div className="shrink-0 text-right">

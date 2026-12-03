@@ -65,7 +65,11 @@ export function calculateEmpiricalDifficulty(stats?: ContentPerformanceStats): n
  */
 function calculateClassicItemWeight(stats?: ContentPerformanceStats): number {
     const { accuracy } = smoothedItemStats(stats);
-    return clamp(Math.exp(CLASSIC_ITEM_WEIGHT_STEEPNESS * (logit(EMPIRICAL_PRIOR_ACCURACY) - logit(accuracy))), CLASSIC_ITEM_WEIGHT_MIN, CLASSIC_ITEM_WEIGHT_MAX);
+    return clamp(
+        Math.exp(CLASSIC_ITEM_WEIGHT_STEEPNESS * (logit(EMPIRICAL_PRIOR_ACCURACY) - logit(accuracy))),
+        CLASSIC_ITEM_WEIGHT_MIN,
+        CLASSIC_ITEM_WEIGHT_MAX,
+    );
 }
 
 /** Speed compared with how long players usually take on this item, 1 when matching the average. */
@@ -82,7 +86,11 @@ function calculateClassicRunPp(rounds: PerformanceRound[]): number {
     const correctRounds = rounds.filter((round) => round.correct);
     if (correctRounds.length === 0) return 0;
 
-    const roundValue = correctRounds.reduce((total, round) => total + calculateClassicItemWeight(round.item_stats) * calculateClassicSpeedFactor(round.response_time_ms, round.item_stats), 0);
+    const roundValue = correctRounds.reduce(
+        (total, round) =>
+            total + calculateClassicItemWeight(round.item_stats) * calculateClassicSpeedFactor(round.response_time_ms, round.item_stats),
+        0,
+    );
     const accuracy = correctRounds.length / rounds.length;
     const lengthFactor = Math.sqrt(rounds.length / 10);
 
@@ -115,7 +123,9 @@ function calculateSurvivalRunPp(rounds: PerformanceRound[]): number {
         const consistency = correctCount < 2 ? 0.5 : 1 - clamp(Math.sqrt(variance) / 0.35, 0, 1);
         const difficulty = difficultySum / correctCount;
         const lengthFactor = Math.sqrt(correctCount / 10);
-        const prefixPp = roundPp(100 * Math.pow(accuracy, 2.4) * (0.75 + speed * 0.5) * (0.9 + consistency * 0.1) * difficulty * lengthFactor);
+        const prefixPp = roundPp(
+            100 * Math.pow(accuracy, 2.4) * (0.75 + speed * 0.5) * (0.9 + consistency * 0.1) * difficulty * lengthFactor,
+        );
         bestPp = Math.max(bestPp, prefixPp);
     }
 
@@ -130,12 +140,15 @@ function calculateDeathRunPp(rounds: PerformanceRound[]): number {
     const correctRounds = rounds.filter((round) => round.correct);
     if (correctRounds.length === 0) return 0;
 
-    const responseRatios = correctRounds.map((round) => clamp(round.response_time_ms / Math.max(1, round.time_limit_ms ?? DEFAULT_ROUND_TIME_MS), 0, 1));
+    const responseRatios = correctRounds.map((round) =>
+        clamp(round.response_time_ms / Math.max(1, round.time_limit_ms ?? DEFAULT_ROUND_TIME_MS), 0, 1),
+    );
     const speed = responseRatios.reduce((total, ratio) => total + (1 - Math.pow(ratio, 0.65)), 0) / responseRatios.length;
     const meanResponseRatio = responseRatios.reduce((total, ratio) => total + ratio, 0) / responseRatios.length;
     const variance = responseRatios.reduce((total, ratio) => total + Math.pow(ratio - meanResponseRatio, 2), 0) / responseRatios.length;
     const consistency = responseRatios.length < 2 ? 0.5 : 1 - clamp(Math.sqrt(variance) / 0.35, 0, 1);
-    const difficulty = correctRounds.reduce((total, round) => total + clamp(round.difficulty_snapshot ?? 1, 0.75, 1.5), 0) / correctRounds.length;
+    const difficulty =
+        correctRounds.reduce((total, round) => total + clamp(round.difficulty_snapshot ?? 1, 0.75, 1.5), 0) / correctRounds.length;
     const quality = 0.6 * speed + 0.1 * consistency + 0.3 * ((difficulty - 0.75) / 0.75);
 
     return roundPp(DEATH_PP_PER_STREAK * (correctRounds.length + Math.min(quality, 0.999)));

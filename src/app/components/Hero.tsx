@@ -16,7 +16,9 @@ export default function Hero() {
 
     const scrollToGamemodes = () => {
         const gamemodesElement = document.getElementById("gamemodes");
-        gamemodesElement?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+        gamemodesElement?.scrollIntoView({
+            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+        });
     };
 
     return (
@@ -32,7 +34,9 @@ export default function Hero() {
                         {titleParts[1]}
                     </h1>
 
-                    <p className="mx-auto max-w-xl text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">{t.home.hero.subtitle}</p>
+                    <p className="mx-auto max-w-xl text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
+                        {t.home.hero.subtitle}
+                    </p>
 
                     <div className="flex flex-col sm:flex-row sm:justify-center gap-3">
                         {session?.user ? (
@@ -44,7 +48,12 @@ export default function Hero() {
                                 <Link href="/signin">{t.home.hero.signIn}</Link>
                             </Button>
                         )}
-                        <Button size="lg" variant="secondary" onClick={() => router.push("/?daily=true", { scroll: false })} className="text-sm px-6 w-full sm:w-auto bg-background/60">
+                        <Button
+                            size="lg"
+                            variant="secondary"
+                            onClick={() => router.push("/?daily=true", { scroll: false })}
+                            className="text-sm px-6 w-full sm:w-auto bg-background/60"
+                        >
                             {t.home.hero.playDaily}
                         </Button>
                         <Button asChild variant="secondary" size="lg" className="text-sm px-6 w-full sm:w-auto bg-background/60">
@@ -62,7 +71,11 @@ export default function Hero() {
 
             <div className="relative z-10 w-full py-3">
                 <div className="page-container flex justify-center text-xs sm:text-sm">
-                    <Link href={"https://twitter.com/Akariimia"} target="_blank" className="subtle-link text-foreground/65 hover:text-primary transition-colors">
+                    <Link
+                        href={"https://twitter.com/Akariimia"}
+                        target="_blank"
+                        className="subtle-link text-foreground/65 hover:text-primary transition-colors"
+                    >
                         {t.home.hero.artCredit}
                     </Link>
                 </div>

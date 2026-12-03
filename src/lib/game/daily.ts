@@ -7,7 +7,15 @@ export const DAILY_CHALLENGE_OVERWRITE_CONFIRMATION_REQUIRED = "DAILY_CHALLENGE_
 
 export type DailyOutcome = "correct" | "incorrect" | "skip" | "timeout";
 
-export function formatDailyShareResult(gameMode: string, day: number, correct: number, totalPoints: number, responseTimeMs: number, outcomes: DailyOutcome[], link: string): string {
+export function formatDailyShareResult(
+    gameMode: string,
+    day: number,
+    correct: number,
+    totalPoints: number,
+    responseTimeMs: number,
+    outcomes: DailyOutcome[],
+    link: string,
+): string {
     const circles = Array.from({ length: DAILY_ROUNDS }, (_, index) => {
         const outcome = outcomes[index];
         return outcome === "correct" ? "🟢" : outcome === "incorrect" ? "🔴" : outcome === "skip" ? "🟠" : "⬛";
@@ -69,7 +77,6 @@ export function getDailyItemId(ids: number[], day: number, gameMode: string, rou
 
     return orderedIds[round - 1];
 }
-
 
 export function getDailyStreaks(dates: string[], today: Date = getDailyDate()): { current: number; best: number } {
     const ordered = [...new Set(dates)].sort();

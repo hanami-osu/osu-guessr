@@ -171,7 +171,11 @@ export async function listSkins(): Promise<DatabaseSkin[]> {
         await requireAdmin();
         const skins = await prisma.skin.findMany({ orderBy: { createdAt: "desc" } });
         return skins.map(({ id, name, imageFilename, createdAt, updatedAt }) => ({
-            id, name, image_filename: imageFilename, created_at: createdAt, updated_at: updatedAt,
+            id,
+            name,
+            image_filename: imageFilename,
+            created_at: createdAt,
+            updated_at: updatedAt,
         }));
     } catch (error) {
         console.error("Error listing skins:", error);
