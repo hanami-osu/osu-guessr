@@ -6,7 +6,7 @@ import { ArrowLeft, ExternalLink, Loader2, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-import { fetchBackgroundImage, listMapsets, removeMapset, Mapset } from "@/app/admin/actions/mapsets";
+import { fetchBackgroundImage, listMapsets, removeAllMapsets, removeMapset, Mapset } from "@/app/admin/actions/mapsets";
 
 interface BeatmapsAdminProps {
     initialMapsets: Mapset[];
@@ -143,6 +143,25 @@ export default function BeatmapsAdmin({ initialMapsets }: BeatmapsAdminProps) {
         }
     };
 
+    const handleDeleteAll = async () => {
+        if (!confirm("Delete every imported mapset? This removes all audio, images and database records.")) return;
+        setIsLoading(true);
+        setOutput("Removing all mapsets...");
+        try {
+            const count = await removeAllMapsets();
+            setOutput(`Removed ${count} mapsets`);
+            setSelected({});
+            setSearchInput("");
+            setSearch("");
+            setPage(1);
+            await fetchMapsets(1, "");
+        } catch (err) {
+            setOutput(`Failed to remove all mapsets: ${String(err)}`);
+        } finally {
+            setIsLoading(false);
+        }
+    };
+
     const selectedCount = Object.values(selected).filter(Boolean).length;
     const allSelected = mapsets.length > 0 && mapsets.every((mapset) => selected[mapset.mapset_id]);
 
@@ -205,6 +224,10 @@ export default function BeatmapsAdmin({ initialMapsets }: BeatmapsAdminProps) {
                     >
                         <Trash2 />
                         Delete {selectedCount > 0 ? selectedCount : "selected"}
+                    </Button>
+                    <Button type="button" size="sm" variant="destructive" onClick={handleDeleteAll} disabled={isLoading}>
+                        <Trash2 />
+                        Delete all
                     </Button>
                 </div>
             </form>

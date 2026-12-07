@@ -9,6 +9,7 @@ import { actionResult } from "@/lib/action-result";
 import { UserFacingError } from "@/lib/errors";
 import {
     MAPSET_DIRECTORIES,
+    deleteAllMapsets,
     deleteMapset,
     importMapset,
     parseMapsetIds,
@@ -73,6 +74,11 @@ export async function addMapsetFromList(fileContent: string) {
 export async function removeMapset(rawMapsetId: number): Promise<void> {
     await requireAdmin();
     await deleteMapset(z.coerce.number().min(1).parse(rawMapsetId));
+}
+
+export async function removeAllMapsets(): Promise<number> {
+    await requireAdmin();
+    return deleteAllMapsets();
 }
 
 export async function listMapsets(page = 1, limit = 50, q?: string): Promise<Mapset[]> {

@@ -278,3 +278,29 @@ export async function deleteMapset(mapsetId: number): Promise<void> {
         throw error;
     }
 }
+
+export async function deleteAllMapsets(): Promise<number> {
+    try {
+        const tags = await prisma.mapsetTag.findMany({ select: { imageFilename: true, audioFilename: true } });
+        if (tags.length === 0) return 0;
+
+        const paths = tags.flatMap(({ imageFilename, audioFilename }) => [
+            imageFilename ? resolveMediaPath(MAPSET_DIRECTORIES.backgrounds, imageFilename) : null,
+            audioFilename ? resolveMediaPath(MAPSET_DIRECTORIES.audio, audioFilename) : null,
+        ]);
+
+        await prisma.$transaction([prisma.mapsetTag.deleteMany({}), prisma.mapsetData.deleteMany({})]);
+
+        await Promise.all(
+            paths.map((filePath) =>
+                filePath ? fs.unlink(filePath).catch(() => console.warn(`File ${filePath} not found`)) : Promise.resolve(),
+            ),
+        );
+
+        console.log(`Removed ${tags.length} mapsets`);
+        return tags.length;
+    } catch (error) {
+        console.error("Error removing all mapsets:", error);
+        throw error;
+    }
+}
