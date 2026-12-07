@@ -1,29 +1,20 @@
 import { isUniqueConstraintError, isWriteConflictError } from "@/lib/database/errors";
 import { prisma } from "@/lib/database/prisma";
 import fs from "fs/promises";
-import fsSync from "fs";
 import path from "path";
-import { pipeline } from "stream/promises";
-import { Readable } from "stream";
-import type { ReadableStream as NodeReadableStream } from "stream/web";
-import unzipper from "unzipper";
 import sharp from "sharp";
 import { env } from "@/lib/infra/env";
-import { isMp3File, selectAudioImportFile, type AudioImportCandidate } from "@/lib/media/importer-validation";
+import { detectAudioExtension } from "@/lib/media/importer-validation";
 
 export const MAPSET_DIRECTORIES = {
     audio: path.join(process.cwd(), "mapsets", "audio"),
     backgrounds: path.join(process.cwd(), "mapsets", "backgrounds"),
-    temp: path.join(process.cwd(), "tmp"),
 } as const;
 
 const OSU_API_KEY = env.OSU_API_KEY;
-const BEATCONNECT_BASE_URL = "https://beatconnect.io/b";
+const OSU_PREVIEW_BASE_URL = "https://b.ppy.sh/preview";
 const OSU_COVERS_BASE_URL = "https://assets.ppy.sh/beatmaps";
 const OSU_API_BASE_URL = "https://osu.ppy.sh/api/get_beatmaps";
-const MAX_ARCHIVE_FILES = 1000;
-const MAX_ARCHIVE_TOTAL_BYTES = 300 * 1024 * 1024;
-const MAX_ARCHIVE_ENTRY_BYTES = 100 * 1024 * 1024;
 
 export interface ImportMapsetResult {
     success: boolean;
@@ -48,37 +39,6 @@ interface OsuApiResponse {
     difficultyrating?: string | null;
 }
 
-interface ArchiveEntryMetadata {
-    path: string;
-    type?: string;
-    uncompressedSize?: number;
-    vars?: {
-        uncompressedSize?: number;
-    };
-    externalFileAttributes?: number;
-}
-
-function resolveContainedPath(baseDir: string, unsafePath: string): string {
-    if (
-        !unsafePath ||
-        unsafePath.includes("\0") ||
-        unsafePath.includes("\\") ||
-        path.isAbsolute(unsafePath) ||
-        unsafePath.split("/").includes("..")
-    ) {
-        throw new Error("Unsafe archive path");
-    }
-
-    const resolvedBase = path.resolve(baseDir);
-    const resolvedPath = path.resolve(resolvedBase, unsafePath);
-
-    if (resolvedPath !== resolvedBase && !resolvedPath.startsWith(resolvedBase + path.sep)) {
-        throw new Error("Unsafe archive path");
-    }
-
-    return resolvedPath;
-}
-
 export function resolveMediaPath(baseDirectory: string, filename: string): string {
     if (!filename || filename.includes("\0") || filename.includes("\\") || path.basename(filename) !== filename) {
         throw new Error("Invalid filename");
@@ -94,26 +54,9 @@ export function resolveMediaPath(baseDirectory: string, filename: string): strin
     return resolved;
 }
 
-function getArchiveEntrySize(entry: ArchiveEntryMetadata): number {
-    return entry.uncompressedSize ?? entry.vars?.uncompressedSize ?? 0;
-}
-
-function isArchiveSymlink(entry: ArchiveEntryMetadata): boolean {
-    const mode = (entry.externalFileAttributes ?? 0) >>> 16;
-    return entry.type === "SymbolicLink" || (mode & 0o170000) === 0o120000;
-}
-
 async function ensureDirectories(): Promise<void> {
     const directories = Object.values(MAPSET_DIRECTORIES);
     await Promise.all(directories.map((dir) => fs.mkdir(dir, { recursive: true })));
-}
-
-async function cleanupDirectory(dirPath: string): Promise<void> {
-    try {
-        await fs.rm(dirPath, { recursive: true, force: true });
-    } catch (error) {
-        console.warn(`Failed to cleanup directory ${dirPath}:`, error);
-    }
 }
 
 async function getBeatmapData(mapsetId: number): Promise<BeatmapData | null> {
@@ -151,77 +94,25 @@ async function getBeatmapData(mapsetId: number): Promise<BeatmapData | null> {
     }
 }
 
-async function downloadMapset(mapsetId: number): Promise<string | null> {
-    const tempDir = path.join(MAPSET_DIRECTORIES.temp, mapsetId.toString());
-    await fs.mkdir(tempDir, { recursive: true });
+export async function downloadPreviewAudio(mapsetId: number): Promise<string> {
+    const response = await fetch(`${OSU_PREVIEW_BASE_URL}/${mapsetId}.mp3`, { signal: AbortSignal.timeout(30_000) });
 
-    try {
-        const oszUrl = `${BEATCONNECT_BASE_URL}/${mapsetId}`;
-        const response = await fetch(oszUrl);
-
-        if (!response.ok) {
-            throw new Error(`Download failed: ${response.status}`);
-        }
-
-        const oszPath = path.join(tempDir, `${mapsetId}.osz`);
-
-        if (response.body) {
-            const nodeStream = Readable.fromWeb(response.body as unknown as NodeReadableStream<Uint8Array>);
-            await pipeline(nodeStream, fsSync.createWriteStream(oszPath));
-        } else {
-            throw new Error("No response body");
-        }
-
-        const stats = await fs.stat(oszPath);
-        if (stats.size === 0) {
-            throw new Error("Downloaded file is empty");
-        }
-
-        const directory = await unzipper.Open.file(oszPath);
-
-        if (directory.files.length > MAX_ARCHIVE_FILES) {
-            throw new Error("Archive contains too many files");
-        }
-
-        let totalExtractedBytes = 0;
-
-        for (const entry of directory.files) {
-            const entryMetadata = entry as ArchiveEntryMetadata;
-
-            if (isArchiveSymlink(entryMetadata)) {
-                continue;
-            }
-
-            const entrySize = getArchiveEntrySize(entryMetadata);
-            if (entrySize > MAX_ARCHIVE_ENTRY_BYTES) {
-                throw new Error("Archive entry is too large");
-            }
-
-            totalExtractedBytes += entrySize;
-            if (totalExtractedBytes > MAX_ARCHIVE_TOTAL_BYTES) {
-                throw new Error("Archive is too large");
-            }
-
-            const dest = resolveContainedPath(tempDir, entry.path);
-
-            if (entry.type === "Directory") {
-                await fs.mkdir(dest, { recursive: true });
-                continue;
-            }
-
-            await fs.mkdir(path.dirname(dest), { recursive: true });
-            const read = entry.stream();
-            await pipeline(read, fsSync.createWriteStream(dest));
-        }
-
-        await fs.unlink(oszPath).catch(() => {});
-
-        return tempDir;
-    } catch (error) {
-        console.error(`Error downloading mapset ${mapsetId}:`, error);
-        await cleanupDirectory(tempDir);
-        return null;
+    if (!response.ok) {
+        throw response.status === 404
+            ? new Error(`No preview audio is available for mapset ${mapsetId}`)
+            : new Error(`Preview download failed with status ${response.status}`);
     }
+
+    const buffer = Buffer.from(await response.arrayBuffer());
+    const extension = detectAudioExtension(buffer);
+    if (!extension) {
+        throw new Error(`Preview audio for mapset ${mapsetId} is not valid OGG or MP3 audio`);
+    }
+
+    const audioFilename = `${mapsetId}${extension}`;
+    await fs.writeFile(path.join(MAPSET_DIRECTORIES.audio, audioFilename), buffer);
+
+    return audioFilename;
 }
 
 async function extractBackground(mapsetId: number): Promise<string | null> {
@@ -253,38 +144,6 @@ async function extractBackground(mapsetId: number): Promise<string | null> {
         console.error(`Error downloading background for mapset ${mapsetId}:`, error);
         return null;
     }
-}
-
-async function findLargestAudioFile(mapsetDir: string): Promise<string> {
-    const files = await fs.readdir(mapsetDir);
-    const audioExtensions = new Set([".mp3", ".ogg", ".wav"]);
-    const candidates: AudioImportCandidate[] = [];
-
-    for (const file of files) {
-        if (!audioExtensions.has(path.extname(file).toLowerCase())) continue;
-
-        const stats = await fs.stat(path.join(mapsetDir, file));
-        if (stats.isFile()) {
-            candidates.push({
-                name: file,
-                size: stats.size,
-                isValidMp3: path.extname(file).toLowerCase() === ".mp3" && (await isMp3File(path.join(mapsetDir, file))),
-            });
-        }
-    }
-
-    return selectAudioImportFile(candidates);
-}
-
-async function extractAudio(mapsetId: number, mapsetDir: string): Promise<string> {
-    const largestAudio = await findLargestAudioFile(mapsetDir);
-    const srcPath = path.join(mapsetDir, largestAudio);
-    const audioFilename = `${mapsetId}.mp3`;
-    const destPath = path.join(MAPSET_DIRECTORIES.audio, audioFilename);
-
-    await fs.copyFile(srcPath, destPath);
-
-    return audioFilename;
 }
 
 async function saveMapsetToDatabase(
@@ -342,7 +201,6 @@ async function removeMapsetFromDatabase(mapsetId: number): Promise<void> {
 }
 
 export async function importMapset(mapsetId: number): Promise<ImportMapsetResult> {
-    let mapsetDir: string | null = null;
     let audioFilename: string | null = null;
     let imageFilename: string | null = null;
     let saved = false;
@@ -361,12 +219,7 @@ export async function importMapset(mapsetId: number): Promise<ImportMapsetResult
             throw new Error("Could not fetch beatmap data from osu! API");
         }
 
-        mapsetDir = await downloadMapset(mapsetId);
-        if (!mapsetDir) {
-            throw new Error("Failed to download and extract mapset");
-        }
-
-        [audioFilename, imageFilename] = await Promise.all([extractAudio(mapsetId, mapsetDir), extractBackground(mapsetId)]);
+        [audioFilename, imageFilename] = await Promise.all([downloadPreviewAudio(mapsetId), extractBackground(mapsetId)]);
 
         if (!audioFilename) {
             throw new Error("Failed to process audio file");
@@ -384,7 +237,6 @@ export async function importMapset(mapsetId: number): Promise<ImportMapsetResult
         console.error(`Error adding mapset ${mapsetId}:`, errorMessage);
         return { success: false, error: errorMessage };
     } finally {
-        if (mapsetDir) await cleanupDirectory(mapsetDir);
         if (!saved) {
             await Promise.all([
                 audioFilename ? fs.unlink(path.join(MAPSET_DIRECTORIES.audio, audioFilename)).catch(() => {}) : Promise.resolve(),
