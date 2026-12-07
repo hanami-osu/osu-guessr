@@ -111,7 +111,7 @@ export default function GameAudio({ mediaUrl, isRevealed, result, songInfo }: Ga
                         </Button>
                     </div>
                 )}
-                <audio ref={audioRef} controls className={`w-full mb-4 ${isLoading || mediaError ? "hidden" : "block"}`}>
+                <audio ref={audioRef} controls loop className={`w-full mb-4 ${isLoading || mediaError ? "hidden" : "block"}`}>
                     <source src={mediaUrl} />
                     {t.game.audio.browserNotSupported}
                 </audio>
