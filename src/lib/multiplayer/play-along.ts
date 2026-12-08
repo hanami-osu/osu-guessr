@@ -67,5 +67,10 @@ export async function getPlayAlongRound(code: string, userId: number, matchId: u
             answer: revealed ? higherScore(item.pair).sourceScoreId : undefined,
         };
     }
-    return { kind: "media", guess, media: await loadItemMedia(lobby.gameMode, item), answer: revealed ? itemAnswer(item) : undefined };
+    return {
+        kind: "media",
+        guess,
+        media: await loadItemMedia(lobby.gameMode, item, lobbyRoundNamespace(lobby)),
+        answer: revealed ? itemAnswer(item) : undefined,
+    };
 }

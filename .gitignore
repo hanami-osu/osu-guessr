@@ -16,7 +16,7 @@
 tsconfig.tsbuildinfo
 
 # data
-mapsets/
-backgrounds/
-tmp
+/mapsets/
+/backgrounds/
+/tmp
 /src/generated/prisma

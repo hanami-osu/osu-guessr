@@ -8,6 +8,7 @@ import { env } from "@/lib/infra/env";
 import { requireAdmin } from "@/actions/require-admin";
 import { actionResult } from "@/lib/action-result";
 import { UserFacingError } from "@/lib/errors";
+import { mediaFilename } from "@/lib/media/media-data";
 import { parseSkinApiResponse, type SkinImportData } from "@/lib/media/skin-import";
 import sharp from "sharp";
 
@@ -70,7 +71,7 @@ async function downloadSkin(skinData: SkinImportData): Promise<{ fileName: strin
         throw new Error("No gameplay screenshot found for this skin");
     }
 
-    const fileName = `${skinData.id}.webp`;
+    const fileName = mediaFilename("skins", skinData.id, ".webp");
     const tempPath = path.join(DIRECTORIES.temp, `skin-${skinData.id}-${crypto.randomUUID()}.webp`);
     const response = await fetch(gameplayCategory.large);
 

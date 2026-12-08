@@ -1,4 +1,4 @@
-import { getMediaData } from "@/lib/media/media-data";
+import { getMediaUrl } from "@/lib/media/media-data";
 import { getOrCreateLobbyRound } from "@/lib/multiplayer/lobby-runs";
 import { selectStoredScorePpPair } from "@/lib/score-pp/store";
 import type { ScorePpPairSnapshot, ScorePpScoreSnapshot } from "@/lib/score-pp/types";
@@ -63,11 +63,11 @@ export function itemSnapshot(item: RoundItem): Record<string, unknown> {
     return { pairId: pair.id, left: pair.left, right: pair.right, selectedScoreId: null, higherScoreId: higherScore(pair).sourceScoreId };
 }
 
-/** The image or audio a guessing round shows, as a data URL. */
-export function loadItemMedia(gameMode: GameMode, item: RoundItem): Promise<string> {
-    if (item.type === "skin") return getMediaData(gameMode, item.skin.image_filename);
+/** The URL of the image or audio a guessing round shows, scoped to the session or lobby that plays it. */
+export function loadItemMedia(gameMode: GameMode, item: RoundItem, scope: string): Promise<string> {
+    if (item.type === "skin") return getMediaUrl(gameMode, item.skin.image_filename, scope);
     if (item.type === "mapset")
-        return getMediaData(gameMode, gameMode === GameMode.Audio ? item.mapset.audio_filename : item.mapset.image_filename);
+        return getMediaUrl(gameMode, gameMode === GameMode.Audio ? item.mapset.audio_filename : item.mapset.image_filename, scope);
     throw new Error("Score pp rounds have no media");
 }
 

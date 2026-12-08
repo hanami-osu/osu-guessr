@@ -55,7 +55,7 @@ mock.module("@/lib/database/prisma", () => ({
     },
 }));
 mock.module("@/lib/infra/redis", () => ({ default: { sMembers: mock(async () => []) } }));
-mock.module("@/lib/media/media-data", () => ({ getMediaData: mock(async () => "media") }));
+mock.module("@/lib/media/media-data", () => ({ getMediaUrl: mock(async () => "/mapsets/backgrounds/media") }));
 mock.module("@/lib/infra/env", () => ({ env: { DEBUG_DAILY_REUSE_CHECK: false, OSU_API_KEY: "" } }));
 mock.module("@/lib/infra/redis-lock", () => ({
     withRedisLock: async (_key: string, _options: unknown, action: () => Promise<unknown>) => action(),

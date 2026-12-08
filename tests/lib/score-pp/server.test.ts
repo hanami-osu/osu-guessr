@@ -140,7 +140,7 @@ mock.module("@/lib/game/daily-challenges", () => ({
     getDailyRoundItem: getDailyRoundItemMock,
 }));
 mock.module("@/lib/game/mapsets", () => ({ pickRandomMapset: async () => null, pickRandomSkin: async () => null }));
-mock.module("@/lib/media/media-data", () => ({ getMediaData: async () => "" }));
+mock.module("@/lib/media/media-data", () => ({ getMediaUrl: async () => "" }));
 mock.module("@/lib/infra/env", () => ({
     env: { DEBUG_DAILY_REUSE_CHECK: false, DEBUG_DAILY_DAY_OFFSET: 0, DEBUG_DAILY_UNLIMITED_ATTEMPTS: false },
 }));

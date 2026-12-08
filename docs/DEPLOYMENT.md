@@ -19,6 +19,8 @@ The runtime image creates these writable directories for the non-root `nextjs` u
 
 Imported media under `/app/mapsets` should normally be backed by persistent storage. A bind mount or named volume must be writable by UID/GID 1001. The `/app/tmp` directory can remain ephemeral unless an operator has a specific recovery requirement.
 
+Media URLs carry a per-session token that resolves to the file through Redis with a seven-day TTL, so a recorded link never matches across sessions and stops resolving once its session expires. Files on disk keep opaque names, so neither the URL nor the path exposes mapset or skin ids. Deployments that imported media before opaque names existed keep their id-based names until the migration renames the files on disk and updates the database rows. The image ships the bun runtime and the migration script, so run it inside the container once after upgrading with `docker exec -it <container> bun scripts/anonymize-media.ts`; rows whose file is already missing keep their current name with a warning. It is safe to rerun.
+
 Example volume layout:
 
 ```yaml
@@ -30,6 +32,28 @@ services:
 ```
 
 Create host bind-mount directories with appropriate ownership and permissions before starting the container. Do not make them world-writable as a shortcut.
+
+## Serving mapset media
+
+Game media is served from `/mapsets/<category>/<token>` where the category is `audio`, `backgrounds`, or `skins`. The token is session-scoped and resolves to the file through Redis, so the app serves these paths through a route handler with cache headers, ETags, and HTTP range support, and no extra configuration is needed.
+
+A static file server can no longer serve these paths from a mounted media directory, because the proxy has no way to turn a token into a file. Offload by proxying `/mapsets/` to the app instead. Caddy example, with the app listening on port 3000:
+
+```caddyfile
+handle /mapsets/* {
+    reverse_proxy localhost:3000
+}
+```
+
+Nginx example:
+
+```nginx
+location /mapsets/ {
+    proxy_pass http://127.0.0.1:3000;
+}
+```
+
+Both pass range requests and the app's cache headers through unchanged, so client behavior does not depend on where TLS terminates.
 
 ## Publishing checks
 

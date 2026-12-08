@@ -1,21 +1,13 @@
 "use server";
 
 import { prisma } from "@/lib/database/prisma";
-import fs from "fs/promises";
-import path from "path";
 import { z } from "zod";
 import { requireAdmin } from "@/actions/require-admin";
 import { actionResult } from "@/lib/action-result";
 import { UserFacingError } from "@/lib/errors";
-import {
-    MAPSET_DIRECTORIES,
-    deleteAllMapsets,
-    deleteMapset,
-    importMapset,
-    parseMapsetIds,
-    resolveMediaPath,
-    type ImportMapsetResult,
-} from "@/lib/media/mapset-import";
+import { GameMode } from "@/lib/game/config";
+import { deleteAllMapsets, deleteMapset, importMapset, parseMapsetIds, type ImportMapsetResult } from "@/lib/media/mapset-import";
+import { getMediaUrl } from "@/lib/media/media-data";
 
 const MAX_BULK_MAPSETS = 50;
 
@@ -136,23 +128,7 @@ export async function fetchBackgroundImage(filename?: string | null): Promise<st
     if (!filename) return null;
 
     try {
-        const filePath = resolveMediaPath(MAPSET_DIRECTORIES.backgrounds, filename);
-        const stats = await fs.stat(filePath).catch(() => null);
-        if (!stats || !stats.isFile()) return null;
-
-        const buffer = await fs.readFile(filePath);
-        const ext = path.extname(filename).toLowerCase();
-        const mime =
-            ext === ".webp"
-                ? "image/webp"
-                : ext === ".png"
-                  ? "image/png"
-                  : ext === ".jpg" || ext === ".jpeg"
-                    ? "image/jpeg"
-                    : "application/octet-stream";
-
-        const base64 = Buffer.from(buffer).toString("base64");
-        return `data:${mime};base64,${base64}`;
+        return await getMediaUrl(GameMode.Background, filename, "admin");
     } catch (error) {
         console.error(`Error reading background ${filename}:`, error);
         return null;

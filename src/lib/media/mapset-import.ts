@@ -5,6 +5,7 @@ import path from "path";
 import sharp from "sharp";
 import { env } from "@/lib/infra/env";
 import { detectAudioExtension } from "@/lib/media/importer-validation";
+import { mediaFilename } from "@/lib/media/media-data";
 
 export const MAPSET_DIRECTORIES = {
     audio: path.join(process.cwd(), "mapsets", "audio"),
@@ -109,7 +110,7 @@ export async function downloadPreviewAudio(mapsetId: number): Promise<string> {
         throw new Error(`Preview audio for mapset ${mapsetId} is not valid OGG or MP3 audio`);
     }
 
-    const audioFilename = `${mapsetId}${extension}`;
+    const audioFilename = mediaFilename("audio", mapsetId, extension);
     await fs.writeFile(path.join(MAPSET_DIRECTORIES.audio, audioFilename), buffer);
 
     return audioFilename;
@@ -117,7 +118,7 @@ export async function downloadPreviewAudio(mapsetId: number): Promise<string> {
 
 async function extractBackground(mapsetId: number): Promise<string | null> {
     try {
-        const imageFilename = `${mapsetId}.webp`;
+        const imageFilename = mediaFilename("backgrounds", mapsetId, ".webp");
         const destPath = path.join(MAPSET_DIRECTORIES.backgrounds, imageFilename);
 
         const imageUrl = `${OSU_COVERS_BASE_URL}/${mapsetId}/covers/fullsize.jpg`;

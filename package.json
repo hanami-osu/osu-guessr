@@ -15,6 +15,7 @@
         "prepare:score-pp-pairs": "dotenv -e .env -- bun scripts/prepare-score-pp-pairs.ts",
         "import:mapsets": "dotenv -e .env -- bun scripts/import-mapsets.ts",
         "refresh:preview-audio": "dotenv -e .env -- bun scripts/refresh-preview-audio.ts",
+        "anonymize:media": "dotenv -e .env -- bun scripts/anonymize-media.ts",
         "prisma:generate": "prisma generate",
         "db:migrate": "prisma migrate dev",
         "db:migrate:deploy": "prisma migrate deploy",

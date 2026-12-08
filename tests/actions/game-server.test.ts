@@ -105,8 +105,8 @@ const pickRandomMapsetMock = mock(async (_gameMode: GameMode, _excludedIds: numb
     void _excludedIds;
     return mapset(2, "Next Map", "next");
 });
-const getMediaDataMock = mock(async (_gameMode: GameMode, filename: string | null) =>
-    filename === "next.webp" ? "next-media" : "current-media",
+const getMediaUrlMock = mock(async (_gameMode: GameMode, filename: string | null) =>
+    filename === "next.webp" ? "/mapsets/backgrounds/next.webp" : "/mapsets/backgrounds/current.webp",
 );
 const authMock = mock(async (): Promise<{ user: { banchoId: number } } | null> => ({ user: { banchoId: userId } }));
 
@@ -153,7 +153,7 @@ mock.module("@/lib/game/daily-challenges", () => ({
     getDailyRoundItem: async (_challengeId: string, _gameMode: GameMode, round: number) =>
         mapsetItem(100 + round, `Daily ${round}`, `daily-${round}`),
 }));
-mock.module("@/lib/media/media-data", () => ({ getMediaData: getMediaDataMock }));
+mock.module("@/lib/media/media-data", () => ({ getMediaUrl: getMediaUrlMock }));
 mock.module("@/lib/database/prisma", () => ({ prisma: prismaMock }));
 mock.module("@/lib/infra/redis", () => ({ default: redisClientMock }));
 mock.module("@/lib/multiplayer/lobby-runs", () => ({
@@ -278,9 +278,11 @@ beforeEach(() => {
     userAchievementUpsertMock.mockReset().mockImplementation(async () => ({}));
     transactionMock.mockReset().mockImplementation(async (operation) => operation(txMock));
     pickRandomMapsetMock.mockReset().mockResolvedValue(mapset(2, "Next Map", "next"));
-    getMediaDataMock
+    getMediaUrlMock
         .mockReset()
-        .mockImplementation(async (_gameMode, filename) => (filename === "next.webp" ? "next-media" : "current-media"));
+        .mockImplementation(async (_gameMode, filename) =>
+            filename === "next.webp" ? "/mapsets/backgrounds/next.webp" : "/mapsets/backgrounds/current.webp",
+        );
     authMock.mockReset().mockResolvedValue({ user: { banchoId: userId } });
     lobbyMatch.matchId = "match-1";
     lobbyMatch.startAt = Date.parse("2026-01-01T00:00:05.000Z");
@@ -495,7 +497,7 @@ describe("game server lifecycle", () => {
         expect(pickRandomMapsetMock).not.toHaveBeenCalled();
         expect(storedRun()).toMatchObject({ answered: true, round: 1 });
 
-        getMediaDataMock.mockRejectedValueOnce(new MediaUnavailableError());
+        getMediaUrlMock.mockRejectedValueOnce(new MediaUnavailableError());
         await expect(applyGameRoundAction(sessionId, { type: "advance" })).rejects.toThrow(new MediaUnavailableError().message);
         const recovered = await resumeGameAction(sessionId);
         expect(recovered.gameStatus).toBe("active");
@@ -603,7 +605,7 @@ describe("game server lifecycle", () => {
         expect(next.rounds.current).toBe(2);
         expect(next.currentBeatmap.revealed).toBe(false);
         expect(next.currentBeatmap.title).toBeUndefined();
-        expect(next.currentBeatmap.imageUrl).toBe("next-media");
+        expect(next.currentBeatmap.imageUrl).toBe("/mapsets/backgrounds/next.webp");
     });
 
     test("rejects advancing before a reveal and awards each round only once", async () => {

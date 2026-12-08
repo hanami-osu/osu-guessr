@@ -45,13 +45,13 @@ const savedDailySelect = { id: true, runType: true, endReason: true, roundsPlaye
 
 /** Daily media is preloaded by the client, so only other runs send the current round's image or audio. */
 async function roundMedia(run: GameRun): Promise<string | undefined> {
-    return run.daily ? undefined : loadItemMedia(run.gameMode, run.current.item);
+    return run.daily ? undefined : loadItemMedia(run.gameMode, run.current.item, run.id);
 }
 
 async function loadDailyMedia(run: GameRun): Promise<string[]> {
     return Promise.all(
         Array.from({ length: DAILY_ROUNDS }, async (_, index) =>
-            loadItemMedia(run.gameMode, index + 1 === run.round ? run.current.item : (await loadRoundItem(run, index + 1)).item),
+            loadItemMedia(run.gameMode, index + 1 === run.round ? run.current.item : (await loadRoundItem(run, index + 1)).item, run.id),
         ),
     );
 }
@@ -185,7 +185,7 @@ async function advanceGuessRun(run: GameRun): Promise<GameState> {
         return presentGame(await reloadRun(run), await roundMedia(run));
     }
     // Loading the media before saving means a missing file leaves the run on its revealed round, ready to retry.
-    const media = run.daily ? undefined : await loadItemMedia(run.gameMode, next.item);
+    const media = run.daily ? undefined : await loadItemMedia(run.gameMode, next.item, run.id);
     return presentGame(await advanceRun(run, next), media);
 }
 
