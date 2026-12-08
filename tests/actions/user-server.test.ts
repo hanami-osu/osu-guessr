@@ -97,6 +97,8 @@ const prismaMock = {
 
 mock.module("@/actions/server", () => ({ authenticatedAction: mock() }));
 mock.module("@/lib/database/prisma", () => ({ prisma: prismaMock }));
+// The data cache behind unstable_cache only exists inside the Next server.
+mock.module("next/cache", () => ({ unstable_cache: (fn: (...args: never[]) => unknown) => fn, updateTag: () => {} }));
 
 const actions = await import("@/actions/user-server");
 
