@@ -9,8 +9,6 @@ import { getTranslations, isLocale } from "@/lib/i18n/translations";
 import { env } from "@/lib/infra/env";
 import { SUPPORTER_BADGE } from "@/lib/users/supporter";
 
-export const dynamic = "force-dynamic";
-
 export const metadata = {
     title: "Support",
     description: "Support osu!guessr development and server costs.",
