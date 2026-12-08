@@ -265,7 +265,8 @@
             },
             "actions": {
                 "startGame": "Comenzar el juego",
-                "backToHome": "Volver al inicio"
+                "backToHome": "Volver al inicio",
+                "preparing": "Preparando partida..."
             },
             "variantLabel": "Variante de juego",
             "modeLabel": "Modo de juego del desafío diario"
@@ -283,7 +284,15 @@
         "status": {
             "loading": "Cargando la siguiente ronda...",
             "waitingForPlayers": "Esperando a los jugadores ({submitted}/{total})",
-            "readyPlayers": "{ready}/{total} listos"
+            "readyPlayers": "{ready}/{total} listos",
+            "loadingLines": [
+                "Puliendo los sonidos de golpe...",
+                "Enredando círculos de aproximación...",
+                "Revisando el estado rankeado...",
+                "Cargando tu combo...",
+                "Girando el spinner...",
+                "Puntuando tu precisión..."
+            ]
         },
         "input": {
             "placeholder": "Título de la canción...",
@@ -440,7 +449,9 @@
             "viewSkin": "Ver skin",
             "unknown": "Desconocido",
             "backgroundAlt": "Fondo del beatmap",
-            "skinAlt": "Captura del skin"
+            "skinAlt": "Captura del skin",
+            "imageLoading": "Cargando imagen",
+            "imageFailed": "No se pudo cargar la imagen"
         },
         "daily": {
             "checkingStatus": "Comprobando el desafío de hoy...",

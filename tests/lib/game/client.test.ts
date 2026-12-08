@@ -27,7 +27,10 @@ const preloadDailyMediaMock = mock(async (_urls: string[], _audio: boolean) => {
     void _urls;
     void _audio;
 });
-mock.module("@/lib/game/daily-client", () => ({ preloadDailyMedia: preloadDailyMediaMock }));
+const cancelPreloadMock = mock((_url: string) => {
+    void _url;
+});
+mock.module("@/lib/game/daily-client", () => ({ preloadDailyMedia: preloadDailyMediaMock, cancelPreload: cancelPreloadMock }));
 const applyGameRoundActionMock = mock(async (): Promise<GameState> => ({
     ...initialGameState,
     score: { total: 100, current: 100, streak: 1, highestStreak: 1 },
@@ -104,6 +107,7 @@ describe("GameClient", () => {
         });
         resumeGameActionMock.mockReset().mockResolvedValue(initialGameState);
         endGameActionMock.mockReset().mockResolvedValue(undefined);
+        preloadDailyMediaMock.mockReset().mockImplementation(async () => {});
         events = { onStateUpdate: mock(), onError: mock() };
     });
 
@@ -255,6 +259,75 @@ describe("GameClient", () => {
         client.dispose();
     });
 
+    test("holds the next-round advance until the started preload resolves", async () => {
+        const client = new GameClient(events, GameMode.Background, "classic");
+        await client.startGame();
+
+        let releasePreload!: () => void;
+        const preloadPromise = new Promise<void>((resolve) => {
+            releasePreload = resolve;
+        });
+        preloadDailyMediaMock.mockImplementationOnce(() => preloadPromise);
+        applyGameRoundActionMock.mockImplementationOnce(async () => ({
+            ...initialGameState,
+            currentBeatmap: { revealed: true },
+            nextMedia: "/mapsets/backgrounds/next-image",
+        }));
+        await client.submitGuess("song");
+        expect(preloadDailyMediaMock).toHaveBeenCalledTimes(1);
+        expect(preloadDailyMediaMock).toHaveBeenCalledWith(["/mapsets/backgrounds/next-image"], false);
+
+        applyGameRoundActionMock.mockResolvedValueOnce({ ...initialGameState });
+        const nextRound = client.goNextRound();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(applyGameRoundActionMock).toHaveBeenCalledTimes(1);
+        expect(preloadDailyMediaMock).toHaveBeenCalledTimes(1);
+
+        releasePreload();
+        await nextRound;
+        expect(applyGameRoundActionMock).toHaveBeenCalledTimes(2);
+        const advanceCall = applyGameRoundActionMock.mock.calls[1] as unknown as [string, { type: string }];
+        expect(advanceCall[1]).toEqual({ type: "advance" });
+        expect(preloadDailyMediaMock).toHaveBeenCalledTimes(1);
+        client.dispose();
+    });
+
+    test("retry starts a fresh preload after the started preload fails", async () => {
+        const client = new GameClient(events, GameMode.Background, "classic");
+        await client.startGame();
+
+        let rejectPreload!: (error: Error) => void;
+        const preloadPromise = new Promise<void>((_resolve, reject) => {
+            rejectPreload = reject;
+        });
+        preloadDailyMediaMock.mockImplementationOnce(() => preloadPromise);
+        applyGameRoundActionMock.mockImplementationOnce(async () => ({
+            ...initialGameState,
+            currentBeatmap: { revealed: true },
+            nextMedia: "/mapsets/backgrounds/next-image",
+        }));
+        await client.submitGuess("song");
+        resumeGameActionMock.mockResolvedValueOnce({
+            ...initialGameState,
+            currentBeatmap: { revealed: true },
+            nextMedia: "/mapsets/backgrounds/next-image",
+        } as unknown as typeof initialGameState);
+
+        const firstAttempt = client.goNextRound();
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        expect(applyGameRoundActionMock).toHaveBeenCalledTimes(1);
+
+        rejectPreload(new Error("download failed"));
+        await expect(firstAttempt).rejects.toThrow("Could not load the next round's media; try again");
+
+        preloadDailyMediaMock.mockImplementationOnce(async () => {});
+        applyGameRoundActionMock.mockResolvedValueOnce({ ...initialGameState });
+        await client.goNextRound();
+        expect(preloadDailyMediaMock).toHaveBeenCalledTimes(2);
+        expect(applyGameRoundActionMock).toHaveBeenCalledTimes(2);
+        client.dispose();
+    });
+
     test("clears the stored session when disposed", async () => {
         const client = new GameClient(events, GameMode.Audio, "classic");
         await client.startGame();
@@ -394,6 +467,14 @@ describe("GameClient", () => {
         await starting;
         expect(preloadDailyMediaMock).toHaveBeenCalledWith(daily.dailyMedia, true);
         expect(events.onStateUpdate.mock.calls.at(-1)?.[0].currentBeatmap.audioUrl).toBe("one");
+        client.dispose();
+    });
+    test("preloads the next round's media as soon as the reveal arrives", async () => {
+        applyGameRoundActionMock.mockResolvedValueOnce({ ...initialGameState, nextMedia: "http://localhost/next.webp" });
+        const client = new GameClient(events, GameMode.Background, "classic", {});
+        await client.startGame();
+        await client.submitGuess("x");
+        expect(preloadDailyMediaMock.mock.calls).toContainEqual([["http://localhost/next.webp"], false]);
         client.dispose();
     });
 });

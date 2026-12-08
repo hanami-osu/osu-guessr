@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { useTranslationsContext } from "@/context/translations-provider";
@@ -83,6 +83,11 @@ export default function ScorePpGame({
     const [maxStreak, setMaxStreak] = useState(0);
     const [mistakes, setMistakes] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
+    const loadingLabel = useMemo(() => {
+        if (!isLoading) return undefined;
+        const lines = t.game.status.loadingLines;
+        return lines[Math.floor(Math.random() * lines.length)];
+    }, [isLoading, t]);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
     const [terminalRound, setTerminalRound] = useState(false);
@@ -527,7 +532,7 @@ export default function ScorePpGame({
                         )}
                         {(resolution || waitingForGuesses) && (
                             <GameActionButton
-                                loadingLabel={isLoading ? t.game.status.loading : undefined}
+                                loadingLabel={loadingLabel}
                                 className={`w-full sm:col-start-3 sm:row-start-1 sm:w-auto sm:min-w-44 sm:justify-self-end ${gameOver ? "col-span-2 sm:col-span-1" : ""}`}
                                 onClick={() => void nextRound()}
                                 disabled={isLoading || isSubmitting || waitingForGuesses || waitingForReady}

@@ -389,7 +389,8 @@
             },
             "actions": {
                 "startGame": "Start Game",
-                "backToHome": "Back to Home"
+                "backToHome": "Back to Home",
+                "preparing": "Preparing game..."
             },
             "variantLabel": "Game variant",
             "modeLabel": "Daily game mode"
@@ -407,7 +408,15 @@
         "status": {
             "loading": "Loading next round...",
             "waitingForPlayers": "Waiting for players ({submitted}/{total})",
-            "readyPlayers": "{ready}/{total} ready"
+            "readyPlayers": "{ready}/{total} ready",
+            "loadingLines": [
+                "Polishing the hit sounds...",
+                "Untangling approach circles...",
+                "Checking the ranked status...",
+                "Charging your combo...",
+                "Spinning the spinner...",
+                "Grading your accuracy..."
+            ]
         },
         "daily": {
             "title": "Daily Challenge",
@@ -585,7 +594,9 @@
             "viewSkin": "View Skin",
             "unknown": "Unknown",
             "backgroundAlt": "Beatmap background",
-            "skinAlt": "Skin screenshot"
+            "skinAlt": "Skin screenshot",
+            "imageLoading": "Image loading",
+            "imageFailed": "Image failed to load"
         }
     },
     "multiplayer": {

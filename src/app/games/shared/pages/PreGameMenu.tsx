@@ -88,6 +88,7 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
     const supportsDaily = true;
     const [selectedMode, setSelectedMode] = useState<GameVariant | "daily">(dailyModePicker ? "daily" : "classic");
     const [dailyStatus, setDailyStatus] = useState<DailyStatus | null>(null);
+    const [starting, setStarting] = useState(false);
 
     useEffect(() => {
         if (!supportsDaily || authStatus === "loading") return;
@@ -411,6 +412,7 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
                     <div className="flex gap-2 sm:justify-end">
                         <Button
                             onClick={() => {
+                                setStarting(true);
                                 if (selectedMode === "daily" && dailyStatus?.guestSessionId) {
                                     router.push(`/daily/result/${dailyStatus.guestSessionId}`);
                                 } else if (selectedMode === "daily" && dailyStatus?.scoreId) {
@@ -426,23 +428,29 @@ export default function PreGameMenu({ onStart, onCancel, gameMode, dailyModePick
                             className="h-11 flex-1 px-5 sm:flex-none sm:min-w-36"
                             variant="default"
                             disabled={
-                                selectedMode === "daily" &&
-                                Boolean(
-                                    dailyStatus?.attempted && !dailyStatus.scoreId && !dailyStatus.resumable && !dailyStatus.guestSessionId,
-                                )
+                                starting ||
+                                (selectedMode === "daily" &&
+                                    Boolean(
+                                        dailyStatus?.attempted &&
+                                        !dailyStatus.scoreId &&
+                                        !dailyStatus.resumable &&
+                                        !dailyStatus.guestSessionId,
+                                    ))
                             }
                         >
-                            {selectedMode === "daily"
-                                ? dailyStatus?.guestSessionId
-                                    ? t.game.actions.viewResults
-                                    : dailyStatus?.scoreId
+                            {starting
+                                ? t.game.preGame.actions.preparing
+                                : selectedMode === "daily"
+                                  ? dailyStatus?.guestSessionId
                                       ? t.game.actions.viewResults
-                                      : dailyStatus?.attempted && dailyStatus.resumable
-                                        ? t.game.daily.continueChallenge
-                                        : dailyStatus?.attempted
-                                          ? t.game.daily.alreadyPlayed
-                                          : t.game.preGame.actions.startGame
-                                : t.game.preGame.actions.startGame}
+                                      : dailyStatus?.scoreId
+                                        ? t.game.actions.viewResults
+                                        : dailyStatus?.attempted && dailyStatus.resumable
+                                          ? t.game.daily.continueChallenge
+                                          : dailyStatus?.attempted
+                                            ? t.game.daily.alreadyPlayed
+                                            : t.game.preGame.actions.startGame
+                                  : t.game.preGame.actions.startGame}
                         </Button>
                         <Button type="button" variant="ghost" className="h-11 flex-1 px-4 sm:flex-none" onClick={onCancel}>
                             {t.game.preGame.actions.backToHome}

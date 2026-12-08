@@ -37,6 +37,7 @@ type GuessResult = {
 export interface GameState {
     sessionId: string;
     pp?: number;
+    nextMedia?: string;
     currentBeatmap: {
         imageUrl?: string;
         audioUrl?: string;
@@ -87,7 +88,7 @@ export interface PersistedGameRound {
 }
 
 export interface GameMediaProps {
-    mediaUrl: string;
+    mediaUrl?: string;
     isRevealed: boolean;
     result?: GuessResult;
     songInfo?: {

@@ -3,8 +3,8 @@ import { unwrap, type ActionResult } from "@/lib/action-result";
 import { GameMode } from "@/lib/game/config";
 import type { GameRun, LoadedItem } from "@/lib/game/run-state";
 import type { MapsetDataWithTags, PersistedGameRound } from "@/lib/game/types";
-import type { LobbyRunUpdate } from "@/lib/multiplayer/lobby-runs";
 import { MediaUnavailableError } from "@/lib/media/media-format";
+import type { MultiplayerLobby } from "@/lib/multiplayer/multiplayer";
 import { createGuestDailyAccessToken, getGuestDailyCookieName } from "@/lib/game/guest-daily-access";
 
 const sessionId = "00000000-0000-4000-8000-000000000000";
@@ -110,19 +110,6 @@ const getMediaUrlMock = mock(async (_gameMode: GameMode, filename: string | null
 );
 const authMock = mock(async (): Promise<{ user: { banchoId: number } } | null> => ({ user: { banchoId: userId } }));
 
-const lobbyMatch = { matchId: "match-1", startAt: Date.parse("2026-01-01T00:00:05.000Z"), runId: null as string | null, finished: false };
-const joinLobbyMatchMock = mock(async () => ({
-    lobby: { code: "ROOM123", matchId: lobbyMatch.matchId, battleRoyale: false },
-    startAt: lobbyMatch.startAt,
-    runId: lobbyMatch.runId,
-    finished: lobbyMatch.finished,
-}));
-const getOrCreateLobbyRoundMock = mock(async (_lobby: GameRun["lobby"], _round: number, create: () => Promise<unknown>) => create());
-const syncLobbyRunMock = mock(async (run: GameRun, update: LobbyRunUpdate) => {
-    if (update.type === "started") lobbyMatch.runId = run.id;
-    if (update.type === "finished") lobbyMatch.finished = true;
-});
-
 const redisValues = new Map<string, string>();
 const cookieValues = new Map<string, string>();
 const cookiesMock = mock(async () => ({
@@ -142,6 +129,8 @@ const redisClientMock = {
     set: redisSetMock,
     eval: mock(async (_script: string, options: { keys: string[] }) => (redisValues.delete(options.keys[0]) ? 1 : 0)),
     del: mock(async (...keys: string[]) => keys.filter((key) => redisValues.delete(key)).length),
+    sRem: mock(async () => 0),
+    publish: mock(async () => 0),
 };
 
 mock.module("@/lib/auth/auth", () => ({ auth: authMock }));
@@ -156,23 +145,6 @@ mock.module("@/lib/game/daily-challenges", () => ({
 mock.module("@/lib/media/media-data", () => ({ getMediaUrl: getMediaUrlMock }));
 mock.module("@/lib/database/prisma", () => ({ prisma: prismaMock }));
 mock.module("@/lib/infra/redis", () => ({ default: redisClientMock }));
-mock.module("@/lib/multiplayer/lobby-runs", () => ({
-    withLobbyUserLock: (_userId: number, start: () => Promise<unknown>) => start(),
-    joinLobbyMatch: joinLobbyMatchMock,
-    isCurrentLobbyMatch: async (lobby: { matchId: string }) => lobby.matchId === lobbyMatch.matchId,
-    getLobbyRoundState: async () => ({
-        submitted: false,
-        allSubmitted: true,
-        ready: true,
-        allReady: true,
-        submittedCount: 1,
-        readyCount: 1,
-        participantCount: 1,
-    }),
-    getOrCreateLobbyRound: getOrCreateLobbyRoundMock,
-    getLobbyRunIds: async () => [],
-    syncLobbyRun: syncLobbyRunMock,
-}));
 mock.module("server-only", () => ({}));
 
 /** Calls an action the way clients do, turning a failed result into a thrown ActionError. */
@@ -188,7 +160,31 @@ const endGameAction = unwrapped(gameActions.endGameAction);
 const resumeGameAction = unwrapped(gameActions.resumeGameAction);
 const startGameAction = unwrapped(gameActions.startGameAction);
 const applyGameRoundAction = unwrapped(gameActions.applyGameRoundAction);
-const { startGameForUser } = await import("@/lib/game/server");
+const { applyGameRoundForUser, startGameForUser } = await import("@/lib/game/server");
+const { markMultiplayerRoundReady, newLobbyPlayer, readMultiplayerLobby, writeMultiplayerLobby } =
+    await import("@/lib/multiplayer/multiplayer");
+
+async function seedPlayingLobby(playerIds = [userId]): Promise<MultiplayerLobby> {
+    const lobby: MultiplayerLobby = {
+        code: "ROOM123",
+        name: "Test lobby",
+        maxPlayers: 2,
+        private: true,
+        hostId: userId,
+        gameMode: GameMode.Background,
+        variant: "classic",
+        status: "playing",
+        createdAt: new Date().toISOString(),
+        matchId: "match-1",
+        startAt: Date.parse("2026-01-01T00:00:05.000Z"),
+        setupVersion: 0,
+        notice: null,
+        players: playerIds.map((id) => newLobbyPlayer({ userId: id, username: `Player ${id}`, avatarUrl: null })),
+        messages: [],
+    };
+    await writeMultiplayerLobby(lobby);
+    return lobby;
+}
 
 function makeRun(overrides: Partial<GameRun> = {}): GameRun {
     return {
@@ -284,13 +280,6 @@ beforeEach(() => {
             filename === "next.webp" ? "/mapsets/backgrounds/next.webp" : "/mapsets/backgrounds/current.webp",
         );
     authMock.mockReset().mockResolvedValue({ user: { banchoId: userId } });
-    lobbyMatch.matchId = "match-1";
-    lobbyMatch.startAt = Date.parse("2026-01-01T00:00:05.000Z");
-    lobbyMatch.runId = null;
-    lobbyMatch.finished = false;
-    joinLobbyMatchMock.mockClear();
-    getOrCreateLobbyRoundMock.mockClear();
-    syncLobbyRunMock.mockClear();
     redisSetMock.mockClear();
     setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
 });
@@ -459,6 +448,7 @@ describe("game server lifecycle", () => {
     });
 
     test("shares the lobby's first-round start time and resumes the active run", async () => {
+        const lobby = await seedPlayingLobby();
         setSystemTime(new Date("2026-01-01T00:00:10.000Z"));
 
         const first = await startGameForUser(userId, GameMode.Background, "classic", "room123");
@@ -475,12 +465,46 @@ describe("game server lifecycle", () => {
         expect(run.roundStartedAt).toBe(sharedStartedAt);
         expect(run.ranked).toBe(true);
         expect(run.lobby).toEqual({ code: "ROOM123", matchId: "match-1", battleRoyale: false });
-        expect(getOrCreateLobbyRoundMock.mock.calls.map(([lobby, round]) => [lobby?.matchId, round])).toEqual([["match-1", 1]]);
-        expect(syncLobbyRunMock.mock.calls.map(([, update]) => update.type)).toEqual(["started"]);
-        expect(lobbyMatch.runId).toBe(first.sessionId);
+        expect((await readMultiplayerLobby(lobby.code))?.players[0]?.scoreSessionId).toBe(first.sessionId);
+    });
+
+    test("shares a different map in round two of a two-player Classic lobby", async () => {
+        const otherUserId = userId + 1;
+        const lobby = await seedPlayingLobby([userId, otherUserId]);
+        const pool = [mapset(1, answer, "current"), mapset(2, "Next Map", "next")];
+        pickRandomMapsetMock.mockImplementation(
+            async (_gameMode, excludedIds) => pool.find((candidate) => !excludedIds.includes(candidate.mapset_id)) ?? null,
+        );
+
+        setSystemTime(new Date("2026-01-01T00:00:10.000Z"));
+        const first = await startGameForUser(userId, lobby.gameMode, lobby.variant, lobby.code);
+        const second = await startGameForUser(otherUserId, lobby.gameMode, lobby.variant, lobby.code);
+        const firstReveal = await applyGameRoundForUser(userId, first.sessionId, { type: "skip" });
+        const secondReveal = await applyGameRoundForUser(otherUserId, second.sessionId, { type: "skip" });
+        expect(firstReveal.currentBeatmap.mapsetId).toBe(1);
+        expect(secondReveal.currentBeatmap.mapsetId).toBe(1);
+
+        // Simulate a player run saved with an eager preview.
+        const secondRun = storedRun(second.sessionId);
+        putRun({ ...secondRun, next: secondRun.current });
+
+        await markMultiplayerRoundReady(lobby.code, userId, 1, lobby.matchId);
+        await expect(applyGameRoundForUser(userId, first.sessionId, { type: "advance" })).rejects.toThrow("Waiting for other players");
+        const picksBeforeEveryoneWasReady = pickRandomMapsetMock.mock.calls.length;
+        await markMultiplayerRoundReady(lobby.code, otherUserId, 1, lobby.matchId);
+
+        const firstNext = await applyGameRoundForUser(userId, first.sessionId, { type: "advance" });
+        const secondNext = await applyGameRoundForUser(otherUserId, second.sessionId, { type: "advance" });
+        expect(firstNext.rounds.current).toBe(2);
+        expect(secondNext.rounds.current).toBe(2);
+        expect(firstNext.currentBeatmap.imageUrl).toBe("/mapsets/backgrounds/next.webp");
+        expect(secondNext.currentBeatmap.imageUrl).toBe(firstNext.currentBeatmap.imageUrl);
+        expect(picksBeforeEveryoneWasReady).toBe(1);
+        expect(pickRandomMapsetMock).toHaveBeenCalledTimes(2);
     });
 
     test("rejects a run from a previous multiplayer match", async () => {
+        await seedPlayingLobby();
         putRun(makeRun({ lobby: { code: "ROOM123", matchId: "old-match", battleRoyale: false } }));
 
         await expect(resumeGameAction(sessionId)).rejects.toThrow("Game session belongs to a previous match");
@@ -494,7 +518,7 @@ describe("game server lifecycle", () => {
 
         const answered = await applyGameRoundAction(sessionId, { type: "guess", guess: answer });
         expect(answered.lastGuess?.correct).toBe(true);
-        expect(pickRandomMapsetMock).not.toHaveBeenCalled();
+        expect(pickRandomMapsetMock.mock.calls.map(([, excludedIds]) => excludedIds)).toEqual([[1]]);
         expect(storedRun()).toMatchObject({ answered: true, round: 1 });
 
         getMediaUrlMock.mockRejectedValueOnce(new MediaUnavailableError());
@@ -550,6 +574,34 @@ describe("game server lifecycle", () => {
         expect(pickRandomMapsetMock.mock.calls[0]?.[1]).toEqual([1]);
     });
 
+    test("picks the next classic map after the answer and excludes the current one", async () => {
+        // The picker takes the first pool item that is not excluded, so a pick made before the current map is in
+        // the history would repeat it.
+        const pool = [mapset(1, answer, "current"), mapset(2, "Next Map", "next")];
+        pickRandomMapsetMock.mockImplementation(async (_gameMode: GameMode, excludedIds: number[]) => {
+            void _gameMode;
+            return pool.find((candidate) => !excludedIds.includes(candidate.mapset_id)) ?? null;
+        });
+
+        const started = await startGameAction(GameMode.Background, "classic");
+        expect(storedRun(started.sessionId).current.item).toMatchObject({ type: "mapset", mapset: { mapset_id: 1 } });
+        expect(storedRun(started.sessionId).next).toBeUndefined();
+
+        const revealed = await applyGameRoundAction(started.sessionId, { type: "guess", guess: answer });
+        expect(pickRandomMapsetMock.mock.calls.at(-1)?.[1]).toEqual([1]);
+        expect(storedRun(started.sessionId).next?.item).toMatchObject({ type: "mapset", mapset: { mapset_id: 2 } });
+        expect(revealed.nextMedia).toBe("/mapsets/backgrounds/next.webp");
+
+        const resumed = await resumeGameAction(started.sessionId);
+        expect(resumed.nextMedia).toBe("/mapsets/backgrounds/next.webp");
+        expect(pickRandomMapsetMock).toHaveBeenCalledTimes(2);
+
+        const next = await applyGameRoundAction(started.sessionId, { type: "advance" });
+        expect(next.rounds.current).toBe(2);
+        expect(storedRun(started.sessionId).current.item).toMatchObject({ type: "mapset", mapset: { mapset_id: 2 } });
+        expect(pickRandomMapsetMock).toHaveBeenCalledTimes(2);
+    });
+
     test("counts only the first difficulty sample from a user for an item", async () => {
         contentStatContributionCreateManyMock.mockResolvedValueOnce({ count: 0 });
         putRun(makeRun({ variant: "survival" }));
@@ -572,7 +624,8 @@ describe("game server lifecycle", () => {
             ],
             skipDuplicates: true,
         });
-        expect(contentStatFindUniqueMock).not.toHaveBeenCalled();
+        // The reveal pick samples the next item's difficulty once; the save still skips this user's sample.
+        expect(contentStatFindUniqueMock).toHaveBeenCalledTimes(1);
         expect(contentStatUpsertMock).not.toHaveBeenCalled();
     });
 

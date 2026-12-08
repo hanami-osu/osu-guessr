@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { Loader2 } from "lucide-react";
 
 import { GameClient } from "@/lib/game/client";
 import {
@@ -10,6 +11,7 @@ import {
     AUTO_ADVANCE_DELAY_MS,
     type GameVariant,
     getGameRoundLimit,
+    getRoundTime,
     isContinuousVariant,
 } from "@/lib/game/config";
 
@@ -62,10 +64,16 @@ export default function GameScreen({
     const [gameState, setGameState] = useState<GameState | null>(null);
     const [guess, setGuess] = useState("");
     const [isLoading, setIsLoading] = useState(true);
+    const loadingLabel = useMemo(() => {
+        if (!isLoading) return undefined;
+        const lines = t.game.status.loadingLines;
+        return lines[Math.floor(Math.random() * lines.length)];
+    }, [isLoading, t]);
     const [countdown, setCountdown] = useState<number>(AUTO_ADVANCE_DELAY_MS / 1000);
     const [isReportDialogOpen, setIsReportDialogOpen] = useState(false);
     const [startupError, setStartupError] = useState<string | null>(null);
     const [actionError, setActionError] = useState<string | null>(null);
+    const [advancing, setAdvancing] = useState(false);
 
     const gameClient = useRef<GameClient | null>(null);
     const navigatingToResults = useRef(false);
@@ -241,7 +249,12 @@ export default function GameScreen({
         }
 
         return handleAction(async () => {
-            await gameClient.current!.goNextRound();
+            setAdvancing(true);
+            try {
+                await gameClient.current!.goNextRound();
+            } finally {
+                setAdvancing(false);
+            }
             setGuess("");
             setCountdown(AUTO_ADVANCE_DELAY_MS / 1000);
         });
@@ -326,8 +339,28 @@ export default function GameScreen({
 
     if (!gameState)
         return (
-            <div className="page-container relative min-h-[420px]">
-                <LoadingScreen />
+            <div className="game-container py-4 md:py-6">
+                <GameHeader
+                    streak={0}
+                    points={0}
+                    timeLeft={getRoundTime(gameRunType)}
+                    currentRound={1}
+                    totalRounds={getGameRoundLimit(gameRunType, gameVariant)}
+                    mode={gameMode}
+                    gameVariant={gameVariant}
+                    gameRunType={gameRunType}
+                    maxStreak={0}
+                    mistakes={0}
+                    timerDuration={undefined}
+                    gameOver={false}
+                    battleRoyale={lobbyRound.lobby?.battleRoyale}
+                />
+                <div className="relative mt-4 min-w-0 bg-muted/30">
+                    <div className="flex aspect-video max-h-[52dvh] w-full flex-col items-center justify-center gap-2">
+                        <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
+                        <p className="text-sm text-muted-foreground">{t.game.media.imageLoading}</p>
+                    </div>
+                </div>
             </div>
         );
 
@@ -353,7 +386,13 @@ export default function GameScreen({
             >
                 <div className="relative min-w-0 bg-muted/30" {...pauseHandlers}>
                     <GameMedia
-                        mediaUrl={gameMode === GameMode.Audio ? gameState.currentBeatmap.audioUrl! : gameState.currentBeatmap.imageUrl!}
+                        mediaUrl={
+                            advancing
+                                ? undefined
+                                : gameMode === GameMode.Audio
+                                  ? gameState.currentBeatmap.audioUrl
+                                  : gameState.currentBeatmap.imageUrl
+                        }
                         isRevealed={revealed}
                         result={resultVisible ? gameState.lastGuess : undefined}
                         songInfo={gameState.currentBeatmap}
@@ -381,7 +420,7 @@ export default function GameScreen({
                         onGuess={handleGuess}
                         onSkip={handleSkip}
                         onNextRound={handleNextRound}
-                        loadingLabel={isLoading ? (isFinalRound ? t.common.loading : t.game.status.loading) : undefined}
+                        loadingLabel={loadingLabel}
                         nextRoundLabel={lobbyRound.nextRoundLabel(countdown)}
                         gameClient={gameClient.current!}
                     />

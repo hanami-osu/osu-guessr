@@ -331,7 +331,8 @@
             },
             "actions": {
                 "startGame": "Rozpocznij Grę",
-                "backToHome": "Wróć na Stronę Główną"
+                "backToHome": "Wróć na Stronę Główną",
+                "preparing": "Przygotowywanie gry..."
             },
             "variantLabel": "Wariant gry",
             "modeLabel": "Tryb gry wyzwania dnia"
@@ -349,7 +350,15 @@
         "status": {
             "loading": "Ładowanie następnej rundy...",
             "waitingForPlayers": "Oczekiwanie na graczy ({submitted}/{total})",
-            "readyPlayers": "{ready}/{total} gotowych"
+            "readyPlayers": "{ready}/{total} gotowych",
+            "loadingLines": [
+                "Wypolerujemy dźwięki trafień...",
+                "Rozplątujemy koła podejścia...",
+                "Sprawdzamy status ranked...",
+                "Ładujemy twoje combo...",
+                "Kręcimy spinnerem...",
+                "Ocena twojej celności..."
+            ]
         },
         "input": {
             "placeholder": "Tytuł piosenki...",
@@ -506,7 +515,9 @@
             "viewSkin": "Zobacz skin",
             "unknown": "Nieznane",
             "backgroundAlt": "Tło beatmapy",
-            "skinAlt": "Zrzut ekranu skina"
+            "skinAlt": "Zrzut ekranu skina",
+            "imageLoading": "Ładowanie obrazu",
+            "imageFailed": "Nie udało się załadować obrazu"
         },
         "daily": {
             "checkingStatus": "Sprawdzanie dzisiejszego wyzwania...",

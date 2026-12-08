@@ -265,7 +265,8 @@
             },
             "actions": {
                 "startGame": "Oyunu Başlat",
-                "backToHome": "Ana Sayfaya Dön"
+                "backToHome": "Ana Sayfaya Dön",
+                "preparing": "Oyun hazırlanıyor..."
             },
             "variantLabel": "Oyun varyantı",
             "modeLabel": "Günlük oyun modu"
@@ -285,7 +286,15 @@
         "status": {
             "loading": "Sonraki tur yükleniyor...",
             "waitingForPlayers": "Oyuncular bekleniyor ({submitted}/{total})",
-            "readyPlayers": "{ready}/{total} hazır"
+            "readyPlayers": "{ready}/{total} hazır",
+            "loadingLines": [
+                "Hit seslerini parlatıyoruz...",
+                "Approach circle'ları çözüyoruz...",
+                "Ranked durumunu kontrol ediyoruz...",
+                "Combolarını şarj ediyoruz...",
+                "Spinner'ı çeviriyoruz...",
+                "İsabetini puanlıyoruz..."
+            ]
         },
         "modes": {
             "classic": {
@@ -440,7 +449,9 @@
             "viewSkin": "Skin'i Görüntüle",
             "unknown": "Bilinmiyor",
             "backgroundAlt": "Beatmap arka planı",
-            "skinAlt": "Skin ekran görüntüsü"
+            "skinAlt": "Skin ekran görüntüsü",
+            "imageLoading": "Görsel yükleniyor",
+            "imageFailed": "Görsel yüklenemedi"
         },
         "daily": {
             "checkingStatus": "Bugünün meydan okuması kontrol ediliyor...",

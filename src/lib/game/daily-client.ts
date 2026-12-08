@@ -33,25 +33,82 @@ export function writeGuestDailyAttempt(gameMode: GameMode, attempt: GuestDailyAt
     }
 }
 
+// Unreferenced media elements can be garbage collected mid-download, which cancels the fetch on slow links.
+const preloadingMedia = new Set<HTMLImageElement | HTMLAudioElement>();
+const pendingPreloads = new Map<string, Preload>();
+
+interface Preload {
+    /** Resolves when the download finishes and rejects when it fails. */
+    promise: Promise<void>;
+    /** Gives up on a stalled download so the next call for this URL starts a fresh request. */
+    cancel: () => void;
+}
+
+/** Shares one in-flight download per URL so repeated preload calls reuse the same request. */
+function preloadUrl(url: string, audio: boolean): Preload {
+    const inFlight = pendingPreloads.get(url);
+    if (inFlight) return inFlight;
+
+    let media: HTMLImageElement | HTMLAudioElement;
+    const detach = () => {
+        media.onload = null;
+        media.onerror = null;
+        media.oncanplaythrough = null;
+        preloadingMedia.delete(media);
+    };
+    const promise = new Promise<void>((resolve, reject) => {
+        if (audio) {
+            media = document.createElement("audio");
+            preloadingMedia.add(media);
+            media.preload = "auto";
+            media.oncanplaythrough = () => {
+                detach();
+                resolve();
+            };
+            media.onerror = () => {
+                detach();
+                reject(new Error("Daily audio could not be loaded"));
+            };
+            media.src = url;
+            media.load();
+        } else {
+            media = new Image();
+            preloadingMedia.add(media);
+            media.fetchPriority = "low";
+            media.onload = () => {
+                detach();
+                resolve();
+            };
+            media.onerror = () => {
+                detach();
+                reject(new Error("Daily image could not be loaded"));
+            };
+            media.src = url;
+        }
+    });
+
+    const entry: Preload = {
+        promise,
+        // A stalled download never fires its handlers; drop the element and the entry so a retry starts fresh.
+        cancel: () => {
+            detach();
+            media.src = "";
+            if (pendingPreloads.get(url) === entry) pendingPreloads.delete(url);
+        },
+    };
+    pendingPreloads.set(url, entry);
+    const forget = () => {
+        if (pendingPreloads.get(url) === entry) pendingPreloads.delete(url);
+    };
+    void promise.then(forget, forget);
+    return entry;
+}
+
 export async function preloadDailyMedia(urls: string[], audio: boolean): Promise<void> {
-    await Promise.all(
-        urls.map(
-            (url) =>
-                new Promise<void>((resolve, reject) => {
-                    if (audio) {
-                        const media = document.createElement("audio");
-                        media.preload = "auto";
-                        media.oncanplaythrough = () => resolve();
-                        media.onerror = () => reject(new Error("Daily audio could not be loaded"));
-                        media.src = url;
-                        media.load();
-                    } else {
-                        const media = new Image();
-                        media.onload = () => resolve();
-                        media.onerror = () => reject(new Error("Daily image could not be loaded"));
-                        media.src = url;
-                    }
-                }),
-        ),
-    );
+    await Promise.all(urls.map((url) => preloadUrl(url, audio).promise));
+}
+
+/** Gives up on a stalled preload so the next call for the same URL creates a new request. */
+export function cancelPreload(url: string): void {
+    pendingPreloads.get(url)?.cancel();
 }

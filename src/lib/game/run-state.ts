@@ -59,6 +59,8 @@ export interface GameRun {
 
     round: number;
     current: LoadedItem;
+    /** The next round's item, picked when the current one is answered so its media can be preloaded. */
+    next?: LoadedItem;
     roundStartedAt: string;
     answered: boolean;
     history: PersistedGameRound[];

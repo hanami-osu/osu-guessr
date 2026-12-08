@@ -28,7 +28,7 @@ import {
     sessionExpiredError,
     startRun,
 } from "./run-lifecycle";
-import { readRun, withRunLock, writeRun, type GameRun, type LoadedItem } from "./run-state";
+import { readRun, withRunLock, writeRun, type GameRun } from "./run-state";
 import type { GameRoundAction, GameState } from "./types";
 
 const GUESS_SIMILARITY = 0.5;
@@ -56,13 +56,14 @@ async function loadDailyMedia(run: GameRun): Promise<string[]> {
     );
 }
 
-function presentGame(run: GameRun, media: string | undefined): GameState {
+function presentGame(run: GameRun, media: string | undefined, nextMedia?: string): GameState {
     const answered = answeredRound(run);
     const item = run.current.item;
     const over = run.status !== "active";
     return {
         sessionId: run.id,
         pp: run.pp ?? undefined,
+        nextMedia,
         currentBeatmap: {
             imageUrl: run.gameMode === GameMode.Audio ? undefined : media,
             audioUrl: run.gameMode === GameMode.Audio ? media : undefined,
@@ -95,6 +96,16 @@ function presentGame(run: GameRun, media: string | undefined): GameState {
 
 async function reloadRun(run: GameRun): Promise<GameRun> {
     return (await readRun(run.id)) ?? run;
+}
+
+/**
+ * Picks the next round's item with the answered round in the history and saves it once; resume and advance reuse it.
+ * Classic excludes every played item, and survival and death exclude only correct ones, because this runs after the
+ * current answer is recorded.
+ */
+async function pickNextRound(run: GameRun): Promise<GameRun> {
+    const next = await loadRoundItem(run, run.round + 1).catch(() => null);
+    return next ? { ...run, next } : run;
 }
 
 export async function startGameForUser(
@@ -158,12 +169,20 @@ async function answerGuessRound(run: GameRun, action: Exclude<GameRoundAction, {
         timing,
     );
     const failed = isOutOfLives(answered);
-    await writeRun(answered);
-    await syncLobbyRun(answered, { type: "answered", guess: answeredRound(answered)!.submitted_guess, finished: failed });
+    // Solo runs pick at reveal. Lobbies pick a shared item once everyone is ready to advance.
+    const revealed = failed || run.lobby || run.daily || run.round >= roundLimit(run) ? answered : await pickNextRound(answered);
+    await writeRun(revealed);
+    await syncLobbyRun(revealed, { type: "answered", guess: answeredRound(revealed)!.submitted_guess, finished: failed });
 
-    if (!failed) return presentGame(answered, await roundMedia(answered));
+    // Keep the saved next round's media URL on the reveal so the client can preload it before advancing.
+    const nextMedia =
+        !revealed.lobby && revealed.next && revealed.status === "active"
+            ? await loadItemMedia(revealed.gameMode, revealed.next.item, revealed.id).catch(() => undefined)
+            : undefined;
+
+    if (!failed) return presentGame(revealed, await roundMedia(revealed), nextMedia);
     await finishRun(run.id, run.userId, "failed");
-    return presentGame(await reloadRun(answered), await roundMedia(answered));
+    return presentGame(await reloadRun(revealed), await roundMedia(revealed), nextMedia);
 }
 
 async function advanceGuessRun(run: GameRun): Promise<GameState> {
@@ -176,17 +195,29 @@ async function advanceGuessRun(run: GameRun): Promise<GameState> {
     }
     if (run.round >= roundLimit(run)) throw new UserFacingError("Game is complete");
 
-    let next: LoadedItem;
-    try {
-        next = await loadRoundItem(run, run.round + 1);
-    } catch (error) {
-        if (!isContinuousVariant(run.variant) || !isNoGameContentError(error)) throw error;
-        await finishRun(run.id, run.userId, "content_exhausted");
-        return presentGame(await reloadRun(run), await roundMedia(run));
+    let next = run.lobby ? undefined : run.next;
+    if (!next) {
+        try {
+            next = await loadRoundItem(run, run.round + 1);
+        } catch (error) {
+            if (!isContinuousVariant(run.variant) || !isNoGameContentError(error)) throw error;
+            await finishRun(run.id, run.userId, "content_exhausted");
+            return presentGame(await reloadRun(run), await roundMedia(run));
+        }
     }
     // Loading the media before saving means a missing file leaves the run on its revealed round, ready to retry.
-    const media = run.daily ? undefined : await loadItemMedia(run.gameMode, next.item, run.id);
-    return presentGame(await advanceRun(run, next), media);
+    let media: string | undefined;
+    if (!run.daily) {
+        try {
+            media = await loadItemMedia(run.gameMode, next.item, run.id);
+        } catch (error) {
+            // Drop a broken preview so the retry picks fresh content instead of failing on the same file.
+            if (!run.lobby && run.next) await writeRun({ ...run, next: undefined });
+            throw error;
+        }
+    }
+    const advanced = await advanceRun({ ...run, next: undefined }, next);
+    return presentGame(advanced, media);
 }
 
 export async function resumeGameForUser(userId: number, sessionId: string, includeDailyMedia = true): Promise<GameState> {
@@ -203,7 +234,11 @@ export async function resumeGameForUser(userId: number, sessionId: string, inclu
     }
 
     const dailyMedia = includeDailyMedia && run.daily && run.status === "active" ? await loadDailyMedia(run) : undefined;
-    return { ...presentGame(run, await roundMedia(run)), dailyMedia };
+    const nextMedia =
+        !run.lobby && run.next && run.status === "active"
+            ? await loadItemMedia(run.gameMode, run.next.item, run.id).catch(() => undefined)
+            : undefined;
+    return { ...presentGame(run, await roundMedia(run), nextMedia), dailyMedia };
 }
 
 /** Starts a daily's clock once the client has preloaded its media. Later calls change nothing. */
