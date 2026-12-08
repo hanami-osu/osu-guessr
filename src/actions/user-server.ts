@@ -1,5 +1,6 @@
 "use server";
 
+import { unstable_cache } from "next/cache";
 import { GAME_VARIANTS, type GameVariant, GameMode } from "@/lib/game/config";
 import type {
     Game,
@@ -689,43 +690,58 @@ export interface SupporterListEntry {
 }
 
 /** Everyone with the supporter badge, oldest first, for the homepage list. */
-export async function getSupportersAction(): Promise<SupporterListEntry[]> {
-    const badges = await prisma.userBadge.findMany({
-        where: { badgeName: SUPPORTER_BADGE },
-        orderBy: { assignedAt: "asc" },
-        select: { userId: true },
-    });
-    if (badges.length === 0) return [];
+const cachedSupporters = unstable_cache(
+    async (): Promise<SupporterListEntry[]> => {
+        const badges = await prisma.userBadge.findMany({
+            where: { badgeName: SUPPORTER_BADGE },
+            orderBy: { assignedAt: "asc" },
+            select: { userId: true },
+        });
+        if (badges.length === 0) return [];
 
-    const users = await prisma.user.findMany({
-        where: { banchoId: { in: badges.map((badge) => badge.userId) }, ...visibleUserWhere },
-        select: { banchoId: true, username: true, avatarUrl: true },
-    });
-    const byId = new Map(users.map((user) => [user.banchoId, user]));
-    return badges.flatMap((badge) => {
-        const user = byId.get(badge.userId);
-        return user ? [{ bancho_id: user.banchoId, username: user.username, avatar_url: user.avatarUrl }] : [];
-    });
+        const users = await prisma.user.findMany({
+            where: { banchoId: { in: badges.map((badge) => badge.userId) }, ...visibleUserWhere },
+            select: { banchoId: true, username: true, avatarUrl: true },
+        });
+        const byId = new Map(users.map((user) => [user.banchoId, user]));
+        return badges.flatMap((badge) => {
+            const user = byId.get(badge.userId);
+            return user ? [{ bancho_id: user.banchoId, username: user.username, avatar_url: user.avatarUrl }] : [];
+        });
+    },
+    ["supporters"],
+    { revalidate: 300 },
+);
+
+export async function getSupportersAction(): Promise<SupporterListEntry[]> {
+    return cachedSupporters();
 }
 
-export async function getHighestStatsAction(variant: GameVariant = "classic"): Promise<HighestStats> {
-    const validatedVariant = gameVariantSchema.parse(variant);
-    const competitiveWhere = {
-        variant: validatedVariant,
-        rulesetVersion: CURRENT_RULESET_VERSION,
-        ppVersion: CURRENT_PP_VERSION,
-        ranked: true,
-    } as const;
-    const [totalUsers, totalGames, maxima] = await Promise.all([
-        prisma.user.count({ where: visibleUserWhere }),
-        prisma.game.count({ where: { variant: validatedVariant, ranked: true } }),
-        prisma.game.aggregate({ where: competitiveWhere, _max: { points: true, streak: true, pp: true } }),
-    ]);
+const cachedHighestStats = unstable_cache(
+    async (variant: GameVariant): Promise<HighestStats> => {
+        const competitiveWhere = {
+            variant,
+            rulesetVersion: CURRENT_RULESET_VERSION,
+            ppVersion: CURRENT_PP_VERSION,
+            ranked: true,
+        } as const;
+        const [totalUsers, totalGames, maxima] = await Promise.all([
+            prisma.user.count({ where: visibleUserWhere }),
+            prisma.game.count({ where: { variant, ranked: true } }),
+            prisma.game.aggregate({ where: competitiveWhere, _max: { points: true, streak: true, pp: true } }),
+        ]);
 
-    return {
-        total_users: totalUsers,
-        total_games: totalGames,
-        highest_points: maxima._max.points ?? 0,
-        highest_run_pp: Number(maxima._max.pp ?? 0),
-    };
+        return {
+            total_users: totalUsers,
+            total_games: totalGames,
+            highest_points: maxima._max.points ?? 0,
+            highest_run_pp: Number(maxima._max.pp ?? 0),
+        };
+    },
+    ["highest-stats"],
+    { revalidate: 60 },
+);
+
+export async function getHighestStatsAction(variant: GameVariant = "classic"): Promise<HighestStats> {
+    return cachedHighestStats(gameVariantSchema.parse(variant));
 }
