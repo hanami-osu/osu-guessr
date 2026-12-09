@@ -1,18 +1,16 @@
 import Image from "next/image";
-import { cookies } from "next/headers";
-import { getTranslations, isLocale } from "@/lib/i18n/translations";
+import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import type { SupporterListEntry } from "@/actions/user-server";
 import { SupportPageLink } from "@/components/SupportDialogWrapper";
 
 export async function SupportersSection({ supporters }: { supporters: SupporterListEntry[] }) {
-    const localeCookie = (await cookies()).get("locale")?.value;
-    const t = getTranslations(isLocale(localeCookie) ? localeCookie : "en");
+    const t = await getTranslations();
 
     return (
         <section className="page-container pb-12">
             <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="font-display text-lg font-semibold tracking-tight">{t.home.supporters.title}</h2>
+                <h2 className="font-display text-lg font-semibold tracking-tight">{t("home.supporters.title")}</h2>
                 <SupportPageLink />
             </div>
 
@@ -39,7 +37,7 @@ export async function SupportersSection({ supporters }: { supporters: SupporterL
                 </ul>
             ) : (
                 <div className="text-center text-foreground/70">
-                    <p>{t.home.supporters.beFirst}</p>
+                    <p>{t("home.supporters.beFirst")}</p>
                 </div>
             )}
         </section>

@@ -1,16 +1,16 @@
 # Translating osu!guessr
 
-Translations live in `src/messages/`, with one JSON file per language (e.g., `en.json` for English).
+Translations live in `src/messages/`, with one TypeScript module per language. `en.ts` is the source of truth and defines the `Messages` type; every other language is typed as `PartialMessages`, so untranslated keys fall back to English.
 
 ## Adding a New Language
 
-1. Create a new file in `src/messages/` named `[language-code].json`
-    - Use the standard two-letter language code (e.g., `fr.json` for French)
-    - Copy the content from `en.json` as a starting point
+1. Create a new file in `src/messages/` named `[language-code].ts`
+    - Use the standard two-letter language code (e.g., `fr.ts` for French)
+    - Start from a copy of `en.ts`, remove the `Messages` and `PartialMessages` type exports, and keep the `PartialMessages` import so missing keys are allowed
 
-2. Import the file and add its code and display name to `languages` in `src/lib/translations.ts`.
+2. Add its code and display name to `languages` in `src/i18n/locales.ts`.
 
-3. Maintain the same structure as the English file, changing only text values.
+3. Maintain the same structure as the English file, changing only text values. The admin Translations section reports missing and extra keys per language.
 
 ## Translation Guidelines
 

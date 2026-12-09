@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 
 export default function LoadingScreen() {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const [line] = useState(() => {
-        const lines = t.game.status.loadingLines;
+        const lines = t.raw("game.status.loadingLines");
         return lines[Math.floor(Math.random() * lines.length)];
     });
 

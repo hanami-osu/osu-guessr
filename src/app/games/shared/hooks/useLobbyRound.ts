@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { liveBattleRoyaleRound } from "@/lib/multiplayer/battle-royale";
 import { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
 
@@ -28,7 +28,7 @@ interface LobbyRoundOptions {
  * moves on. Outside a lobby nothing waits.
  */
 export function useLobbyRound({ lobbyCode, round, answered: answeredLocally, resultReceived, runOver, failed }: LobbyRoundOptions) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const router = useRouter();
     const socket = useMultiplayerSocket(lobbyCode, round);
     const { lobby, userId, roundState, sendReady } = socket;
@@ -59,20 +59,16 @@ export function useLobbyRound({ lobbyCode, round, answered: answeredLocally, res
     }, [eliminated, inLobby, round, roundState, runOver, sendReady]);
 
     const nextRoundLabel = (countdownSeconds: number): string => {
-        if (eliminated && runOver) return lobby?.status === "finished" ? t.game.actions.viewResults : t.game.actions.playAlong;
+        if (eliminated && runOver) return lobby?.status === "finished" ? t("game.actions.viewResults") : t("game.actions.playAlong");
         if (waitingForGuesses) {
-            return t.game.status.waitingForPlayers
-                .replace("{submitted}", String(roundState?.submittedCount ?? 0))
-                .replace("{total}", String(participants));
+            return t("game.status.waitingForPlayers", { submitted: String(roundState?.submittedCount ?? 0), total: String(participants) });
         }
-        const action = runOver ? t.game.actions.viewResults : t.game.actions.nextRound;
+        const action = runOver ? t("game.actions.viewResults") : t("game.actions.nextRound");
         if (inLobby && answered) {
-            const ready = t.game.status.readyPlayers
-                .replace("{ready}", String(roundState?.readyCount ?? 0))
-                .replace("{total}", String(participants));
+            const ready = t("game.status.readyPlayers", { ready: String(roundState?.readyCount ?? 0), total: String(participants) });
             return `${action} · ${ready}`;
         }
-        return runOver ? action : t.game.actions.nextRoundTime.replace("{seconds}", String(countdownSeconds));
+        return runOver ? action : t("game.actions.nextRoundTime", { seconds: String(countdownSeconds) });
     };
 
     return {

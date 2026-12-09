@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createMultiplayerSocketTokenAction } from "@/actions/multiplayer-server";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { ActionError, serverMessage, unwrap } from "@/lib/action-result";
-import type { Translations } from "@/lib/i18n/translations";
+import type { Messages } from "next-intl";
 import type { MultiplayerLobby, MultiplayerRoundState } from "./multiplayer";
 import {
     parseMultiplayerMessage,
@@ -21,7 +21,7 @@ type ErrorEvent = { type: "error"; message: string };
 type SocketEvent = LobbyEvent | DeletedEvent | PresenceEvent | ErrorEvent | MultiplayerRpcResult | MultiplayerRpcError;
 
 /** A connection problem the client words in its reader's language; anything the server said is shown as sent. */
-type SocketError = { problem: keyof Translations["multiplayer"]["connection"] } | { message: string };
+type SocketError = { problem: keyof Messages["multiplayer"]["connection"] } | { message: string };
 
 type PendingRequest = {
     message: string;
@@ -54,7 +54,7 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
     const [userId, setUserId] = useState<number | null>(null);
     const [connected, setConnected] = useState(false);
     const [presenceUserIds, setPresenceUserIds] = useState<Set<number> | null>(null);
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const [error, setError] = useState<SocketError | null>(null);
     const [unavailable, setUnavailable] = useState(false);
     const socketRef = useRef<WebSocket | null>(null);
@@ -224,7 +224,7 @@ export function useMultiplayerSocket(code?: string, round?: number, enabled: boo
         presenceUserIds,
         roundState,
         getRoundState: getSocketRoundState,
-        error: error && ("message" in error ? error.message : t.multiplayer.connection[error.problem]),
+        error: error && ("message" in error ? error.message : t(`multiplayer.connection.${error.problem}`)),
         unavailable,
         request,
         sendReady,

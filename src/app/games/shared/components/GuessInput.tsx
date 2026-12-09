@@ -2,7 +2,7 @@ import GameActionButton from "./GameActionButton";
 import { useState, useCallback, useEffect, useId, useRef } from "react";
 import { GameMode, type GameVariant, isOnLastLife } from "@/lib/game/config";
 import type { GameClient } from "@/lib/game/client";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { createLatestRequestGate } from "@/lib/latest-request";
 
 interface GuessInputProps {
@@ -38,17 +38,17 @@ export default function GuessInput({
     loadingLabel,
     gameClient,
 }: GuessInputProps) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const getSuggestions = useCallback((query: string) => gameClient.getSuggestions(query), [gameClient]);
     if (isRevealed) {
         return (
             <div className="motion-fade-up">
-                <h2 className="mb-3 text-base font-semibold tracking-tight lg:text-lg">{t.game.input.yourGuess}</h2>
+                <h2 className="mb-3 text-base font-semibold tracking-tight lg:text-lg">{t("game.input.yourGuess")}</h2>
                 <input
                     type="text"
                     value={revealedGuess}
                     readOnly
-                    aria-label={t.game.input.yourGuess}
+                    aria-label={t("game.input.yourGuess")}
                     className="w-full rounded-md border border-border bg-muted/30 px-3 py-3 text-base text-foreground outline-none lg:py-3.5 lg:text-lg"
                 />
                 <div className="mt-3">
@@ -68,7 +68,7 @@ export default function GuessInput({
             isBusy={isBusy}
             onGuess={onGuess}
             onSkip={onSkip}
-            skipLabel={isOnLastLife(gameVariant, mistakes) ? t.game.input.giveUp : t.game.input.skip}
+            skipLabel={isOnLastLife(gameVariant, mistakes) ? t("game.input.giveUp") : t("game.input.skip")}
             getSuggestions={getSuggestions}
         />
     );
@@ -88,7 +88,7 @@ export function GuessEntry({
     skipLabel?: string;
     getSuggestions: (query: string) => Promise<string[]>;
 }) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const [suggestions, setSuggestions] = useState<string[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const [selectedIndex, setSelectedIndex] = useState(-1);
@@ -130,7 +130,7 @@ export function GuessEntry({
                         setSuggestions(newSuggestions);
                         setShowSuggestions(newSuggestions.length > 0);
                         setSelectedIndex(newSuggestions.length > 0 ? 0 : -1);
-                        setAnnouncement(t.game.input.suggestionsAvailable.replace("{count}", newSuggestions.length.toString()));
+                        setAnnouncement(t("game.input.suggestionsAvailable", { count: newSuggestions.length.toString() }));
                     }
                 } catch (error) {
                     if (request.isCurrent()) {
@@ -150,7 +150,7 @@ export function GuessEntry({
             }
             request.cancel();
         };
-    }, [guess, getSuggestions, isBusy, t.game.input.suggestionsAvailable]);
+    }, [guess, getSuggestions, isBusy, t("game.input.suggestionsAvailable")]);
 
     useEffect(() => {
         setSuggestions([]);
@@ -169,9 +169,9 @@ export function GuessEntry({
 
     useEffect(() => {
         if (showSuggestions && selectedIndex >= 0 && suggestions[selectedIndex]) {
-            setAnnouncement(t.game.input.suggestionSelected.replace("{suggestion}", suggestions[selectedIndex]));
+            setAnnouncement(t("game.input.suggestionSelected", { suggestion: suggestions[selectedIndex] }));
         }
-    }, [selectedIndex, showSuggestions, suggestions, t.game.input.suggestionSelected]);
+    }, [selectedIndex, showSuggestions, suggestions, t("game.input.suggestionSelected")]);
 
     const handleSuggestionSelect = (suggestion: string) => {
         if (isBusy) return;
@@ -180,7 +180,7 @@ export function GuessEntry({
         setGuess(suggestion);
         setShowSuggestions(false);
         setSuggestions([]);
-        setAnnouncement(t.game.input.suggestionSelected.replace("{suggestion}", suggestion));
+        setAnnouncement(t("game.input.suggestionSelected", { suggestion: suggestion }));
         setTimeout(() => {
             isSelectingRef.current = false;
         }, 100);
@@ -229,7 +229,7 @@ export function GuessEntry({
 
     return (
         <div className={onSkip ? "motion-fade-up" : "motion-fade-up sm:grid sm:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-3"}>
-            <h2 className="col-span-full mb-3 text-base font-semibold tracking-tight lg:text-lg">{t.game.input.title}</h2>
+            <h2 className="col-span-full mb-3 text-base font-semibold tracking-tight lg:text-lg">{t("game.input.title")}</h2>
             <div className="relative">
                 <input
                     type="text"
@@ -247,10 +247,10 @@ export function GuessEntry({
                         });
                     }}
                     className="w-full rounded-md border border-border bg-background px-3 py-3 text-base text-foreground transition-[border-color,opacity] focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/25 disabled:opacity-60 lg:py-3.5 lg:text-lg"
-                    placeholder={gameMode === GameMode.Skin ? t.game.input.skinPlaceholder : t.game.input.placeholder}
+                    placeholder={gameMode === GameMode.Skin ? t("game.input.skinPlaceholder") : t("game.input.placeholder")}
                     disabled={isBusy}
                     role="combobox"
-                    aria-label={t.game.input.title}
+                    aria-label={t("game.input.title")}
                     aria-autocomplete="list"
                     aria-expanded={showSuggestions && suggestions.length > 0}
                     aria-controls={showSuggestions && suggestions.length > 0 ? listboxId : undefined}
@@ -261,7 +261,7 @@ export function GuessEntry({
                     <div
                         id={listboxId}
                         role="listbox"
-                        aria-label={t.game.input.suggestions}
+                        aria-label={t("game.input.suggestions")}
                         className={`motion-scale-in absolute z-50 w-full overflow-hidden border border-border/60 bg-background shadow-lg ${onSkip ? "mt-1 origin-top" : "bottom-full mb-1 origin-bottom"}`}
                     >
                         <div className="max-h-[min(240px,35dvh)] divide-y divide-border/40 overflow-y-auto backdrop-blur-sm">
@@ -294,7 +294,7 @@ export function GuessEntry({
             </span>
             <div className={onSkip ? "mt-3 flex gap-2" : "mt-3 flex gap-2 sm:mt-0 sm:min-w-28"}>
                 <GameActionButton className="flex-1" onClick={onGuess} disabled={!guess.trim() || isBusy}>
-                    {t.game.input.submit}
+                    {t("game.input.submit")}
                 </GameActionButton>
                 {onSkip && (
                     <GameActionButton intent="skip" onClick={onSkip} disabled={isBusy} className="flex-1">

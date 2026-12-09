@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, LogIn } from "lucide-react";
 import { signIn } from "next-auth/react";
 import Link from "next/link";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 
 export default function SignInPrompt({ redirectTo, required = true }: { redirectTo?: string; required?: boolean }) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
 
     return (
         <div className="page-container py-16 sm:py-24">
@@ -19,23 +19,23 @@ export default function SignInPrompt({ redirectTo, required = true }: { redirect
                         </div>
 
                         <h1 className="mt-5 font-display text-2xl font-semibold tracking-tight">
-                            {required ? t.errors.auth.required.title : t.components.header.nav.signIn}
+                            {required ? t("errors.auth.required.title") : t("components.header.nav.signIn")}
                         </h1>
-                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t.errors.auth.required.description}</p>
+                        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{t("errors.auth.required.description")}</p>
 
                         <Button size="lg" onClick={() => signIn("hanami", { redirectTo })} className="mt-6 w-full">
-                            {t.home.hero.signIn}
+                            {t("home.hero.signIn")}
                         </Button>
 
                         <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
-                            {t.errors.auth.required.notice}{" "}
+                            {t("errors.auth.required.notice")}{" "}
                             <a
                                 href="https://hanami.yorunoken.com/legal/terms"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="text-foreground/80 underline underline-offset-2 hover:text-foreground"
                             >
-                                {t.components.footer.tos}
+                                {t("components.footer.tos")}
                             </a>
                             {" · "}
                             <a
@@ -44,14 +44,14 @@ export default function SignInPrompt({ redirectTo, required = true }: { redirect
                                 rel="noopener noreferrer"
                                 className="text-foreground/80 underline underline-offset-2 hover:text-foreground"
                             >
-                                {t.components.footer.privacy}
+                                {t("components.footer.privacy")}
                             </a>
                         </p>
                     </div>
 
                     <div className="border-t border-border bg-muted/30 px-6 py-4 text-sm sm:px-8">
                         <a href="https://osu.ppy.sh/" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
-                            {t.errors.auth.required.noAccount}
+                            {t("errors.auth.required.noAccount")}
                         </a>
                     </div>
                 </div>
@@ -61,7 +61,7 @@ export default function SignInPrompt({ redirectTo, required = true }: { redirect
                     className="mt-5 inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground"
                 >
                     <ArrowLeft className="size-4" aria-hidden="true" />
-                    {t.user.notFound.actions.home}
+                    {t("user.notFound.actions.home")}
                 </Link>
             </div>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { Button } from "./ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "./ui/dialog";
 
@@ -13,20 +13,20 @@ interface LeaveGameDialogProps {
 }
 
 export function LeaveGameDialog({ open, onCancel, description, onConfirm, disabled = false }: LeaveGameDialogProps) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     return (
         <Dialog open={open} onOpenChange={(nextOpen) => !nextOpen && onCancel()}>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>{t.confirmations.exitGame.title}</DialogTitle>
+                    <DialogTitle>{t("confirmations.exitGame.title")}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
                     <Button type="button" variant="ghost" onClick={onCancel} disabled={disabled}>
-                        {t.common.cancel}
+                        {t("common.cancel")}
                     </Button>
                     <Button type="button" onClick={onConfirm} disabled={disabled}>
-                        {t.confirmations.exitGame.confirm}
+                        {t("confirmations.exitGame.confirm")}
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -38,6 +38,10 @@ mock.module("next/navigation", () => ({
         throw new Error("redirect");
     },
 }));
+mock.module("next-intl/server", () => ({
+    getLocale: async () => "en",
+    getTranslations: async () => (key: string) => key,
+}));
 const { default: ScorePage } = await import("@/app/scores/[id]/page");
 const props = { params: Promise.resolve({ id: "1" }), searchParams: Promise.resolve({}) };
 afterEach(() => setSystemTime());

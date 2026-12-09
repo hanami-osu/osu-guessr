@@ -6,14 +6,13 @@ import { SessionWrapper } from "@/context/session-wrapper";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { Toaster } from "@/components/ui/toaster";
-import { TranslationsProvider } from "@/context/translations-provider";
+import { NextIntlClientProvider } from "next-intl";
 import { auth } from "@/lib/auth/auth";
 import { getLockInfo } from "@/lib/infra/lockdown";
 import { OWNER_ID } from "@/lib/users/owner";
-import { cookies } from "next/headers";
 import { env } from "@/lib/infra/env";
 import { normalizePublicOrigin } from "@/lib/infra/public-url";
-import { getTranslations, isLocale } from "@/lib/i18n/translations";
+import { getLocale, getTranslations } from "next-intl/server";
 
 const publicSans = Public_Sans({
     subsets: ["latin"],
@@ -89,11 +88,7 @@ export default async function RootLayout({
 }: Readonly<{
     children: React.ReactNode;
 }>) {
-    const [lock, session, cookieStore] = await Promise.all([getLockInfo(), auth(), cookies()]);
-    const localeCookie = cookieStore.get("locale")?.value;
-    const hasValidLocaleCookie = isLocale(localeCookie);
-    const initialLocale = hasValidLocaleCookie ? localeCookie : "en";
-    const t = getTranslations(initialLocale);
+    const [lock, session, initialLocale, t] = await Promise.all([getLockInfo(), auth(), getLocale(), getTranslations()]);
 
     if (lock && session?.user?.banchoId !== OWNER_ID && session?.user?.banchoId !== lock.ownerId) {
         return (
@@ -101,9 +96,9 @@ export default async function RootLayout({
                 <body className={`${publicSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased`}>
                     <div className="flex items-center justify-center min-h-screen bg-background">
                         <div className="max-w-xl mx-auto px-4 py-8">
-                            <h1 className="text-2xl font-bold mb-4">{t.lockdown.title}</h1>
-                            <p className="mb-4">{t.lockdown.until.replace("{date}", new Date(lock.until).toLocaleString(initialLocale))}</p>
-                            <p className="text-sm text-muted-foreground">{t.lockdown.description}</p>
+                            <h1 className="text-2xl font-bold mb-4">{t("lockdown.title")}</h1>
+                            <p className="mb-4">{t("lockdown.until", { date: new Date(lock.until).toLocaleString(initialLocale) })}</p>
+                            <p className="text-sm text-muted-foreground">{t("lockdown.description")}</p>
                         </div>
                     </div>
                     <AnalyticsScripts />
@@ -128,7 +123,7 @@ export default async function RootLayout({
                 />
             </head>
             <body className={`${publicSans.variable} ${spaceGrotesk.variable} ${jetbrainsMono.variable} antialiased`}>
-                <TranslationsProvider initialLocale={initialLocale} migrateStoredLocale={!hasValidLocaleCookie}>
+                <NextIntlClientProvider>
                     <SessionWrapper session={session}>
                         <div className="flex min-h-screen flex-col bg-background text-foreground">
                             <Header />
@@ -137,7 +132,7 @@ export default async function RootLayout({
                         </div>
                         <Toaster />
                     </SessionWrapper>
-                </TranslationsProvider>
+                </NextIntlClientProvider>
                 <AnalyticsScripts />
             </body>
         </html>

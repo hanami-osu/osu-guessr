@@ -1,17 +1,17 @@
 "use client";
 
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import Link from "next/link";
 import React from "react";
 
 export default function Footer() {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
 
     return (
         <footer className="border-t border-border bg-muted/30 py-5">
             <div className="page-container flex flex-col gap-3 text-sm sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-foreground/80">
-                    {t.components.footer.madeWith.split("{author}").map((part, index, array) => (
+                    {(t.raw("components.footer.madeWith") as string).split("{author}").map((part, index, array) => (
                         <React.Fragment key={index}>
                             {part}
                             {index < array.length - 1 && (
@@ -29,7 +29,7 @@ export default function Footer() {
                 </p>
                 <div className="flex flex-wrap gap-x-4 gap-y-2 text-muted-foreground">
                     <Link href="/about" className="hover:text-foreground transition-colors duration-200">
-                        {t.components.footer.about}
+                        {t("components.footer.about")}
                     </Link>
                     <a
                         href="https://hanami.yorunoken.com/legal/privacy"
@@ -37,7 +37,7 @@ export default function Footer() {
                         rel="noopener noreferrer"
                         className="hover:text-foreground transition-colors duration-200"
                     >
-                        {t.components.footer.privacy}
+                        {t("components.footer.privacy")}
                     </a>
                     <a
                         href="https://hanami.yorunoken.com/legal/terms"
@@ -45,7 +45,7 @@ export default function Footer() {
                         rel="noopener noreferrer"
                         className="hover:text-foreground transition-colors duration-200"
                     >
-                        {t.components.footer.tos}
+                        {t("components.footer.tos")}
                     </a>
                     <a
                         href="https://github.com/hanami-osu/osu-guessr"

@@ -20,7 +20,7 @@ import LoadingScreen from "@/app/games/shared/components/LoadingScreen";
 import GameHeader from "@/app/games/shared/components/Header";
 import { ReportDialog } from "@/components/ReportDialog";
 import { LeaveGameDialog } from "@/components/LeaveGameDialog";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import type { GameMediaProps, GameState } from "@/lib/game/types";
 import { canPersistGameResult, isClassicGameIncomplete } from "@/lib/game/completion";
 import { errorMessage, hasErrorCode } from "@/lib/action-result";
@@ -58,7 +58,7 @@ export default function GameScreen({
     multiplayerLobbyCode,
     isGuestDaily = false,
 }: GameScreenProps) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const router = useRouter();
 
     const [gameState, setGameState] = useState<GameState | null>(null);
@@ -66,7 +66,7 @@ export default function GameScreen({
     const [isLoading, setIsLoading] = useState(true);
     const loadingLabel = useMemo(() => {
         if (!isLoading) return undefined;
-        const lines = t.game.status.loadingLines;
+        const lines = t.raw("game.status.loadingLines");
         return lines[Math.floor(Math.random() * lines.length)];
     }, [isLoading, t]);
     const [countdown, setCountdown] = useState<number>(AUTO_ADVANCE_DELAY_MS / 1000);
@@ -123,7 +123,7 @@ export default function GameScreen({
                     onStateUpdate: setGameState,
                     onError: (error) => {
                         console.error("Game error:", error);
-                        setActionError(errorMessage(error, t.errors.game.unknown));
+                        setActionError(errorMessage(error, t("errors.game.unknown")));
                     },
                 },
                 gameMode,
@@ -140,7 +140,7 @@ export default function GameScreen({
             );
             if (!resumed) {
                 if (isGuestDaily && guestAttempt?.status === "started" && guestAttempt.sessionId)
-                    throw new Error(t.game.daily.guestSessionExpired);
+                    throw new Error(t("game.daily.guestSessionExpired"));
                 await gameClient.current.startGame();
             }
 
@@ -152,7 +152,7 @@ export default function GameScreen({
             setActionError(null);
         } catch (error) {
             console.error("Failed to restart game:", error);
-            const message = errorMessage(error, t.errors.game.unknown);
+            const message = errorMessage(error, t("errors.game.unknown"));
             if (gameRunType === "daily" && hasErrorCode(error, "daily_already_played")) {
                 try {
                     const status = await getDailyStatusAction(gameMode);
@@ -160,7 +160,7 @@ export default function GameScreen({
                         router.replace(`/scores/${status.scoreId}`);
                         return;
                     }
-                    setStartupError(t.game.daily.alreadyPlayed);
+                    setStartupError(t("game.daily.alreadyPlayed"));
                 } catch (statusError) {
                     console.error("Failed to recover the daily challenge status:", statusError);
                     setStartupError(message);
@@ -179,9 +179,9 @@ export default function GameScreen({
         multiplayerLobbyCode,
         multiplayerRequest,
         router,
-        t.errors.game.unknown,
-        t.game.daily.alreadyPlayed,
-        t.game.daily.guestSessionExpired,
+        t("errors.game.unknown"),
+        t("game.daily.alreadyPlayed"),
+        t("game.daily.guestSessionExpired"),
     ]);
 
     useEffect(() => {
@@ -202,12 +202,12 @@ export default function GameScreen({
                 await action();
             } catch (error) {
                 console.error("Action failed:", error);
-                setActionError(errorMessage(error, t.errors.game.unknown));
+                setActionError(errorMessage(error, t("errors.game.unknown")));
             } finally {
                 setIsLoading(false);
             }
         },
-        [isLoading, t.errors.game.unknown],
+        [isLoading, t("errors.game.unknown")],
     );
 
     const handleGameComplete = useCallback(async () => {
@@ -223,9 +223,9 @@ export default function GameScreen({
             navigatingToResults.current = false;
             setIsLoading(false);
             console.error("Failed to end game:", error);
-            setActionError(errorMessage(error, t.errors.game.unknown));
+            setActionError(errorMessage(error, t("errors.game.unknown")));
         }
-    }, [gameState, showResults, t.errors.game.unknown]);
+    }, [gameState, showResults, t("errors.game.unknown")]);
 
     const handleGuess = useCallback(() => {
         if (!gameClient.current || !guess.trim() || revealed) return;
@@ -271,11 +271,11 @@ export default function GameScreen({
 
     const exitConfirmation = gameState
         ? isContinuousVariant(gameVariant)
-            ? t.confirmations.exitGame.death
+            ? t("confirmations.exitGame.death")
             : isClassicGameIncomplete(gameState)
-              ? t.confirmations.exitGame.classic
+              ? t("confirmations.exitGame.classic")
               : gameState.score.total > 0
-                ? t.confirmations.exitGame.classicComplete
+                ? t("confirmations.exitGame.classicComplete")
                 : null
         : null;
 
@@ -302,13 +302,13 @@ export default function GameScreen({
                 return true;
             } catch (error) {
                 console.error("Failed to end game:", error);
-                setActionError(errorMessage(error, t.errors.game.unknown));
+                setActionError(errorMessage(error, t("errors.game.unknown")));
                 return false;
             } finally {
                 setIsLoading(false);
             }
         },
-        [gameState, onExit, gameVariant, gameRunType, router, showResults, t.errors.game.unknown],
+        [gameState, onExit, gameVariant, gameRunType, router, showResults, t("errors.game.unknown")],
     );
 
     const leave = useLeaveConfirmation(Boolean(gameState && exitConfirmation && !navigatingToResults.current));
@@ -358,7 +358,7 @@ export default function GameScreen({
                 <div className="relative mt-4 min-w-0 bg-muted/30">
                     <div className="flex aspect-video max-h-[52dvh] w-full flex-col items-center justify-center gap-2">
                         <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
-                        <p className="text-sm text-muted-foreground">{t.game.media.imageLoading}</p>
+                        <p className="text-sm text-muted-foreground">{t("game.media.imageLoading")}</p>
                     </div>
                 </div>
             </div>
@@ -404,9 +404,9 @@ export default function GameScreen({
                     {...pauseHandlers}
                 >
                     {actionError ? (
-                        <GameErrorAlert title={t.game.errors.actionFailed}>{actionError}</GameErrorAlert>
+                        <GameErrorAlert title={t("game.errors.actionFailed")}>{actionError}</GameErrorAlert>
                     ) : (
-                        lobbyRound.error && <GameErrorAlert title={t.game.errors.actionFailed}>{lobbyRound.error}</GameErrorAlert>
+                        lobbyRound.error && <GameErrorAlert title={t("game.errors.actionFailed")}>{lobbyRound.error}</GameErrorAlert>
                     )}
                     <GuessInput
                         gameMode={gameMode}
@@ -428,13 +428,13 @@ export default function GameScreen({
                     <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-4">
                         {!gameOver && (
                             <GameActionButton intent="exit" onClick={requestExit} disabled={isLoading}>
-                                {isContinuousVariant(gameVariant) ? t.game.actions.endRun : t.game.actions.exitGame}
+                                {isContinuousVariant(gameVariant) ? t("game.actions.endRun") : t("game.actions.exitGame")}
                             </GameActionButton>
                         )}
                         {gameMode !== GameMode.Skin && revealed && resultVisible && gameState.currentBeatmap.mapsetId && (
                             <ReportDialog
                                 mapsetId={gameState.currentBeatmap.mapsetId}
-                                mapsetTitle={gameState.currentBeatmap.title || t.game.media.unknown}
+                                mapsetTitle={gameState.currentBeatmap.title || t("game.media.unknown")}
                                 onOpenChange={setIsReportDialogOpen}
                             />
                         )}
@@ -455,7 +455,7 @@ export default function GameScreen({
             <LeaveGameDialog
                 open={leave.open}
                 onCancel={leave.close}
-                description={exitConfirmation ?? t.confirmations.exitGame.classicComplete}
+                description={exitConfirmation ?? t("confirmations.exitGame.classicComplete")}
                 onConfirm={() => void runExit(leave.pendingHref ?? undefined)}
                 disabled={isLoading}
             />

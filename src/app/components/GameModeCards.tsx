@@ -3,7 +3,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { GAME_MODES } from "@/app/games/config";
 import { GameMode } from "@/lib/game/config";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -38,7 +38,7 @@ function ScorePpPreview() {
 }
 
 export default function GameModeCards() {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const router = useRouter();
     const searchParams = useSearchParams();
     const openedFromCard = useRef(false);
@@ -60,7 +60,7 @@ export default function GameModeCards() {
     return (
         <section className="scroll-mt-24 py-6 md:py-8" id="gamemodes">
             <div className="page-container">
-                <h2 className="font-display mb-4 text-lg font-semibold tracking-tight text-foreground">{t.gameModes.title}</h2>
+                <h2 className="font-display mb-4 text-lg font-semibold tracking-tight text-foreground">{t("gameModes.title")}</h2>
 
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
                     {GAME_MODES.map((mode) => (
@@ -88,9 +88,9 @@ export default function GameModeCards() {
                             )}
                             <div className="pt-3">
                                 <h3 className="mb-1 text-base font-semibold tracking-tight text-foreground transition-colors group-hover:text-primary">
-                                    {t.gameModes.modes[mode.id].title}
+                                    {t(`gameModes.modes.${mode.id}.title`)}
                                 </h3>
-                                <p className="text-foreground/70 text-sm leading-relaxed">{t.gameModes.modes[mode.id].description}</p>
+                                <p className="text-foreground/70 text-sm leading-relaxed">{t(`gameModes.modes.${mode.id}.description`)}</p>
                             </div>
                         </Link>
                     ))}
@@ -101,10 +101,10 @@ export default function GameModeCards() {
                 {(selectedGame || dailyPickerOpen) && (
                     <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-lg border-border bg-card p-0 sm:max-w-4xl">
                         <DialogTitle className="sr-only">
-                            {dailyPickerOpen ? t.game.daily.title : t.game.preGame.title[pickerGameMode]}
+                            {dailyPickerOpen ? t("game.daily.title") : t(`game.preGame.title.${pickerGameMode}`)}
                         </DialogTitle>
                         <DialogDescription className="sr-only">
-                            {dailyPickerOpen ? t.game.daily.chooseMode : t.game.preGame.description[pickerGameMode]}
+                            {dailyPickerOpen ? t("game.daily.chooseMode") : t(`game.preGame.description.${pickerGameMode}`)}
                         </DialogDescription>
                         <PreGameMenu
                             key={dailyPickerOpen ? "daily-picker" : selectedGame?.id}

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import DailyResetCountdown from "@/app/games/shared/components/DailyResetCountdown";
 import { formatDailyShareResult, type DailyOutcome } from "@/lib/game/daily";
 
@@ -33,7 +33,7 @@ export default function DailyScoreSummary({
     debugUnlimitedAttempts,
     scoreId,
 }: DailyScoreSummaryProps) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const [copied, setCopied] = useState(false);
     const modeLabel =
         gameMode === "score_pp" ? "Score pp" : gameMode.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
@@ -68,13 +68,13 @@ export default function DailyScoreSummary({
         >
             <div>
                 <h2 className="text-sm font-semibold text-foreground">{displayTitle}</h2>
-                <div className="mt-2 flex items-center gap-2" aria-label={t.game.daily.share.results}>
+                <div className="mt-2 flex items-center gap-2" aria-label={t("game.daily.share.results")}>
                     {Array.from({ length: 5 }, (_, index) => {
                         const outcome = outcomes[index] ?? { correct: false, resultType: "timeout" };
                         return (
                             <span
                                 key={index}
-                                aria-label={`${t.game.daily.share.round} ${index + 1}`}
+                                aria-label={`${t("game.daily.share.round")} ${index + 1}`}
                                 className={`size-3 rounded-full ${outcomeColor(outcome)}`}
                             />
                         );
@@ -87,11 +87,11 @@ export default function DailyScoreSummary({
             <div className="flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={copyResults}>
                     {copied ? <Check className="mr-2 size-4" aria-hidden="true" /> : <Copy className="mr-2 size-4" aria-hidden="true" />}
-                    {copied ? t.game.daily.share.copied : t.game.daily.share.copy}
+                    {copied ? t("game.daily.share.copied") : t("game.daily.share.copy")}
                 </Button>
                 {debugUnlimitedAttempts && (
                     <Button asChild size="sm">
-                        <Link href={`/games/${gameMode}?variant=classic&run=daily`}>{t.game.stats.actions.tryAgain}</Link>
+                        <Link href={`/games/${gameMode}?variant=classic&run=daily`}>{t("game.stats.actions.tryAgain")}</Link>
                     </Button>
                 )}
             </div>

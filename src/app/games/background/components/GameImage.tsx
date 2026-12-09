@@ -6,10 +6,10 @@ import { useEffect, useRef, useState } from "react";
 import { MapsetResult } from "@/app/games/shared/components/MapsetResult";
 import MediaReveal from "@/app/games/shared/components/MediaReveal";
 import type { GameMediaProps } from "@/lib/game/types";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 
 export default function GameImage({ mediaUrl, isRevealed, result, songInfo }: GameMediaProps) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const [readyUrl, setReadyUrl] = useState<string | null>(null);
     const [failed, setFailed] = useState(false);
     // Holding the probe element keeps it reachable so GC cannot cancel the load.
@@ -41,15 +41,15 @@ export default function GameImage({ mediaUrl, isRevealed, result, songInfo }: Ga
         <div className="relative aspect-video max-h-[52dvh] w-full overflow-hidden">
             {/* unoptimized keeps this request identical to the preloaded next-round URL so the swap is a cache hit */}
             {readyUrl === mediaUrl ? (
-                <Image src={mediaUrl} alt={t.game.media.backgroundAlt} fill className="object-contain" unoptimized />
+                <Image src={mediaUrl} alt={t("game.media.backgroundAlt")} fill className="object-contain" unoptimized />
             ) : failed ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2">
-                    <p className="text-sm text-muted-foreground">{t.game.media.imageFailed}</p>
+                    <p className="text-sm text-muted-foreground">{t("game.media.imageFailed")}</p>
                 </div>
             ) : (
                 <div className="flex h-full flex-col items-center justify-center gap-2">
                     <Loader2 className="h-8 w-8 animate-spin text-primary" aria-hidden="true" />
-                    <p className="text-sm text-muted-foreground">{t.game.media.imageLoading}</p>
+                    <p className="text-sm text-muted-foreground">{t("game.media.imageLoading")}</p>
                 </div>
             )}
             {isRevealed && result && songInfo && (

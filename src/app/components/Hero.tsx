@@ -4,15 +4,15 @@ import { Button } from "@/components/ui/button";
 import { useSession } from "next-auth/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { Users } from "lucide-react";
 
 export default function Hero() {
     const { data: session } = useSession();
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const router = useRouter();
 
-    const titleParts = t.home.hero.title.split("osu!guessr");
+    const titleParts = (t.raw("home.hero.title") as string).split("osu!guessr");
 
     const scrollToGamemodes = () => {
         const gamemodesElement = document.getElementById("gamemodes");
@@ -35,17 +35,17 @@ export default function Hero() {
                     </h1>
 
                     <p className="mx-auto max-w-xl text-sm sm:text-base text-muted-foreground mb-6 leading-relaxed">
-                        {t.home.hero.subtitle}
+                        {t("home.hero.subtitle")}
                     </p>
 
                     <div className="flex flex-col sm:flex-row sm:justify-center gap-3">
                         {session?.user ? (
                             <Button size="lg" onClick={scrollToGamemodes} className="text-sm px-6 w-full sm:w-auto">
-                                {t.home.hero.startPlaying}
+                                {t("home.hero.startPlaying")}
                             </Button>
                         ) : (
                             <Button asChild size="lg" className="text-sm px-6 w-full sm:w-auto">
-                                <Link href="/signin">{t.home.hero.signIn}</Link>
+                                <Link href="/signin">{t("home.hero.signIn")}</Link>
                             </Button>
                         )}
                         <Button
@@ -54,16 +54,16 @@ export default function Hero() {
                             onClick={() => router.push("/?daily=true", { scroll: false })}
                             className="text-sm px-6 w-full sm:w-auto bg-background/60"
                         >
-                            {t.home.hero.playDaily}
+                            {t("home.hero.playDaily")}
                         </Button>
                         <Button asChild variant="secondary" size="lg" className="text-sm px-6 w-full sm:w-auto bg-background/60">
                             <Link href="/multiplayer">
                                 <Users className="size-4" />
-                                {t.home.hero.multiplayer}
+                                {t("home.hero.multiplayer")}
                             </Link>
                         </Button>
                         <Button asChild variant="ghost" size="lg" className="text-sm px-6 w-full sm:w-auto">
-                            <Link href="/about">{t.home.hero.learnMore}</Link>
+                            <Link href="/about">{t("home.hero.learnMore")}</Link>
                         </Button>
                     </div>
                 </div>
@@ -76,7 +76,7 @@ export default function Hero() {
                         target="_blank"
                         className="subtle-link text-foreground/65 hover:text-primary transition-colors"
                     >
-                        {t.home.hero.artCredit}
+                        {t("home.hero.artCredit")}
                     </Link>
                 </div>
             </div>

@@ -34,8 +34,7 @@ import {
 } from "@/actions/multiplayer-server";
 import { GameMode, MULTIPLAYER_VARIANTS, type MultiplayerVariant } from "@/lib/game/config";
 import { GAME_MODES } from "@/app/games/config";
-import { useTranslationsContext } from "@/context/translations-provider";
-import type { Translations } from "@/lib/i18n/translations";
+import { useTranslations, type _Translator } from "next-intl";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -66,10 +65,10 @@ function playerIsPresent(
     return presenceUserIds?.has(player.userId) ?? false;
 }
 
-function playerStatus(t: Translations, player: MultiplayerPlayer, lobby: MultiplayerLobby, userId: number, isPresent: boolean): string {
-    const words = t.multiplayer.player;
+function playerStatus(t: _Translator, player: MultiplayerPlayer, lobby: MultiplayerLobby, userId: number, isPresent: boolean): string {
+    const words = t.raw("multiplayer.player");
     const isCurrent = player.userId === userId;
-    const points = t.multiplayer.points.replace("{points}", player.points.toLocaleString());
+    const points = t("multiplayer.points", { points: player.points.toLocaleString() });
     if (lobby.battleRoyale && lobby.status === "playing")
         return (player.finished ? words.out : words.alive).replace("{round}", String(player.round));
     if (lobby.status === "playing") return `${player.finished ? words.finished : words.playing} · ${points}`;
@@ -110,8 +109,8 @@ export default function LobbyClient({
     initialLobby?: MultiplayerLobby | null;
 }) {
     const router = useRouter();
-    const { t } = useTranslationsContext();
-    const joinFailed = t.multiplayer.errors.join;
+    const t = useTranslations();
+    const joinFailed = t("multiplayer.errors.join");
     const [localLobby, setLocalLobby] = useState<MultiplayerLobby | null>(initialLobby ?? null);
     const [socketEnabled, setSocketEnabled] = useState(Boolean(initialLobby));
     const [message, setMessage] = useState("");
@@ -273,19 +272,19 @@ export default function LobbyClient({
         const saved = await runLobbyAction(
             "room-settings",
             () => updateMultiplayerLobbyAction(code, nextSettings),
-            t.multiplayer.errors.updateSettings,
+            t("multiplayer.errors.updateSettings"),
         );
         if (saved) setRoomSettingsOpen(false);
     };
 
     const handleStart = async () => {
         if (!lobby || !isHost || lobby.status !== "waiting" || pendingAction) return;
-        await runLobbyAction("start", () => startMultiplayerLobbyAction(code), t.multiplayer.errors.start);
+        await runLobbyAction("start", () => startMultiplayerLobbyAction(code), t("multiplayer.errors.start"));
     };
 
     const handleCancelStart = async () => {
         if (!lobby || !isHost || lobby.status !== "starting" || pendingAction) return;
-        await runLobbyAction("cancel-start", () => cancelMultiplayerStartAction(code), t.multiplayer.errors.cancelStart);
+        await runLobbyAction("cancel-start", () => cancelMultiplayerStartAction(code), t("multiplayer.errors.cancelStart"));
     };
 
     const toggleReady = async () => {
@@ -294,13 +293,13 @@ export default function LobbyClient({
         await runLobbyAction(
             "ready",
             () => setMultiplayerReadyAction(code, !currentPlayer.ready, lobby.setupVersion),
-            t.multiplayer.errors.ready,
+            t("multiplayer.errors.ready"),
         );
     };
 
     const resetLobby = async () => {
         if (!lobby || !isHost || lobby.status !== "finished" || pendingAction) return;
-        await runLobbyAction("reset", () => resetMultiplayerLobbyAction(code), t.multiplayer.errors.reset);
+        await runLobbyAction("reset", () => resetMultiplayerLobbyAction(code), t("multiplayer.errors.reset"));
     };
 
     const handleLeave = async () => {
@@ -309,7 +308,7 @@ export default function LobbyClient({
         try {
             await unwrap(leaveMultiplayerLobbyAction(code));
         } catch {
-            setError(t.multiplayer.errors.leave);
+            setError(t("multiplayer.errors.leave"));
         } finally {
             router.replace("/multiplayer");
         }
@@ -317,7 +316,7 @@ export default function LobbyClient({
 
     const kickPlayer = async (targetUserId: number) => {
         if (!lobby || !isHost || lobby.status !== "waiting" || pendingAction) return;
-        await runLobbyAction(`kick:${targetUserId}`, () => kickMultiplayerPlayerAction(code, targetUserId), t.multiplayer.errors.kick);
+        await runLobbyAction(`kick:${targetUserId}`, () => kickMultiplayerPlayerAction(code, targetUserId), t("multiplayer.errors.kick"));
     };
 
     const transferHost = async (targetUserId: number) => {
@@ -325,7 +324,7 @@ export default function LobbyClient({
         await runLobbyAction(
             `host:${targetUserId}`,
             () => transferMultiplayerHostAction(code, targetUserId),
-            t.multiplayer.errors.transferHost,
+            t("multiplayer.errors.transferHost"),
         );
     };
 
@@ -349,7 +348,7 @@ export default function LobbyClient({
             setCopied(true);
             window.setTimeout(() => setCopied(false), 1500);
         } catch {
-            setError(t.multiplayer.errors.copyInvite);
+            setError(t("multiplayer.errors.copyInvite"));
         } finally {
             setPendingAction(null);
         }
@@ -379,10 +378,10 @@ export default function LobbyClient({
             <div className="page-container py-16">
                 <div className="mx-auto max-w-2xl space-y-4 border-t border-border/60 pt-5">
                     <p className="text-sm text-muted-foreground">
-                        {exitReason === "removed" ? t.multiplayer.lobby.removed : t.multiplayer.connection.lobbyUnavailable}
+                        {exitReason === "removed" ? t("multiplayer.lobby.removed") : t("multiplayer.connection.lobbyUnavailable")}
                     </p>
                     <Button variant="outline" onClick={() => router.replace("/multiplayer")}>
-                        {t.multiplayer.lobby.backToLobbies}
+                        {t("multiplayer.lobby.backToLobbies")}
                     </Button>
                 </div>
             </div>
@@ -394,13 +393,13 @@ export default function LobbyClient({
             <div className="page-container py-16">
                 <div className="mx-auto max-w-2xl space-y-4 border-t border-border/60 pt-5">
                     <p className="text-sm text-muted-foreground">
-                        {error ?? socketError ?? (socketEnabled ? t.multiplayer.lobby.connecting : t.multiplayer.lobby.joining)}
+                        {error ?? socketError ?? (socketEnabled ? t("multiplayer.lobby.connecting") : t("multiplayer.lobby.joining"))}
                     </p>
                     {(error || socketError) && (
                         <div className="flex flex-wrap gap-2">
-                            <Button onClick={() => setJoinAttempt((attempt) => attempt + 1)}>{t.game.actions.retry}</Button>
+                            <Button onClick={() => setJoinAttempt((attempt) => attempt + 1)}>{t("game.actions.retry")}</Button>
                             <Button variant="outline" onClick={() => router.replace("/multiplayer")}>
-                                {t.multiplayer.lobby.backToLobbies}
+                                {t("multiplayer.lobby.backToLobbies")}
                             </Button>
                         </div>
                     )}
@@ -424,12 +423,12 @@ export default function LobbyClient({
                 <header className="mb-3 flex items-center justify-between gap-4 border-b border-border/60 pb-3">
                     <div className="min-w-0">
                         <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                            {t.multiplayer.variants.battle_royale} · {t.multiplayer.lobby.spectating}
+                            {t("multiplayer.variants.battle_royale")} · {t("multiplayer.lobby.spectating")}
                         </p>
                         <h1 className="truncate font-display text-2xl font-semibold">{lobby.name}</h1>
                     </div>
                     <Button variant="ghost" onClick={() => void handleLeave()} disabled={pendingAction !== null}>
-                        <DoorOpen className="size-4" /> {t.multiplayer.lobby.leave}
+                        <DoorOpen className="size-4" /> {t("multiplayer.lobby.leave")}
                     </Button>
                 </header>
                 <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] lg:gap-8">
@@ -472,13 +471,11 @@ export default function LobbyClient({
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                             <span className="inline-flex items-center gap-1.5">
                                 {lobby.private ? <Lock className="size-3.5" /> : <Globe className="size-3.5" />}
-                                {lobby.private ? t.multiplayer.lobby.private : t.multiplayer.lobby.public}
+                                {lobby.private ? t("multiplayer.lobby.private") : t("multiplayer.lobby.public")}
                             </span>
                             <span aria-hidden="true">·</span>
                             <span>
-                                {t.multiplayer.playerCount
-                                    .replace("{count}", String(lobby.players.length))
-                                    .replace("{max}", String(lobby.maxPlayers))}
+                                {t("multiplayer.playerCount", { count: String(lobby.players.length), max: String(lobby.maxPlayers) })}
                             </span>
                         </div>
                     </div>
@@ -486,7 +483,7 @@ export default function LobbyClient({
                     <div className="flex flex-wrap items-center gap-2">
                         <Button variant="outline" onClick={() => void copyInvite()} disabled={pendingAction !== null}>
                             <Copy className="size-4" />
-                            <span>{copied ? t.multiplayer.lobby.copied : t.multiplayer.lobby.copyInvite}</span>
+                            <span>{copied ? t("multiplayer.lobby.copied") : t("multiplayer.lobby.copyInvite")}</span>
                         </Button>
                         {isHost && (
                             <div className="ml-2 border-l border-border/60 pl-4">
@@ -494,17 +491,17 @@ export default function LobbyClient({
                                     <DialogTrigger asChild>
                                         <Button
                                             variant="ghost"
-                                            aria-label={t.multiplayer.settings.title}
+                                            aria-label={t("multiplayer.settings.title")}
                                             disabled={!isWaiting || pendingAction !== null}
                                         >
                                             <Settings className="size-4" />
-                                            <span className="hidden sm:inline">{t.multiplayer.settings.title}</span>
+                                            <span className="hidden sm:inline">{t("multiplayer.settings.title")}</span>
                                         </Button>
                                     </DialogTrigger>
                                     <DialogContent>
                                         <DialogHeader>
-                                            <DialogTitle>{t.multiplayer.settings.title}</DialogTitle>
-                                            <DialogDescription>{t.multiplayer.settings.description}</DialogDescription>
+                                            <DialogTitle>{t("multiplayer.settings.title")}</DialogTitle>
+                                            <DialogDescription>{t("multiplayer.settings.description")}</DialogDescription>
                                         </DialogHeader>
                                         <form
                                             className="space-y-4"
@@ -514,7 +511,7 @@ export default function LobbyClient({
                                             }}
                                         >
                                             <label className="block space-y-1.5 text-sm font-medium">
-                                                {t.multiplayer.settings.name}
+                                                {t("multiplayer.settings.name")}
                                                 <Input
                                                     value={roomName}
                                                     onChange={(event) => setRoomName(event.target.value)}
@@ -523,7 +520,7 @@ export default function LobbyClient({
                                                 />
                                             </label>
                                             <label className="block space-y-1.5 text-sm font-medium">
-                                                {t.multiplayer.settings.capacity}
+                                                {t("multiplayer.settings.capacity")}
                                                 <Input
                                                     type="number"
                                                     min={Math.max(2, lobby.players.length)}
@@ -534,7 +531,7 @@ export default function LobbyClient({
                                                 />
                                             </label>
                                             <label className="block space-y-1.5 text-sm font-medium">
-                                                {t.multiplayer.settings.gameMode}
+                                                {t("multiplayer.settings.gameMode")}
                                                 <Select
                                                     value={setupGameMode}
                                                     onValueChange={(value) => setSetupGameMode(value as GameMode)}
@@ -545,14 +542,14 @@ export default function LobbyClient({
                                                     <SelectContent>
                                                         {GAME_MODES.map((mode) => (
                                                             <SelectItem key={mode.id} value={mode.id}>
-                                                                {t.game.preGame.title[mode.id]}
+                                                                {t(`game.preGame.title.${mode.id}`)}
                                                             </SelectItem>
                                                         ))}
                                                     </SelectContent>
                                                 </Select>
                                             </label>
                                             <label className="block space-y-1.5 text-sm font-medium">
-                                                {t.multiplayer.settings.variant}
+                                                {t("multiplayer.settings.variant")}
                                                 <Select
                                                     value={setupVariant}
                                                     onValueChange={(value) => setSetupVariant(value as MultiplayerVariant)}
@@ -563,7 +560,7 @@ export default function LobbyClient({
                                                     <SelectContent>
                                                         {MULTIPLAYER_VARIANTS.map((value) => (
                                                             <SelectItem key={value} value={value}>
-                                                                {t.multiplayer.variants[value]}
+                                                                {t(`multiplayer.variants.${value}`)}
                                                             </SelectItem>
                                                         ))}
                                                     </SelectContent>
@@ -571,22 +568,22 @@ export default function LobbyClient({
                                             </label>
                                             <div className="flex items-center justify-between gap-4 border-t border-border/60 pt-4">
                                                 <div>
-                                                    <div className="text-sm font-medium">{t.multiplayer.settings.private}</div>
+                                                    <div className="text-sm font-medium">{t("multiplayer.settings.private")}</div>
                                                     <div className="mt-1 text-xs text-muted-foreground">
-                                                        {t.multiplayer.settings.privateDescription}
+                                                        {t("multiplayer.settings.privateDescription")}
                                                     </div>
                                                 </div>
                                                 <Switch
                                                     checked={roomPrivate}
                                                     onCheckedChange={setRoomPrivate}
-                                                    aria-label={t.multiplayer.settings.private}
+                                                    aria-label={t("multiplayer.settings.private")}
                                                 />
                                             </div>
                                             <DialogFooter>
                                                 <Button type="submit" disabled={pendingAction !== null || !roomName.trim()}>
                                                     {pendingAction === "room-settings"
-                                                        ? t.multiplayer.settings.saving
-                                                        : t.multiplayer.settings.save}
+                                                        ? t("multiplayer.settings.saving")
+                                                        : t("multiplayer.settings.save")}
                                                 </Button>
                                             </DialogFooter>
                                         </form>
@@ -604,10 +601,10 @@ export default function LobbyClient({
                                 <div className="space-y-5">
                                     <div className="flex items-end justify-between gap-4">
                                         <div>
-                                            <h2 className="text-2xl font-semibold tracking-tight">{t.multiplayer.results.title}</h2>
+                                            <h2 className="text-2xl font-semibold tracking-tight">{t("multiplayer.results.title")}</h2>
                                         </div>
                                         <span className="shrink-0 text-xs text-muted-foreground">
-                                            {t.multiplayer.results.players.replace("{count}", String(finalStandings.length))}
+                                            {t("multiplayer.results.players", { count: String(finalStandings.length) })}
                                         </span>
                                     </div>
                                     <div className="space-y-3">
@@ -645,7 +642,7 @@ export default function LobbyClient({
                                                         </Link>
                                                         {player.userId === userId && (
                                                             <span className="text-xs font-medium text-primary">
-                                                                {t.multiplayer.player.you}
+                                                                {t("multiplayer.player.you")}
                                                             </span>
                                                         )}
                                                     </div>
@@ -654,14 +651,14 @@ export default function LobbyClient({
                                                     <div className="text-xl font-semibold tabular-nums">
                                                         {player.points.toLocaleString()}{" "}
                                                         <span className="text-xs font-normal text-muted-foreground">
-                                                            {t.multiplayer.pts}
+                                                            {t("multiplayer.pts")}
                                                         </span>
                                                     </div>
                                                     {lobby.battleRoyale && (
                                                         <div className="text-xs text-muted-foreground">
                                                             {(roundsSurvived(player) === 1
-                                                                ? t.multiplayer.results.roundSurvived
-                                                                : t.multiplayer.results.roundsSurvived
+                                                                ? t("multiplayer.results.roundSurvived")
+                                                                : t("multiplayer.results.roundsSurvived")
                                                             ).replace("{count}", String(roundsSurvived(player)))}
                                                         </div>
                                                     )}
@@ -670,7 +667,7 @@ export default function LobbyClient({
                                                             href={`/scores/${player.scoreSessionId}?lobby=${encodeURIComponent(code)}`}
                                                             className="text-xs text-muted-foreground hover:text-foreground"
                                                         >
-                                                            {t.multiplayer.results.viewScore}
+                                                            {t("multiplayer.results.viewScore")}
                                                         </Link>
                                                     )}
                                                 </div>
@@ -678,8 +675,8 @@ export default function LobbyClient({
                                                     <p className="col-span-3 min-w-0 break-words text-sm sm:col-start-2 sm:col-span-2">
                                                         <span className="text-muted-foreground">
                                                             {player.playAlongGuess?.round === liveRound
-                                                                ? t.multiplayer.results.finalPlayAlongGuess
-                                                                : t.multiplayer.results.finalRoundGuess}{" "}
+                                                                ? t("multiplayer.results.finalPlayAlongGuess")
+                                                                : t("multiplayer.results.finalRoundGuess")}{" "}
                                                             ·{" "}
                                                         </span>
                                                         {roundGuessLabel(t, player, liveRound)}
@@ -713,7 +710,7 @@ export default function LobbyClient({
                                                         ).map(({ outcome, count, color }) => (
                                                             <div key={outcome} className="flex flex-col gap-1">
                                                                 <dt className="text-xs text-muted-foreground">
-                                                                    {t.multiplayer.outcomes[outcome]}
+                                                                    {t(`multiplayer.outcomes.${outcome}`)}
                                                                 </dt>
                                                                 <dd className={`text-lg font-semibold tabular-nums ${color}`}>{count}</dd>
                                                             </div>
@@ -721,7 +718,7 @@ export default function LobbyClient({
                                                     </dl>
                                                 ) : (
                                                     <p className="col-span-3 text-xs text-muted-foreground sm:col-start-2 sm:col-span-2">
-                                                        {t.multiplayer.results.breakdownUnavailable}
+                                                        {t("multiplayer.results.breakdownUnavailable")}
                                                     </p>
                                                 )}
                                             </div>
@@ -765,7 +762,7 @@ export default function LobbyClient({
                                                         {player.userId === lobby.hostId && (
                                                             <Crown
                                                                 className="size-3.5 shrink-0 text-primary"
-                                                                aria-label={t.multiplayer.player.host}
+                                                                aria-label={t("multiplayer.player.host")}
                                                             />
                                                         )}
                                                     </div>
@@ -782,10 +779,9 @@ export default function LobbyClient({
                                                                 variant="ghost"
                                                                 size="icon"
                                                                 className="-mr-1 size-7 shrink-0 rounded-full text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-                                                                aria-label={t.multiplayer.lobby.managePlayer.replace(
-                                                                    "{username}",
-                                                                    player.username,
-                                                                )}
+                                                                aria-label={t("multiplayer.lobby.managePlayer", {
+                                                                    username: player.username,
+                                                                })}
                                                                 disabled={pendingAction !== null}
                                                             >
                                                                 <MoreHorizontal className="size-4" />
@@ -796,8 +792,8 @@ export default function LobbyClient({
                                                                 <DropdownMenuItem onSelect={() => void transferHost(player.userId)}>
                                                                     <Crown className="size-4" />
                                                                     {pendingAction === `host:${player.userId}`
-                                                                        ? t.multiplayer.lobby.transferring
-                                                                        : t.multiplayer.lobby.makeHost}
+                                                                        ? t("multiplayer.lobby.transferring")
+                                                                        : t("multiplayer.lobby.makeHost")}
                                                                 </DropdownMenuItem>
                                                             )}
                                                             {canKick && (
@@ -807,8 +803,8 @@ export default function LobbyClient({
                                                                 >
                                                                     <UserMinus className="size-4" />
                                                                     {pendingAction === `kick:${player.userId}`
-                                                                        ? t.multiplayer.lobby.removing
-                                                                        : t.multiplayer.lobby.removePlayer}
+                                                                        ? t("multiplayer.lobby.removing")
+                                                                        : t("multiplayer.lobby.removePlayer")}
                                                                 </DropdownMenuItem>
                                                             )}
                                                         </DropdownMenuContent>
@@ -832,7 +828,7 @@ export default function LobbyClient({
                                 }}
                             >
                                 {lobby.messages.length === 0 ? (
-                                    <p className="text-sm text-muted-foreground">{t.multiplayer.chat.empty}</p>
+                                    <p className="text-sm text-muted-foreground">{t("multiplayer.chat.empty")}</p>
                                 ) : (
                                     lobby.messages.map((item, index) => {
                                         if (isLobbyEvent(item)) {
@@ -907,7 +903,10 @@ export default function LobbyClient({
                                             <Users className="size-4" />
                                         </span>
                                         <span>
-                                            {t.multiplayer.notices[lobby.notice.kind].replace("{username}", lobby.notice.username ?? "")}
+                                            {(t.raw(`multiplayer.notices.${lobby.notice.kind}`) as string).replace(
+                                                "{username}",
+                                                lobby.notice.username ?? "",
+                                            )}
                                         </span>
                                     </div>
                                 )}
@@ -921,14 +920,14 @@ export default function LobbyClient({
                                         if (chatScrollRef.current) chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
                                     }}
                                     maxLength={300}
-                                    placeholder={t.multiplayer.chat.placeholder}
-                                    aria-label={t.multiplayer.chat.label}
+                                    placeholder={t("multiplayer.chat.placeholder")}
+                                    aria-label={t("multiplayer.chat.label")}
                                 />
                                 <Button
                                     type="submit"
                                     size="icon"
                                     disabled={!message.trim() || !socketConnected}
-                                    aria-label={t.multiplayer.chat.send}
+                                    aria-label={t("multiplayer.chat.send")}
                                 >
                                     <Send className="size-4" />
                                 </Button>
@@ -939,11 +938,11 @@ export default function LobbyClient({
                     <aside className="order-2 mt-10 self-start border-t border-border/60 pt-8 lg:order-none lg:sticky lg:top-6 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-5">
                         <div className="border-b border-border/60 pb-8">
                             <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-                                {isFinished ? t.multiplayer.lobby.matchComplete : t.multiplayer.lobby.nextMatch}
+                                {isFinished ? t("multiplayer.lobby.matchComplete") : t("multiplayer.lobby.nextMatch")}
                             </div>
-                            <h2 className="mt-3 text-3xl font-semibold tracking-tight">{t.game.preGame.title[lobby.gameMode]}</h2>
+                            <h2 className="mt-3 text-3xl font-semibold tracking-tight">{t(`game.preGame.title.${lobby.gameMode}`)}</h2>
                             <p className="mt-2 text-lg text-muted-foreground">
-                                {t.multiplayer.variants[lobby.battleRoyale ? "battle_royale" : lobby.variant]}
+                                {t(`multiplayer.variants.${lobby.battleRoyale ? "battle_royale" : lobby.variant}`)}
                             </p>
                         </div>
 
@@ -962,20 +961,21 @@ export default function LobbyClient({
                                             <h3 className="font-semibold">
                                                 {isHost
                                                     ? allGuestsReady && everyonePresent
-                                                        ? t.multiplayer.lobby.everyoneReady
-                                                        : t.multiplayer.lobby.waitingForPlayers
+                                                        ? t("multiplayer.lobby.everyoneReady")
+                                                        : t("multiplayer.lobby.waitingForPlayers")
                                                     : currentPlayer?.ready
-                                                      ? t.multiplayer.lobby.youAreReady
-                                                      : t.multiplayer.lobby.readyWhenYouAre}
+                                                      ? t("multiplayer.lobby.youAreReady")
+                                                      : t("multiplayer.lobby.readyWhenYouAre")}
                                             </h3>
                                             <p className="mt-1 text-sm text-muted-foreground">
                                                 {isHost
-                                                    ? t.multiplayer.lobby.readyToStart
-                                                          .replace("{ready}", String(readyPlayerCount))
-                                                          .replace("{total}", String(lobby.players.length))
+                                                    ? t("multiplayer.lobby.readyToStart", {
+                                                          ready: String(readyPlayerCount),
+                                                          total: String(lobby.players.length),
+                                                      })
                                                     : currentPlayerPresent
-                                                      ? t.multiplayer.lobby.tellHostReady
-                                                      : t.multiplayer.lobby.reconnectToReady}
+                                                      ? t("multiplayer.lobby.tellHostReady")
+                                                      : t("multiplayer.lobby.reconnectToReady")}
                                             </p>
                                         </div>
                                     </div>
@@ -988,16 +988,20 @@ export default function LobbyClient({
                                                 disabled={startDisabled}
                                             >
                                                 <Play className="size-4" />
-                                                {pendingAction === "start" ? t.multiplayer.lobby.starting : t.multiplayer.lobby.startGame}
+                                                {pendingAction === "start"
+                                                    ? t("multiplayer.lobby.starting")
+                                                    : t("multiplayer.lobby.startGame")}
                                             </Button>
                                             {!allGuestsReady && guests.length > 0 && (
-                                                <p className="text-xs text-muted-foreground">{t.multiplayer.lobby.needEveryoneReady}</p>
+                                                <p className="text-xs text-muted-foreground">{t("multiplayer.lobby.needEveryoneReady")}</p>
                                             )}
                                             {!everyonePresent && (
-                                                <p className="text-xs text-muted-foreground">{t.multiplayer.lobby.needEveryoneConnected}</p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {t("multiplayer.lobby.needEveryoneConnected")}
+                                                </p>
                                             )}
                                             {lobby.players.length < 2 && (
-                                                <p className="text-xs text-muted-foreground">{t.multiplayer.lobby.needMorePlayers}</p>
+                                                <p className="text-xs text-muted-foreground">{t("multiplayer.lobby.needMorePlayers")}</p>
                                             )}
                                         </>
                                     ) : (
@@ -1010,10 +1014,10 @@ export default function LobbyClient({
                                         >
                                             <Check className="size-4" />
                                             {pendingAction === "ready"
-                                                ? t.multiplayer.lobby.updating
+                                                ? t("multiplayer.lobby.updating")
                                                 : currentPlayer?.ready
-                                                  ? t.multiplayer.lobby.unready
-                                                  : t.multiplayer.lobby.readyUp}
+                                                  ? t("multiplayer.lobby.unready")
+                                                  : t("multiplayer.lobby.readyUp")}
                                         </Button>
                                     )}
                                 </div>
@@ -1026,8 +1030,8 @@ export default function LobbyClient({
                                         <div>
                                             <h3 className="font-semibold">
                                                 {countdown === null
-                                                    ? t.multiplayer.lobby.startingSoon
-                                                    : t.multiplayer.lobby.startingIn.replace("{seconds}", String(countdown))}
+                                                    ? t("multiplayer.lobby.startingSoon")
+                                                    : t("multiplayer.lobby.startingIn", { seconds: String(countdown) })}
                                             </h3>
                                         </div>
                                     </div>
@@ -1040,10 +1044,10 @@ export default function LobbyClient({
                                             disabled={!currentPlayerPresent || !socketConnected || pendingAction !== null}
                                         >
                                             {pendingAction === "ready"
-                                                ? t.multiplayer.lobby.updating
+                                                ? t("multiplayer.lobby.updating")
                                                 : currentPlayer?.ready
-                                                  ? t.multiplayer.lobby.unready
-                                                  : t.multiplayer.lobby.readyUp}
+                                                  ? t("multiplayer.lobby.unready")
+                                                  : t("multiplayer.lobby.readyUp")}
                                         </Button>
                                     )}
                                     {isHost && (
@@ -1055,8 +1059,8 @@ export default function LobbyClient({
                                         >
                                             <X className="size-4" />
                                             {pendingAction === "cancel-start"
-                                                ? t.multiplayer.lobby.cancelling
-                                                : t.multiplayer.lobby.cancelStart}
+                                                ? t("multiplayer.lobby.cancelling")
+                                                : t("multiplayer.lobby.cancelStart")}
                                         </Button>
                                     )}
                                 </div>
@@ -1067,15 +1071,16 @@ export default function LobbyClient({
                                     <RotateCcw className="mt-0.5 size-6 text-primary" />
                                     <div>
                                         <h3 className="font-semibold">
-                                            {isCurrentPlayerFinished ? t.multiplayer.lobby.resultIn : t.multiplayer.lobby.matchInProgress}
+                                            {isCurrentPlayerFinished
+                                                ? t("multiplayer.lobby.resultIn")
+                                                : t("multiplayer.lobby.matchInProgress")}
                                         </h3>
                                         <p className="mt-1 text-sm text-muted-foreground">
                                             {isCurrentPlayerFinished
-                                                ? t.multiplayer.lobby.scoredWaiting.replace(
-                                                      "{points}",
-                                                      currentPlayer?.points.toLocaleString() ?? "0",
-                                                  )
-                                                : t.multiplayer.lobby.openingMatch}
+                                                ? t("multiplayer.lobby.scoredWaiting", {
+                                                      points: currentPlayer?.points.toLocaleString() ?? "0",
+                                                  })
+                                                : t("multiplayer.lobby.openingMatch")}
                                         </p>
                                     </div>
                                 </div>
@@ -1087,11 +1092,11 @@ export default function LobbyClient({
                                         <Button className="w-full" onClick={() => void resetLobby()} disabled={pendingAction !== null}>
                                             <RotateCcw className="size-4" />
                                             {pendingAction === "reset"
-                                                ? t.multiplayer.lobby.preparing
-                                                : t.multiplayer.lobby.prepareNextMatch}
+                                                ? t("multiplayer.lobby.preparing")
+                                                : t("multiplayer.lobby.prepareNextMatch")}
                                         </Button>
                                     ) : (
-                                        <p className="text-sm text-muted-foreground">{t.multiplayer.lobby.waitingForHost}</p>
+                                        <p className="text-sm text-muted-foreground">{t("multiplayer.lobby.waitingForHost")}</p>
                                     )}
                                 </div>
                             )}
@@ -1104,7 +1109,7 @@ export default function LobbyClient({
                             disabled={pendingAction !== null}
                         >
                             <DoorOpen className="size-4" />
-                            {pendingAction === "leave" ? t.multiplayer.lobby.leaving : t.multiplayer.lobby.leave}
+                            {pendingAction === "leave" ? t("multiplayer.lobby.leaving") : t("multiplayer.lobby.leave")}
                         </Button>
                     </aside>
                 </div>

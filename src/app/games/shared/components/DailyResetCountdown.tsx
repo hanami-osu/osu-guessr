@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getDailyChallengeInfoAction } from "@/actions/game-server";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 
 function formatDuration(milliseconds: number): string {
     const totalSeconds = Math.ceil(milliseconds / 1000);
@@ -13,7 +13,7 @@ function formatDuration(milliseconds: number): string {
 }
 
 export default function DailyResetCountdown() {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const [remaining, setRemaining] = useState<number | null>(null);
 
     useEffect(() => {
@@ -52,7 +52,7 @@ export default function DailyResetCountdown() {
     const time = remaining === null ? "--:--:--" : formatDuration(remaining);
     return (
         <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
-            {t.game.daily.resetIn.replace("{time}", time)}
+            {t("game.daily.resetIn", { time: time })}
         </p>
     );
 }

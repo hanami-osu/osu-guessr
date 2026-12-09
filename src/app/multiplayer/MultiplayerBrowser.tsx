@@ -9,7 +9,7 @@ import Link from "next/link";
 import { createMultiplayerLobbyAction, listMultiplayerLobbiesAction } from "@/actions/multiplayer-server";
 import { GameMode, MULTIPLAYER_VARIANTS, type MultiplayerVariant } from "@/lib/game/config";
 import { GAME_MODES } from "@/app/games/config";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import type { MultiplayerLobbySummary } from "@/lib/multiplayer/multiplayer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -19,9 +19,9 @@ import { Switch } from "@/components/ui/switch";
 export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLobbies?: MultiplayerLobbySummary[] }) {
     const { data: session } = useSession();
     const router = useRouter();
-    const { t } = useTranslationsContext();
-    const loadFailed = t.multiplayer.errors.loadLobbies;
-    const defaultName = t.multiplayer.browser.defaultName;
+    const t = useTranslations();
+    const loadFailed = t("multiplayer.errors.loadLobbies");
+    const defaultName = t("multiplayer.browser.defaultName");
     const [lobbies, setLobbies] = useState<MultiplayerLobbySummary[]>(initialLobbies);
     const [name, setName] = useState("");
     const [maxPlayers, setMaxPlayers] = useState(8);
@@ -87,7 +87,7 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
             const code = await unwrap(createMultiplayerLobbyAction({ name, maxPlayers, private: isPrivate, gameMode, variant }));
             router.push(`/multiplayer/${code}`);
         } catch (cause) {
-            setError(errorMessage(cause, t.multiplayer.errors.create));
+            setError(errorMessage(cause, t("multiplayer.errors.create")));
         } finally {
             setIsCreating(false);
         }
@@ -104,18 +104,18 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
             <div className="mb-8 flex flex-col gap-2">
                 <div className="flex items-center gap-2 text-sm font-semibold text-primary">
                     <Users className="size-4" />
-                    {t.multiplayer.title}
+                    {t("multiplayer.title")}
                 </div>
-                <h1 className="font-display text-3xl font-semibold tracking-tight">{t.multiplayer.browser.heading}</h1>
+                <h1 className="font-display text-3xl font-semibold tracking-tight">{t("multiplayer.browser.heading")}</h1>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
                 <div className="flex flex-col gap-5">
                     <form onSubmit={joinLobby} className="rounded-lg border border-border bg-card/60 p-5">
-                        <div className="mb-3 text-sm font-semibold">{t.multiplayer.browser.joinByCode}</div>
+                        <div className="mb-3 text-sm font-semibold">{t("multiplayer.browser.joinByCode")}</div>
                         <div className="flex gap-2">
                             <Input
-                                aria-label={t.multiplayer.browser.lobbyCode}
+                                aria-label={t("multiplayer.browser.lobbyCode")}
                                 value={joinCode}
                                 onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
                                 maxLength={8}
@@ -123,7 +123,7 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                                 className="font-mono uppercase"
                             />
                             <Button type="submit" variant="outline" disabled={!joinCode.trim()}>
-                                {t.multiplayer.browser.join}
+                                {t("multiplayer.browser.join")}
                             </Button>
                         </div>
                     </form>
@@ -131,22 +131,22 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                     <form onSubmit={(event) => void createLobby(event)} className="rounded-lg border border-border bg-card/60 p-5">
                         <div className="mb-4 flex items-center gap-2 text-sm font-semibold">
                             <Plus className="size-4 text-primary" />
-                            {t.multiplayer.browser.createRoom}
+                            {t("multiplayer.browser.createRoom")}
                         </div>
                         <div className="space-y-4">
                             <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-                                {t.multiplayer.settings.name}
+                                {t("multiplayer.settings.name")}
                                 <Input
                                     value={name}
                                     onChange={(event) => setName(event.target.value)}
                                     maxLength={40}
-                                    placeholder={t.multiplayer.browser.namePlaceholder}
+                                    placeholder={t("multiplayer.browser.namePlaceholder")}
                                     required
                                 />
                             </label>
                             <div className="grid grid-cols-2 gap-3">
                                 <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-                                    {t.multiplayer.settings.maxPlayers}
+                                    {t("multiplayer.settings.maxPlayers")}
                                     <Input
                                         type="number"
                                         min={2}
@@ -157,7 +157,7 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                                     />
                                 </label>
                                 <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-                                    {t.multiplayer.settings.variant}
+                                    {t("multiplayer.settings.variant")}
                                     <Select value={variant} onValueChange={(value) => setVariant(value as MultiplayerVariant)}>
                                         <SelectTrigger>
                                             <SelectValue />
@@ -165,7 +165,7 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                                         <SelectContent>
                                             {MULTIPLAYER_VARIANTS.map((value) => (
                                                 <SelectItem key={value} value={value}>
-                                                    {t.multiplayer.variants[value]}
+                                                    {t(`multiplayer.variants.${value}`)}
                                                 </SelectItem>
                                             ))}
                                         </SelectContent>
@@ -173,7 +173,7 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                                 </label>
                             </div>
                             <label className="block space-y-1.5 text-xs font-medium text-muted-foreground">
-                                {t.multiplayer.settings.gameMode}
+                                {t("multiplayer.settings.gameMode")}
                                 <Select value={gameMode} onValueChange={(value) => setGameMode(value as GameMode)}>
                                     <SelectTrigger>
                                         <SelectValue />
@@ -181,7 +181,7 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                                     <SelectContent>
                                         {GAME_MODES.map((mode) => (
                                             <SelectItem key={mode.id} value={mode.id}>
-                                                {t.game.preGame.title[mode.id]}
+                                                {t(`game.preGame.title.${mode.id}`)}
                                             </SelectItem>
                                         ))}
                                     </SelectContent>
@@ -189,17 +189,19 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                             </label>
                             <div className="flex items-center justify-between gap-4 py-2.5">
                                 <div>
-                                    <div className="text-sm font-medium text-foreground">{t.multiplayer.settings.private}</div>
-                                    <div className="mt-0.5 text-xs text-muted-foreground">{t.multiplayer.browser.privateDescription}</div>
+                                    <div className="text-sm font-medium text-foreground">{t("multiplayer.settings.private")}</div>
+                                    <div className="mt-0.5 text-xs text-muted-foreground">
+                                        {t("multiplayer.browser.privateDescription")}
+                                    </div>
                                 </div>
-                                <Switch checked={isPrivate} onCheckedChange={setIsPrivate} aria-label={t.multiplayer.settings.private} />
+                                <Switch checked={isPrivate} onCheckedChange={setIsPrivate} aria-label={t("multiplayer.settings.private")} />
                             </div>
                             <Button className="w-full" type="submit" disabled={isCreating || (Boolean(session?.user) && !name.trim())}>
                                 {isCreating
-                                    ? t.multiplayer.browser.creating
+                                    ? t("multiplayer.browser.creating")
                                     : session?.user
-                                      ? t.multiplayer.browser.create
-                                      : t.multiplayer.browser.signInToCreate}
+                                      ? t("multiplayer.browser.create")
+                                      : t("multiplayer.browser.signInToCreate")}
                             </Button>
                         </div>
                     </form>
@@ -209,11 +211,11 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                     <div className="mb-3 flex items-center justify-between gap-3">
                         <h2 className="flex items-center gap-2 text-sm font-semibold">
                             <Gamepad2 className="size-4 text-primary" />
-                            {t.multiplayer.browser.activeLobbies}
+                            {t("multiplayer.browser.activeLobbies")}
                         </h2>
                         <Button variant="ghost" size="sm" onClick={() => void refresh()}>
                             <RefreshCw className="size-4" />
-                            {t.multiplayer.browser.refresh}
+                            {t("multiplayer.browser.refresh")}
                         </Button>
                     </div>
 
@@ -224,7 +226,7 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                     )}
 
                     {lobbies.length === 0 ? (
-                        <div className="px-6 py-14 text-center text-sm text-muted-foreground">{t.multiplayer.browser.empty}</div>
+                        <div className="px-6 py-14 text-center text-sm text-muted-foreground">{t("multiplayer.browser.empty")}</div>
                     ) : (
                         <div className="space-y-3">
                             {lobbies.map((lobby) => {
@@ -241,32 +243,35 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                                                 <span
                                                     className={`rounded-full px-2 py-0.5 text-xs font-medium ${lobby.status === "waiting" ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"}`}
                                                 >
-                                                    {t.multiplayer.browser.status[lobby.status]}
+                                                    {t(`multiplayer.browser.status.${lobby.status}`)}
                                                 </span>
                                             </div>
                                             <div className="mt-1 text-xs text-muted-foreground">
-                                                {t.game.preGame.title[lobby.gameMode]} ·{" "}
-                                                {t.multiplayer.variants[lobby.battleRoyale ? "battle_royale" : lobby.variant]} ·{" "}
-                                                {t.multiplayer.browser.hostedBy.split("{host}").map((part, index, parts) => (
-                                                    <Fragment key={index}>
-                                                        {part}
-                                                        {index < parts.length - 1 && (
-                                                            <Link
-                                                                href={`/user/${lobby.hostId}`}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
-                                                            >
-                                                                {lobby.hostUsername}
-                                                            </Link>
-                                                        )}
-                                                    </Fragment>
-                                                ))}
+                                                {t(`game.preGame.title.${lobby.gameMode}`)} ·{" "}
+                                                {t(`multiplayer.variants.${lobby.battleRoyale ? "battle_royale" : lobby.variant}`)} ·{" "}
+                                                {(t.raw("multiplayer.browser.hostedBy") as string)
+                                                    .split("{host}")
+                                                    .map((part, index, parts) => (
+                                                        <Fragment key={index}>
+                                                            {part}
+                                                            {index < parts.length - 1 && (
+                                                                <Link
+                                                                    href={`/user/${lobby.hostId}`}
+                                                                    target="_blank"
+                                                                    rel="noopener noreferrer"
+                                                                    className="hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
+                                                                >
+                                                                    {lobby.hostUsername}
+                                                                </Link>
+                                                            )}
+                                                        </Fragment>
+                                                    ))}
                                             </div>
                                             <div className="mt-2 font-mono text-xs text-muted-foreground">
-                                                {t.multiplayer.playerCount
-                                                    .replace("{count}", String(lobby.playerCount))
-                                                    .replace("{max}", String(lobby.maxPlayers))}{" "}
+                                                {t("multiplayer.playerCount", {
+                                                    count: String(lobby.playerCount),
+                                                    max: String(lobby.maxPlayers),
+                                                })}{" "}
                                                 · {lobby.code}
                                             </div>
                                         </div>
@@ -276,10 +281,10 @@ export default function MultiplayerBrowser({ initialLobbies = [] }: { initialLob
                                             onClick={() => router.push(`/multiplayer/${lobby.code}`)}
                                         >
                                             {lobby.status !== "waiting"
-                                                ? t.multiplayer.browser.status[lobby.status]
+                                                ? t(`multiplayer.browser.status.${lobby.status}`)
                                                 : full
-                                                  ? t.multiplayer.browser.full
-                                                  : t.multiplayer.browser.join}
+                                                  ? t("multiplayer.browser.full")
+                                                  : t("multiplayer.browser.join")}
                                         </Button>
                                     </div>
                                 );

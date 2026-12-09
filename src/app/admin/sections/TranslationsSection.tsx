@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { checkTranslation, fillMissingTranslations, getAllLanguages, removeExtraTranslations } from "../actions/check-translations";
+import { checkTranslation, getAllLanguages } from "../actions/check-translations";
 import { AdminGroup, AdminSection, EmptyRow, useAdminAction } from "../ui";
 
 interface LanguageReport {
@@ -51,22 +51,10 @@ export default function TranslationsSection() {
         void checkAll();
     }, [checkAll]);
 
-    const fix = async (language: string, kind: "fill" | "remove") => {
-        const result = await run(
-            async () => {
-                const response = kind === "fill" ? await fillMissingTranslations(language) : await removeExtraTranslations(language);
-                if (!response.success) throw new Error(response.error);
-                return checkLanguage(language);
-            },
-            kind === "fill" ? `Filled missing ${language} keys with English` : `Removed extra ${language} keys`,
-        );
-        if (result) setReports((current) => current?.map((report) => (report.language === language ? result : report)) ?? null);
-    };
-
     return (
         <AdminSection
             title="Translations"
-            description="Compares each language file in src/messages with en.json. Fixes write to the files on this server."
+            description="Compares each language module in src/messages with the English source. Fixes run locally with bun scripts/sync-translations."
         >
             <AdminGroup
                 title="Languages"
@@ -93,28 +81,6 @@ export default function TranslationsSection() {
                                             />
                                         </div>
                                         <span className="text-sm tabular-nums text-muted-foreground">{complete}%</span>
-                                        <div className="ml-auto flex gap-2">
-                                            {missingKeys.length > 0 && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => fix(language, "fill")}
-                                                    disabled={pending}
-                                                >
-                                                    Fill {missingKeys.length} with English
-                                                </Button>
-                                            )}
-                                            {extraKeys.length > 0 && (
-                                                <Button
-                                                    variant="outline"
-                                                    size="sm"
-                                                    onClick={() => fix(language, "remove")}
-                                                    disabled={pending}
-                                                >
-                                                    Remove {extraKeys.length} extra
-                                                </Button>
-                                            )}
-                                        </div>
                                     </div>
                                     <KeyList label="missing keys" keys={missingKeys} />
                                     <KeyList label="extra keys" keys={extraKeys} />

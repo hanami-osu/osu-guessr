@@ -9,7 +9,7 @@ import ScorePpCard from "@/app/games/score-pp/components/ScorePpCard";
 import { GuessEntry } from "@/app/games/shared/components/GuessInput";
 import { guessLabel } from "@/app/games/shared/components/MultiplayerStandings";
 import { Button } from "@/components/ui/button";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { checkGuess } from "@/lib/game/guess-checker";
 import type { PlayAlongRound } from "@/lib/multiplayer/battle-royale";
 import type { useMultiplayerSocket } from "@/lib/multiplayer/multiplayer-socket";
@@ -33,7 +33,7 @@ export default function BattleRoyalePlayAlong({
     onViewStandings?: () => void;
     request: ReturnType<typeof useMultiplayerSocket>["request"];
 }) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const [content, setContent] = useState<PlayAlongRound | null>(null);
     const [input, setInput] = useState("");
     const [submitted, setSubmitted] = useState<string | null>(null);
@@ -80,37 +80,37 @@ export default function BattleRoyalePlayAlong({
         try {
             setSubmitted(await request<string>("battle_royale.guess", { round, matchId, guess: value }));
         } catch (error) {
-            setSubmitError(errorMessage(error, t.multiplayer.playAlong.submitFailed));
+            setSubmitError(errorMessage(error, t("multiplayer.playAlong.submitFailed")));
         } finally {
             setSaving(false);
         }
     }
 
     return (
-        <section aria-label={t.game.actions.playAlong} className="min-w-0 space-y-3">
+        <section aria-label={t("game.actions.playAlong")} className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-display text-xl font-semibold">{t.multiplayer.round.replace("{round}", String(round))}</h2>
+                <h2 className="font-display text-xl font-semibold">{t("multiplayer.round", { round: String(round) })}</h2>
                 <p role="status" className="text-sm text-muted-foreground">
                     {onViewStandings
-                        ? t.multiplayer.lobby.matchComplete
+                        ? t("multiplayer.lobby.matchComplete")
                         : !connected
-                          ? t.multiplayer.playAlong.connecting
+                          ? t("multiplayer.playAlong.connecting")
                           : finishedRound
-                            ? t.multiplayer.playAlong.waitingForNextRound
+                            ? t("multiplayer.playAlong.waitingForNextRound")
                             : round === eliminationRound || guess
-                              ? t.multiplayer.playAlong.waitingForPlayers
-                              : t.multiplayer.playAlong.playing}
+                              ? t("multiplayer.playAlong.waitingForPlayers")
+                              : t("multiplayer.playAlong.playing")}
                 </p>
             </div>
             {loadError ? (
                 <div role="alert" className="flex items-center gap-3 text-sm">
-                    {t.multiplayer.playAlong.loadFailed}
+                    {t("multiplayer.playAlong.loadFailed")}
                     <Button variant="outline" size="sm" onClick={() => setAttempt(attempt + 1)}>
-                        {t.game.actions.retry}
+                        {t("game.actions.retry")}
                     </Button>
                 </div>
             ) : !content ? (
-                <p role="status">{t.multiplayer.playAlong.loading}</p>
+                <p role="status">{t("multiplayer.playAlong.loading")}</p>
             ) : content.kind === "score_pp" ? (
                 <div className="grid gap-3 md:grid-cols-2">
                     {([content.pair.left, content.pair.right] as const).map((score, index) => {
@@ -138,7 +138,7 @@ export default function BattleRoyalePlayAlong({
                         <div className="relative aspect-video max-h-[44dvh] lg:max-h-[clamp(10rem,calc(100dvh-25rem),46dvh)] w-full overflow-hidden rounded-md bg-muted/30">
                             <Image
                                 src={content.media}
-                                alt={gameMode === GameMode.Skin ? t.game.media.skinAlt : t.game.media.backgroundAlt}
+                                alt={gameMode === GameMode.Skin ? t("game.media.skinAlt") : t("game.media.backgroundAlt")}
                                 fill
                                 unoptimized
                                 className="object-contain"
@@ -161,7 +161,7 @@ export default function BattleRoyalePlayAlong({
                 <p role="status" className="break-words text-lg font-medium">
                     {guess && (
                         <span className={correct ? "text-success" : "text-destructive"}>
-                            {correct ? t.multiplayer.outcomes.correct : t.multiplayer.outcomes.incorrect} ·{" "}
+                            {correct ? t("multiplayer.outcomes.correct") : t("multiplayer.outcomes.incorrect")} ·{" "}
                         </span>
                     )}
                     {guessLabel(t, answerLabel)}
@@ -169,11 +169,11 @@ export default function BattleRoyalePlayAlong({
             ) : (
                 guess && (
                     <p role="status" className="break-words text-sm">
-                        {t.multiplayer.playAlong.yourGuess} · {guessLabel(t, guess)}
+                        {t("multiplayer.playAlong.yourGuess")} · {guessLabel(t, guess)}
                     </p>
                 )
             )}
-            {onViewStandings && <Button onClick={onViewStandings}>{t.multiplayer.playAlong.viewStandings}</Button>}
+            {onViewStandings && <Button onClick={onViewStandings}>{t("multiplayer.playAlong.viewStandings")}</Button>}
             {submitError && !finishedRound && (
                 <p role="alert" className="text-sm text-destructive">
                     {submitError}

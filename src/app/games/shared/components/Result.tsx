@@ -1,10 +1,10 @@
 "use client";
 
 import type { GameMediaProps } from "@/lib/game/types";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 
 export const ResultMessage = ({ result }: { result: GameMediaProps["result"] }) => {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
 
     if (!result) return null;
 
@@ -14,19 +14,19 @@ export const ResultMessage = ({ result }: { result: GameMediaProps["result"] }) 
     switch (result.type) {
         case "guess":
             if (result.correct) {
-                message = t.game.result.correct;
+                message = t("game.result.correct");
                 colorClass = "text-success";
             } else {
-                message = t.game.result.wrong;
+                message = t("game.result.wrong");
                 colorClass = "text-destructive";
             }
             break;
         case "skip":
-            message = t.game.result.skipped;
+            message = t("game.result.skipped");
             colorClass = "text-warning";
             break;
         case "timeout":
-            message = t.game.result.timeout;
+            message = t("game.result.timeout");
             colorClass = "text-destructive";
             break;
     }

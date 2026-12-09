@@ -9,7 +9,7 @@ import UserSearch from "./UserSearch";
 import { Heart, Info, Megaphone, Menu, Trophy, X } from "lucide-react";
 import { useState } from "react";
 import { LanguageSwitcher } from "./LanguageSwitcher";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { SupportPageLink } from "./SupportDialogWrapper";
 import { usePathname } from "next/navigation";
 
@@ -20,7 +20,7 @@ const MOBILE_NAV_ID = "mobile-navigation";
 export default function Header() {
     const { data: session } = useSession();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const pathname = usePathname();
 
     return (
@@ -42,7 +42,7 @@ export default function Header() {
                                         aria-current={pathname === `/${item}` ? "page" : undefined}
                                         className={`subtle-link font-medium transition-colors duration-200 ${pathname === `/${item}` ? "text-primary" : "text-foreground/80 hover:text-primary"}`}
                                     >
-                                        {t.components.header.nav[item]}
+                                        {t(`components.header.nav.${item}`)}
                                     </Link>
                                 </li>
                             ))}
@@ -65,7 +65,7 @@ export default function Header() {
                                 <Button
                                     variant="ghost"
                                     className="relative h-10 w-10 rounded-full p-0 active:!transform-none"
-                                    aria-label={t.components.header.accessibility.profileMenu}
+                                    aria-label={t("components.header.accessibility.profileMenu")}
                                 >
                                     <Image
                                         src={session.user?.image || "/default-avatar.svg"}
@@ -96,27 +96,29 @@ export default function Header() {
                                         </div>
                                         <div className="flex flex-col">
                                             <span className="font-medium">{session.user.name}</span>
-                                            <span className="text-xs text-muted-foreground">{t.components.header.nav.viewProfile}</span>
+                                            <span className="text-xs text-muted-foreground">{t("components.header.nav.viewProfile")}</span>
                                         </div>
                                     </Link>
                                 </DropdownMenuItem>
                                 {session.user.isAdmin && (
                                     <DropdownMenuItem className="cursor-pointer" asChild>
-                                        <Link href="/admin">{t.components.header.nav.admin}</Link>
+                                        <Link href="/admin">{t("components.header.nav.admin")}</Link>
                                     </DropdownMenuItem>
                                 )}
                                 <DropdownMenuItem className="cursor-pointer" asChild>
-                                    <Link href="/settings">{t.components.header.nav.settings}</Link>
+                                    <Link href="/settings">{t("components.header.nav.settings")}</Link>
                                 </DropdownMenuItem>
                                 <DropdownMenuItem className="cursor-pointer" onClick={() => signOut()}>
-                                    {t.components.header.nav.signOut}
+                                    {t("components.header.nav.signOut")}
                                 </DropdownMenuItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     ) : (
                         pathname !== "/signin" && (
                             <Button asChild className="px-2 text-xs sm:px-4 sm:text-sm">
-                                <Link href={`/signin?callbackUrl=${encodeURIComponent(pathname)}`}>{t.components.header.nav.signIn}</Link>
+                                <Link href={`/signin?callbackUrl=${encodeURIComponent(pathname)}`}>
+                                    {t("components.header.nav.signIn")}
+                                </Link>
                             </Button>
                         )
                     )}
@@ -126,7 +128,9 @@ export default function Header() {
                         size="icon"
                         className="lg:hidden"
                         onClick={() => setIsMenuOpen(!isMenuOpen)}
-                        aria-label={isMenuOpen ? t.components.header.accessibility.closeMenu : t.components.header.accessibility.openMenu}
+                        aria-label={
+                            isMenuOpen ? t("components.header.accessibility.closeMenu") : t("components.header.accessibility.openMenu")
+                        }
                         aria-expanded={isMenuOpen}
                         aria-controls={MOBILE_NAV_ID}
                     >
@@ -139,7 +143,7 @@ export default function Header() {
                         <div className="fixed inset-0 -z-10 lg:hidden" aria-hidden="true" onClick={() => setIsMenuOpen(false)} />
                         <nav
                             id={MOBILE_NAV_ID}
-                            aria-label={t.components.header.accessibility.mobileNavigation}
+                            aria-label={t("components.header.accessibility.mobileNavigation")}
                             className="motion-scale-in absolute inset-x-4 top-full mt-2 origin-top-right overflow-hidden rounded-lg border border-border bg-card shadow-xl shadow-black/30 sm:left-auto sm:w-72 lg:hidden"
                         >
                             <div className="border-b border-border p-2">
@@ -158,7 +162,7 @@ export default function Header() {
                                                 onClick={() => setIsMenuOpen(false)}
                                             >
                                                 <Icon className={`size-4 ${isCurrent ? "" : "text-muted-foreground"}`} aria-hidden="true" />
-                                                {t.components.header.nav[item]}
+                                                {t(`components.header.nav.${item}`)}
                                             </Link>
                                         </li>
                                     );
@@ -171,7 +175,7 @@ export default function Header() {
                                     onClick={() => setIsMenuOpen(false)}
                                 >
                                     <Heart className="size-4" aria-hidden="true" />
-                                    {t.common.support}
+                                    {t("common.support")}
                                 </Link>
                             </div>
                         </nav>

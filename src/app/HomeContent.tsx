@@ -1,8 +1,7 @@
 import { StatsCard } from "./components/StatsCard";
 import { ArrowRight } from "lucide-react";
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { getTranslations, isLocale } from "@/lib/i18n/translations";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -16,21 +15,20 @@ interface HomeContentProps {
 }
 
 export async function HomeStatsSection({ highStats }: Pick<HomeContentProps, "highStats">) {
-    const localeCookie = (await cookies()).get("locale")?.value;
-    const locale = isLocale(localeCookie) ? localeCookie : "en";
-    const t = getTranslations(locale);
+    const t = await getTranslations();
+    const locale = await getLocale();
 
     return (
         <section className="pb-6 pt-2">
             <div className="page-container">
-                <h2 className="font-display mb-4 text-lg font-semibold tracking-tight">{t.home.statistics.title}</h2>
+                <h2 className="font-display mb-4 text-lg font-semibold tracking-tight">{t("home.statistics.title")}</h2>
                 <Card className="grid grid-cols-1 divide-y divide-border/60 md:grid-cols-3 md:divide-x md:divide-y-0">
-                    <StatsCard title={t.home.statistics.totalPlayers.title} value={highStats.total_users.toLocaleString(locale)} />
-                    <StatsCard title={t.home.statistics.gamesPlayed.title} value={highStats.total_games.toLocaleString(locale)} />
+                    <StatsCard title={t("home.statistics.totalPlayers.title")} value={highStats.total_users.toLocaleString(locale)} />
+                    <StatsCard title={t("home.statistics.gamesPlayed.title")} value={highStats.total_games.toLocaleString(locale)} />
                     <StatsCard
-                        title={t.home.statistics.profilePp.title}
+                        title={t("home.statistics.profilePp.title")}
                         value={highStats.highest_run_pp.toLocaleString(locale, { maximumFractionDigits: 1 })}
-                        description={t.home.statistics.profilePp.description}
+                        description={t("home.statistics.profilePp.description")}
                     />
                 </Card>
             </div>
@@ -39,9 +37,8 @@ export async function HomeStatsSection({ highStats }: Pick<HomeContentProps, "hi
 }
 
 export async function HomeAnnouncementsSection({ latestAnnouncement }: Pick<HomeContentProps, "latestAnnouncement">) {
-    const localeCookie = (await cookies()).get("locale")?.value;
-    const locale = isLocale(localeCookie) ? localeCookie : "en";
-    const t = getTranslations(locale);
+    const t = await getTranslations();
+    const locale = await getLocale();
 
     if (!latestAnnouncement) return null;
 
@@ -52,12 +49,12 @@ export async function HomeAnnouncementsSection({ latestAnnouncement }: Pick<Home
         <section className="py-6">
             <div className="page-container">
                 <div className="mb-5 flex items-center justify-between gap-4">
-                    <h2 className="font-display text-lg font-semibold tracking-tight">{t.home.announcements.title}</h2>
+                    <h2 className="font-display text-lg font-semibold tracking-tight">{t("home.announcements.title")}</h2>
                     <Link
                         href="/announcements"
                         className="subtle-link shrink-0 text-sm text-foreground/65 transition-colors hover:text-primary"
                     >
-                        {t.home.announcements.viewAll}
+                        {t("home.announcements.viewAll")}
                     </Link>
                 </div>
 

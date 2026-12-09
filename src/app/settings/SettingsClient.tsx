@@ -10,10 +10,11 @@ import { AlertTriangle, AlertCircle, Loader2, Check, Copy, ExternalLink, LogOut 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import Link from "next/link";
 import { signOut } from "next-auth/react";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useLocale, useMessages, useTranslations } from "next-intl";
+import { useRouter } from "next/navigation";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { languages, Locale } from "@/lib/i18n/translations";
+import { languages } from "@/i18n/locales";
 import {
     AUDIO_AUTOPLAY_STORAGE_KEY,
     AUDIO_VOLUME_STORAGE_KEY,
@@ -42,7 +43,10 @@ export default function SettingsClient({
     initialSection,
     initialLoadError = false,
 }: SettingsClientProps) {
-    const { t, locale, setLanguage } = useTranslationsContext();
+    const t = useTranslations();
+    const messages = useMessages();
+    const locale = useLocale();
+    const router = useRouter();
 
     const [activeSection, setActiveSection] = useState<SettingsSection>(
         sections.includes(initialSection as SettingsSection) ? (initialSection as SettingsSection) : "preferences",
@@ -61,7 +65,7 @@ export default function SettingsClient({
     });
     const [newKeyName, setNewKeyName] = useState("");
     const [copied, setCopied] = useState(false);
-    const [keyLoadError, setKeyLoadError] = useState<string | null>(initialLoadError ? t.settings.apiKeys.errors.loadFailed : null);
+    const [keyLoadError, setKeyLoadError] = useState<string | null>(initialLoadError ? t("settings.apiKeys.errors.loadFailed") : null);
     const [operationError, setOperationError] = useState<string | null>(null);
     const [copyError, setCopyError] = useState<string | null>(null);
     const [audioVolume, setAudioVolume] = useState(DEFAULT_AUDIO_VOLUME_PERCENT);
@@ -123,10 +127,10 @@ export default function SettingsClient({
             const saved = await updateProfileBannerAction(nextValue);
             setSavedBannerUrl(saved);
             setBannerUrl(saved ?? "");
-            setBannerMessage(saved ? t.settings.profile.banner.saved : t.settings.profile.banner.resetDone);
+            setBannerMessage(saved ? t("settings.profile.banner.saved") : t("settings.profile.banner.resetDone"));
         } catch (error) {
             console.error("Failed to update profile banner", error);
-            setBannerError(t.settings.profile.banner.error);
+            setBannerError(t("settings.profile.banner.error"));
         } finally {
             setBannerSaving(false);
         }
@@ -139,12 +143,12 @@ export default function SettingsClient({
             const keys = await listApiKeysAction();
             setApiKeys(keys);
         } catch (error) {
-            console.error(t.settings.apiKeys.errors.loadFailed, error);
-            setKeyLoadError(t.settings.apiKeys.errors.loadFailed);
+            console.error(t("settings.apiKeys.errors.loadFailed"), error);
+            setKeyLoadError(t("settings.apiKeys.errors.loadFailed"));
         } finally {
             setLoading((prev) => ({ ...prev, keys: false }));
         }
-    }, [t.settings.apiKeys.errors.loadFailed]);
+    }, [t("settings.apiKeys.errors.loadFailed")]);
 
     async function handleCreateKey() {
         if (!newKeyName.trim()) return;
@@ -157,8 +161,8 @@ export default function SettingsClient({
             setNewKeyName("");
             setDialogs((prev) => ({ ...prev, create: false, newKey: keyValue }));
         } catch (error) {
-            console.error(t.settings.apiKeys.errors.createFailed, error);
-            setOperationError(t.settings.apiKeys.errors.createFailed);
+            console.error(t("settings.apiKeys.errors.createFailed"), error);
+            setOperationError(t("settings.apiKeys.errors.createFailed"));
         } finally {
             setLoading((prev) => ({ ...prev, creation: false }));
         }
@@ -174,8 +178,8 @@ export default function SettingsClient({
             setApiKeys((prev) => prev.filter((key) => key.id !== dialogs.delete?.id));
             setDialogs((prev) => ({ ...prev, delete: null }));
         } catch (error) {
-            console.error(t.settings.apiKeys.errors.deleteFailed, error);
-            setOperationError(t.settings.apiKeys.errors.deleteFailed);
+            console.error(t("settings.apiKeys.errors.deleteFailed"), error);
+            setOperationError(t("settings.apiKeys.errors.deleteFailed"));
         } finally {
             setLoading((prev) => ({ ...prev, deletion: false }));
         }
@@ -190,13 +194,13 @@ export default function SettingsClient({
             setTimeout(() => setCopied(false), 2000);
         } catch (error) {
             console.error("Failed to copy key", error);
-            setCopyError(t.settings.apiKeys.errors.copyFailed);
+            setCopyError(t("settings.apiKeys.errors.copyFailed"));
         }
     }
 
     function handleCloseNewKeyDialog() {
         if (!copied) {
-            const confirmed = window.confirm(t.settings.apiKeys.dialog.created.warning.description);
+            const confirmed = window.confirm(t("settings.apiKeys.dialog.created.warning.description"));
             if (!confirmed) return;
         }
         setDialogs((prev) => ({ ...prev, newKey: null }));
@@ -218,7 +222,7 @@ export default function SettingsClient({
                     <AlertTitle>{keyLoadError}</AlertTitle>
                     <AlertDescription className="mt-3">
                         <Button type="button" size="sm" variant="outline" onClick={loadApiKeys}>
-                            {t.settings.apiKeys.actions.retry}
+                            {t("settings.apiKeys.actions.retry")}
                         </Button>
                     </AlertDescription>
                 </Alert>
@@ -226,7 +230,7 @@ export default function SettingsClient({
         }
 
         if (apiKeys.length === 0) {
-            return <p className="text-center py-4 text-muted-foreground">{t.settings.apiKeys.keyInfo.noKeys}</p>;
+            return <p className="text-center py-4 text-muted-foreground">{t("settings.apiKeys.keyInfo.noKeys")}</p>;
         }
 
         return apiKeys.map((key) => (
@@ -235,20 +239,18 @@ export default function SettingsClient({
                     <div className="min-w-0">
                         <p className="font-medium">{key.name}</p>
                         <p className="text-sm text-muted-foreground">
-                            {t.settings.apiKeys.keyInfo.created.replace(
-                                "{date}",
-                                new Date(key.created_at).toLocaleDateString(locale, { timeZone: "UTC" }),
-                            )}
+                            {t("settings.apiKeys.keyInfo.created", {
+                                date: new Date(key.created_at).toLocaleDateString(locale, { timeZone: "UTC" }),
+                            })}
                         </p>
                         {key.last_used ? (
                             <p className="text-sm text-muted-foreground">
-                                {t.settings.apiKeys.keyInfo.lastUsed.replace(
-                                    "{date}",
-                                    new Date(key.last_used).toLocaleDateString(locale, { timeZone: "UTC" }),
-                                )}
+                                {t("settings.apiKeys.keyInfo.lastUsed", {
+                                    date: new Date(key.last_used).toLocaleDateString(locale, { timeZone: "UTC" }),
+                                })}
                             </p>
                         ) : (
-                            <p className="text-sm text-muted-foreground">{t.settings.apiKeys.keyInfo.neverUsed}</p>
+                            <p className="text-sm text-muted-foreground">{t("settings.apiKeys.keyInfo.neverUsed")}</p>
                         )}
                     </div>
                     <Button
@@ -259,7 +261,7 @@ export default function SettingsClient({
                         }}
                         className="w-full sm:w-auto"
                     >
-                        {t.settings.apiKeys.actions.delete}
+                        {t("settings.apiKeys.actions.delete")}
                     </Button>
                 </div>
             </div>
@@ -270,11 +272,11 @@ export default function SettingsClient({
         <div className="page-container pb-8 pt-3 md:pt-4">
             <div>
                 <header className="py-5 sm:py-6">
-                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t.settings.title}</h1>
+                    <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{t("settings.title")}</h1>
                 </header>
                 <nav
                     role="tablist"
-                    aria-label={t.settings.title}
+                    aria-label={t("settings.title")}
                     className="-mx-1 flex gap-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                 >
                     {sections.map((section, index) => (
@@ -290,7 +292,7 @@ export default function SettingsClient({
                             onKeyDown={(event) => handleSectionKeyDown(event, index)}
                             className={`shrink-0 border-b-2 px-3 py-3 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-[-2px] ${activeSection === section ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"}`}
                         >
-                            {t.settings[section].title}
+                            {t(`settings.${section}.title`)}
                         </button>
                     ))}
                 </nav>
@@ -302,7 +304,7 @@ export default function SettingsClient({
                         aria-labelledby="settings-tab-profile"
                     >
                         <h2 id="settings-profile-title" className="leading-none">
-                            <SectionLabel>{t.settings.profile.title}</SectionLabel>
+                            <SectionLabel>{t("settings.profile.title")}</SectionLabel>
                         </h2>
 
                         <div className="mt-5">
@@ -322,9 +324,9 @@ export default function SettingsClient({
 
                             <div className="mt-8">
                                 <label htmlFor="profile-banner-url" className="font-medium">
-                                    {t.settings.profile.banner.title}
+                                    {t("settings.profile.banner.title")}
                                 </label>
-                                <p className="mt-1 text-sm text-muted-foreground">{t.settings.profile.banner.description}</p>
+                                <p className="mt-1 text-sm text-muted-foreground">{t("settings.profile.banner.description")}</p>
                                 <div className="mt-3 flex flex-col gap-3 sm:flex-row">
                                     <Input
                                         id="profile-banner-url"
@@ -336,7 +338,7 @@ export default function SettingsClient({
                                             setBannerMessage(null);
                                             setBannerError(null);
                                         }}
-                                        placeholder={t.settings.profile.banner.placeholder}
+                                        placeholder={t("settings.profile.banner.placeholder")}
                                         className="flex-1"
                                     />
                                     <Button
@@ -344,14 +346,14 @@ export default function SettingsClient({
                                         disabled={bannerSaving || bannerUrl.trim() === (savedBannerUrl ?? "")}
                                     >
                                         {bannerSaving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
-                                        {t.settings.profile.banner.save}
+                                        {t("settings.profile.banner.save")}
                                     </Button>
                                     <Button
                                         variant="outline"
                                         onClick={() => void saveBanner("")}
                                         disabled={bannerSaving || (!savedBannerUrl && bannerUrl.trim().length === 0)}
                                     >
-                                        {t.settings.profile.banner.reset}
+                                        {t("settings.profile.banner.reset")}
                                     </Button>
                                 </div>
                                 {bannerMessage && (
@@ -375,17 +377,23 @@ export default function SettingsClient({
                         aria-labelledby="settings-tab-preferences"
                     >
                         <h2 id="settings-preferences-title" className="leading-none">
-                            <SectionLabel>{t.settings.preferences.title}</SectionLabel>
+                            <SectionLabel>{t("settings.preferences.title")}</SectionLabel>
                         </h2>
-                        <p className="mt-1 text-sm text-muted-foreground">{t.settings.preferences.description}</p>
+                        <p className="mt-1 text-sm text-muted-foreground">{t("settings.preferences.description")}</p>
 
                         <div className="mt-5 space-y-6">
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                    <h3 className="font-medium">{t.settings.preferences.language.title}</h3>
+                                    <h3 className="font-medium">{t("settings.preferences.language.title")}</h3>
                                 </div>
-                                <Select value={locale} onValueChange={(value) => setLanguage(value as Locale)}>
-                                    <SelectTrigger className="w-full sm:w-48" aria-label={t.settings.preferences.language.title}>
+                                <Select
+                                    value={locale}
+                                    onValueChange={(value) => {
+                                        document.cookie = `locale=${value}; path=/; max-age=31536000; samesite=lax`;
+                                        router.refresh();
+                                    }}
+                                >
+                                    <SelectTrigger className="w-full sm:w-48" aria-label={t("settings.preferences.language.title")}>
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent>
@@ -400,8 +408,10 @@ export default function SettingsClient({
 
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                    <h3 className="font-medium">{t.settings.preferences.audioVolume.title}</h3>
-                                    <p className="mt-1 text-sm text-muted-foreground">{t.settings.preferences.audioVolume.description}</p>
+                                    <h3 className="font-medium">{t("settings.preferences.audioVolume.title")}</h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {t("settings.preferences.audioVolume.description")}
+                                    </p>
                                 </div>
                                 <div className="flex w-full items-center gap-3 sm:w-auto">
                                     <input
@@ -411,7 +421,7 @@ export default function SettingsClient({
                                         step="5"
                                         value={audioVolume}
                                         onChange={(event) => handleAudioVolumeChange(Number(event.target.value))}
-                                        aria-label={t.settings.preferences.audioVolume.title}
+                                        aria-label={t("settings.preferences.audioVolume.title")}
                                         className="w-full accent-primary sm:w-44"
                                     />
                                     <span className="w-12 text-right text-sm tabular-nums text-muted-foreground">{audioVolume}%</span>
@@ -420,8 +430,10 @@ export default function SettingsClient({
 
                             <div className="flex items-center justify-between gap-6">
                                 <div>
-                                    <h3 className="font-medium">{t.settings.preferences.audioAutoplay.title}</h3>
-                                    <p className="mt-1 text-sm text-muted-foreground">{t.settings.preferences.audioAutoplay.description}</p>
+                                    <h3 className="font-medium">{t("settings.preferences.audioAutoplay.title")}</h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">
+                                        {t("settings.preferences.audioAutoplay.description")}
+                                    </p>
                                 </div>
                                 <Switch
                                     checked={audioAutoplay}
@@ -429,14 +441,14 @@ export default function SettingsClient({
                                         setAudioAutoplay(checked);
                                         storePreference(AUDIO_AUTOPLAY_STORAGE_KEY, String(checked));
                                     }}
-                                    aria-label={t.settings.preferences.audioAutoplay.title}
+                                    aria-label={t("settings.preferences.audioAutoplay.title")}
                                 />
                             </div>
 
                             <div className="flex items-center justify-between gap-6">
                                 <div>
-                                    <h3 className="font-medium">{t.settings.preferences.shortcuts.title}</h3>
-                                    <p className="mt-1 text-sm text-muted-foreground">{t.settings.preferences.shortcuts.description}</p>
+                                    <h3 className="font-medium">{t("settings.preferences.shortcuts.title")}</h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">{t("settings.preferences.shortcuts.description")}</p>
                                 </div>
                                 <Switch
                                     checked={shortcutsOpen}
@@ -444,7 +456,7 @@ export default function SettingsClient({
                                         setShortcutsOpen(checked);
                                         storePreference(SHORTCUTS_STORAGE_KEY, String(checked));
                                     }}
-                                    aria-label={t.settings.preferences.shortcuts.title}
+                                    aria-label={t("settings.preferences.shortcuts.title")}
                                 />
                             </div>
                         </div>
@@ -457,18 +469,18 @@ export default function SettingsClient({
                         aria-labelledby="settings-tab-account"
                     >
                         <h2 id="settings-account-title" className="leading-none">
-                            <SectionLabel>{t.settings.account.title}</SectionLabel>
+                            <SectionLabel>{t("settings.account.title")}</SectionLabel>
                         </h2>
 
                         <div className="mt-5 space-y-6">
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                    <h3 className="font-medium">{t.settings.account.hanami.title}</h3>
-                                    <p className="mt-1 text-sm text-muted-foreground">{t.settings.account.hanami.description}</p>
+                                    <h3 className="font-medium">{t("settings.account.hanami.title")}</h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">{t("settings.account.hanami.description")}</p>
                                 </div>
                                 <Button variant="outline" asChild>
                                     <a href="https://hanami.yorunoken.com/profile" target="_blank" rel="noreferrer">
-                                        {t.settings.account.hanami.action}
+                                        {t("settings.account.hanami.action")}
                                         <ExternalLink className="ml-2 h-4 w-4" />
                                     </a>
                                 </Button>
@@ -476,12 +488,12 @@ export default function SettingsClient({
 
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                    <h3 className="font-medium">{t.settings.account.signOut.title}</h3>
-                                    <p className="mt-1 text-sm text-muted-foreground">{t.settings.account.signOut.description}</p>
+                                    <h3 className="font-medium">{t("settings.account.signOut.title")}</h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">{t("settings.account.signOut.description")}</p>
                                 </div>
                                 <Button variant="outline" onClick={() => void signOut({ callbackUrl: "/" })}>
                                     <LogOut className="mr-2 h-4 w-4" />
-                                    {t.settings.account.signOut.action}
+                                    {t("settings.account.signOut.action")}
                                 </Button>
                             </div>
                         </div>
@@ -496,11 +508,11 @@ export default function SettingsClient({
                         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between mb-6">
                             <div>
                                 <h2 id="settings-apiKeys-title" className="leading-none">
-                                    <SectionLabel>{t.settings.apiKeys.title}</SectionLabel>
+                                    <SectionLabel>{t("settings.apiKeys.title")}</SectionLabel>
                                 </h2>
                             </div>
                             <div className="text-sm text-muted-foreground">
-                                {t.settings.apiKeys.usage.replace("{count}", apiKeys.length.toString())}
+                                {t("settings.apiKeys.usage", { count: apiKeys.length.toString() })}
                             </div>
                         </div>
 
@@ -508,11 +520,11 @@ export default function SettingsClient({
                             <div className="flex flex-col gap-4">
                                 <Alert>
                                     <AlertCircle className="h-4 w-4" />
-                                    <AlertTitle>{t.settings.apiKeys.security.title}</AlertTitle>
+                                    <AlertTitle>{t("settings.apiKeys.security.title")}</AlertTitle>
                                     <AlertDescription>
                                         <div className="mt-2">
                                             <ul className="list-disc list-inside space-y-1">
-                                                {Object.values(t.settings.apiKeys.security.points).map((point, i) => (
+                                                {Object.values(messages.settings.apiKeys.security.points).map((point, i) => (
                                                     <li key={i}>{point}</li>
                                                 ))}
                                             </ul>
@@ -522,7 +534,7 @@ export default function SettingsClient({
                                                     target="_blank"
                                                     className="inline-block text-primary hover:underline"
                                                 >
-                                                    {t.settings.apiKeys.actions.viewDocs} →
+                                                    {t("settings.apiKeys.actions.viewDocs")} →
                                                 </Link>
                                             </div>
                                         </div>
@@ -537,7 +549,7 @@ export default function SettingsClient({
                                     disabled={apiKeys.length >= 5}
                                     className="w-full self-start sm:w-auto"
                                 >
-                                    {t.settings.apiKeys.actions.create}
+                                    {t("settings.apiKeys.actions.create")}
                                 </Button>
                             </div>
 
@@ -552,17 +564,17 @@ export default function SettingsClient({
                         aria-labelledby="settings-tab-privacy"
                     >
                         <h2 id="settings-privacy-title" className="leading-none">
-                            <SectionLabel>{t.settings.privacy.title}</SectionLabel>
+                            <SectionLabel>{t("settings.privacy.title")}</SectionLabel>
                         </h2>
 
                         <div className="mt-5 space-y-6">
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                    <h3 className="font-medium">{t.settings.privacy.policy.title}</h3>
+                                    <h3 className="font-medium">{t("settings.privacy.policy.title")}</h3>
                                 </div>
                                 <Button variant="outline" asChild>
                                     <a href="https://hanami.yorunoken.com/legal/privacy" target="_blank" rel="noreferrer">
-                                        {t.settings.privacy.policy.action}
+                                        {t("settings.privacy.policy.action")}
                                         <ExternalLink className="ml-2 h-4 w-4" />
                                     </a>
                                 </Button>
@@ -570,8 +582,8 @@ export default function SettingsClient({
 
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                                 <div>
-                                    <h3 className="font-medium text-destructive">{t.settings.privacy.deletion.title}</h3>
-                                    <p className="mt-1 text-sm text-muted-foreground">{t.settings.privacy.deletion.description}</p>
+                                    <h3 className="font-medium text-destructive">{t("settings.privacy.deletion.title")}</h3>
+                                    <p className="mt-1 text-sm text-muted-foreground">{t("settings.privacy.deletion.description")}</p>
                                 </div>
                                 <Button
                                     variant="outline"
@@ -583,7 +595,7 @@ export default function SettingsClient({
                                         target="_blank"
                                         rel="noreferrer"
                                     >
-                                        {t.settings.privacy.deletion.action}
+                                        {t("settings.privacy.deletion.action")}
                                     </a>
                                 </Button>
                             </div>
@@ -595,14 +607,14 @@ export default function SettingsClient({
             <Dialog open={dialogs.create} onOpenChange={(open) => setDialogs((prev) => ({ ...prev, create: open }))}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>{t.settings.apiKeys.dialog.create.title}</DialogTitle>
+                        <DialogTitle>{t("settings.apiKeys.dialog.create.title")}</DialogTitle>
                         <DialogDescription>
-                            <div>{t.settings.apiKeys.dialog.create.description}</div>
+                            <div>{t("settings.apiKeys.dialog.create.description")}</div>
                             <Alert variant="destructive" className="mt-4">
                                 <AlertTriangle className="h-4 w-4" />
-                                <AlertTitle>{t.settings.apiKeys.dialog.create.warning.title}</AlertTitle>
+                                <AlertTitle>{t("settings.apiKeys.dialog.create.warning.title")}</AlertTitle>
                                 <AlertDescription>
-                                    <div>{t.settings.apiKeys.dialog.create.warning.description}</div>
+                                    <div>{t("settings.apiKeys.dialog.create.warning.description")}</div>
                                 </AlertDescription>
                             </Alert>
                         </DialogDescription>
@@ -617,16 +629,16 @@ export default function SettingsClient({
                         <Input
                             value={newKeyName}
                             onChange={(e) => setNewKeyName(e.target.value)}
-                            placeholder={t.settings.apiKeys.dialog.create.placeholder}
+                            placeholder={t("settings.apiKeys.dialog.create.placeholder")}
                             className="w-full"
                         />
                     </div>
                     <DialogFooter className="flex-col sm:flex-row gap-2">
                         <Button variant="outline" onClick={() => setDialogs((prev) => ({ ...prev, create: false }))}>
-                            {t.settings.apiKeys.actions.close}
+                            {t("settings.apiKeys.actions.close")}
                         </Button>
                         <Button onClick={handleCreateKey} disabled={loading.creation || !newKeyName.trim()}>
-                            {t.settings.apiKeys.actions.create}
+                            {t("settings.apiKeys.actions.create")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -637,14 +649,14 @@ export default function SettingsClient({
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-2">
                             <AlertTriangle className="h-5 w-5 text-destructive" />
-                            {t.settings.apiKeys.dialog.delete.title}
+                            {t("settings.apiKeys.dialog.delete.title")}
                         </DialogTitle>
                         <DialogDescription>
                             <div>
                                 <div className="mb-2">
-                                    {t.settings.apiKeys.dialog.delete.description.replace("{name}", dialogs.delete?.name || "")}
+                                    {t("settings.apiKeys.dialog.delete.description", { name: dialogs.delete?.name || "" })}
                                 </div>
-                                <div className="font-medium text-destructive">{t.settings.apiKeys.dialog.delete.warning}</div>
+                                <div className="font-medium text-destructive">{t("settings.apiKeys.dialog.delete.warning")}</div>
                             </div>
                         </DialogDescription>
                     </DialogHeader>
@@ -656,10 +668,10 @@ export default function SettingsClient({
                     )}
                     <DialogFooter className="flex-col sm:flex-row gap-2">
                         <Button variant="outline" onClick={() => setDialogs((prev) => ({ ...prev, delete: null }))}>
-                            {t.settings.apiKeys.actions.close}
+                            {t("settings.apiKeys.actions.close")}
                         </Button>
                         <Button variant="destructive" onClick={handleDeleteKey} disabled={loading.deletion}>
-                            {t.settings.apiKeys.dialog.delete.confirm}
+                            {t("settings.apiKeys.dialog.delete.confirm")}
                         </Button>
                     </DialogFooter>
                 </DialogContent>
@@ -668,14 +680,14 @@ export default function SettingsClient({
             <Dialog open={!!dialogs.newKey} onOpenChange={handleCloseNewKeyDialog}>
                 <DialogContent className="max-w-2xl">
                     <DialogHeader>
-                        <DialogTitle>{t.settings.apiKeys.dialog.created.title}</DialogTitle>
+                        <DialogTitle>{t("settings.apiKeys.dialog.created.title")}</DialogTitle>
                         <DialogDescription>
                             <div>
                                 <Alert variant="destructive" className="mt-4">
                                     <AlertTriangle className="h-4 w-4" />
-                                    <AlertTitle>{t.settings.apiKeys.dialog.created.warning.title}</AlertTitle>
+                                    <AlertTitle>{t("settings.apiKeys.dialog.created.warning.title")}</AlertTitle>
                                     <AlertDescription>
-                                        <div>{t.settings.apiKeys.dialog.created.warning.description}</div>
+                                        <div>{t("settings.apiKeys.dialog.created.warning.description")}</div>
                                     </AlertDescription>
                                 </Alert>
                                 <div className="mt-4">
@@ -686,7 +698,9 @@ export default function SettingsClient({
                                             variant="ghost"
                                             onClick={() => copyKey(dialogs.newKey)}
                                             className="flex-shrink-0"
-                                            aria-label={copied ? t.settings.apiKeys.dialog.created.copied : t.settings.apiKeys.actions.copy}
+                                            aria-label={
+                                                copied ? t("settings.apiKeys.dialog.created.copied") : t("settings.apiKeys.actions.copy")
+                                            }
                                         >
                                             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                                         </Button>
@@ -701,7 +715,7 @@ export default function SettingsClient({
                         </DialogDescription>
                     </DialogHeader>
                     <DialogFooter>
-                        <Button onClick={handleCloseNewKeyDialog}>{t.settings.apiKeys.actions.close}</Button>
+                        <Button onClick={handleCloseNewKeyDialog}>{t("settings.apiKeys.actions.close")}</Button>
                     </DialogFooter>
                 </DialogContent>
             </Dialog>

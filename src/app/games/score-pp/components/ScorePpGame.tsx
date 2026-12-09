@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { unwrap } from "@/lib/action-result";
 import {
     GameMode,
@@ -67,7 +67,7 @@ export default function ScorePpGame({
     multiplayerLobbyCode?: string;
 }) {
     const router = useRouter();
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const showResults = useShowResults(GameMode.ScorePp, isGuestDaily, multiplayerLobbyCode);
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [pair, setPair] = useState<ScorePpPublicPair | null>(null);
@@ -85,7 +85,7 @@ export default function ScorePpGame({
     const [isLoading, setIsLoading] = useState(true);
     const loadingLabel = useMemo(() => {
         if (!isLoading) return undefined;
-        const lines = t.game.status.loadingLines;
+        const lines = t.raw("game.status.loadingLines");
         return lines[Math.floor(Math.random() * lines.length)];
     }, [isLoading, t]);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -370,7 +370,7 @@ export default function ScorePpGame({
             !(round >= (gameRunType === "daily" ? DAILY_ROUNDS : MAX_ROUNDS) && resolution),
     );
 
-    const exitConfirmation = isContinuousVariant(gameVariant) ? t.confirmations.exitGame.death : t.confirmations.exitGame.classic;
+    const exitConfirmation = isContinuousVariant(gameVariant) ? t("confirmations.exitGame.death") : t("confirmations.exitGame.classic");
 
     const runExit = useCallback(
         async (href?: string) => {
@@ -421,7 +421,7 @@ export default function ScorePpGame({
     }, [leave, sessionId, showResults, terminalRound]);
 
     if (!sessionId && error === "start" && !isLoading) {
-        return <GameStartError message={t.game.scorePp.errors.start} onRetry={startRun} />;
+        return <GameStartError message={t("game.scorePp.errors.start")} onRetry={startRun} />;
     }
 
     return (
@@ -444,26 +444,26 @@ export default function ScorePpGame({
             <div className={multiplayerLobbyCode ? "grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(16rem,22rem)] xl:gap-8" : ""}>
                 <div className="min-w-0">
                     {error ? (
-                        <GameErrorAlert title={t.game.scorePp.unavailable} className="mb-4">
+                        <GameErrorAlert title={t("game.scorePp.unavailable")} className="mb-4">
                             <div className="mt-2 flex flex-wrap items-center gap-3">
-                                <span>{t.game.scorePp.errors[error]}</span>
+                                <span>{t(`game.scorePp.errors.${error}`)}</span>
                                 {sessionId && (
                                     <Button size="sm" variant="outline" onClick={() => void loadRound(sessionId, requestedRound)}>
-                                        {t.game.actions.retry}
+                                        {t("game.actions.retry")}
                                     </Button>
                                 )}
                             </div>
                         </GameErrorAlert>
                     ) : (
                         lobbyRound.error && (
-                            <GameErrorAlert title={t.game.scorePp.unavailable} className="mb-4">
+                            <GameErrorAlert title={t("game.scorePp.unavailable")} className="mb-4">
                                 {lobbyRound.error}
                             </GameErrorAlert>
                         )
                     )}
 
                     <div className="mb-3">
-                        <h2 className="text-base font-semibold tracking-tight sm:text-lg">{t.game.scorePp.question}</h2>
+                        <h2 className="text-base font-semibold tracking-tight sm:text-lg">{t("game.scorePp.question")}</h2>
                     </div>
 
                     {pair ? (
@@ -498,7 +498,7 @@ export default function ScorePpGame({
                         </div>
                     ) : !error ? (
                         <div className="flex min-h-80 items-center justify-center border border-border/50 bg-muted/20 text-sm text-muted-foreground">
-                            {t.game.scorePp.loading}
+                            {t("game.scorePp.loading")}
                         </div>
                     ) : null}
 
@@ -510,7 +510,7 @@ export default function ScorePpGame({
                                 onClick={requestExit}
                                 disabled={isLoading || isSubmitting}
                             >
-                                {isContinuousVariant(gameVariant) ? t.game.actions.endRun : t.game.actions.exitGame}
+                                {isContinuousVariant(gameVariant) ? t("game.actions.endRun") : t("game.actions.exitGame")}
                             </GameActionButton>
                         )}
                         {visibleResolution ? (
@@ -520,12 +520,12 @@ export default function ScorePpGame({
                                 aria-live="polite"
                             >
                                 {visibleResolution.resultType === "skip"
-                                    ? t.game.result.skipped
+                                    ? t("game.result.skipped")
                                     : visibleResolution.resultType === "timeout"
-                                      ? t.game.scorePp.timeUp
+                                      ? t("game.scorePp.timeUp")
                                       : visibleResolution.correct
-                                        ? t.game.scorePp.correct
-                                        : t.game.scorePp.wrong}
+                                        ? t("game.scorePp.correct")
+                                        : t("game.scorePp.wrong")}
                             </div>
                         ) : (
                             <span className="hidden sm:block" aria-hidden="true" />
@@ -547,7 +547,7 @@ export default function ScorePpGame({
                                 onClick={skipRound}
                                 disabled={isLoading || isSubmitting}
                             >
-                                {isOnLastLife(gameVariant, mistakes) ? t.game.input.giveUp : t.game.input.skip}
+                                {isOnLastLife(gameVariant, mistakes) ? t("game.input.giveUp") : t("game.input.skip")}
                             </GameActionButton>
                         )}
                     </div>

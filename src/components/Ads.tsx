@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import type { Translations } from "@/lib/i18n/translations";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations, type _Translator } from "next-intl";
 import { AtSign, Gamepad2, Heart, MessagesSquare, type LucideIcon } from "lucide-react";
 
 interface LinkPromo {
@@ -18,31 +17,31 @@ const promoIcons: Record<string, LucideIcon> = {
     discord: MessagesSquare,
 };
 
-const createPromos = (t: Translations): Array<LinkPromo> => [
+const createPromos = (t: _Translator): Array<LinkPromo> => [
     {
         id: "twitter",
-        title: t.components.ads.twitter.title,
+        title: t("components.ads.twitter.title"),
         link: "https://twitter.com/_yorunoken",
     },
     {
         id: "osu",
-        title: t.components.ads.osu.title,
+        title: t("components.ads.osu.title"),
         link: "https://osu.ppy.sh/users/yorunoken",
     },
     {
         id: "buymeacoffe",
-        title: t.components.ads.buymeacoffe.title,
+        title: t("components.ads.buymeacoffe.title"),
         link: "/support",
     },
     {
         id: "discord",
-        title: t.components.ads.discord.title,
+        title: t("components.ads.discord.title"),
         link: "https://discord.gg/qrud2g4CA5",
     },
 ];
 
 export function AdSlider({ compact = false }: { compact?: boolean }) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const promos = createPromos(t);
     const [sequence, setSequence] = useState(() => shuffle([...Array(promos.length).keys()]));
     const [sequenceIndex, setSequenceIndex] = useState(0);

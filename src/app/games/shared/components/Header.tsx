@@ -1,5 +1,5 @@
 import { getRoundTime, getVariantLives, GameMode, type GameRunType, type GameVariant } from "@/lib/game/config";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useLocale, useTranslations } from "next-intl";
 import { Heart, HeartCrack } from "lucide-react";
 
 interface GameHeaderProps {
@@ -35,7 +35,8 @@ export default function GameHeader({
     gameOver = false,
     battleRoyale = false,
 }: GameHeaderProps) {
-    const { t, locale } = useTranslationsContext();
+    const t = useTranslations();
+    const locale = useLocale();
     const statClass = "min-w-0 border-l border-border/60 pl-4 first:border-l-0 first:pl-0 sm:pl-6 pr-4 sm:pr-6";
     const livesRemaining = Math.max(0, lifeCount - mistakes);
 
@@ -45,17 +46,17 @@ export default function GameHeader({
                 <div>
                     <div className="mb-1 text-xs font-medium uppercase tracking-wider text-muted-foreground">
                         {battleRoyale
-                            ? t.multiplayer.variants.battle_royale
+                            ? t("multiplayer.variants.battle_royale")
                             : gameRunType === "daily"
-                              ? t.game.preGame.modes.daily.title
+                              ? t("game.preGame.modes.daily.title")
                               : gameVariant === "classic"
-                                ? t.game.preGame.modes.classic.title
+                                ? t("game.preGame.modes.classic.title")
                                 : gameVariant === "survival"
-                                  ? t.game.preGame.modes.death.title
-                                  : t.game.preGame.modes.oneLife.title}
+                                  ? t("game.preGame.modes.death.title")
+                                  : t("game.preGame.modes.oneLife.title")}
                     </div>
                     <h1 className="font-display text-xl font-semibold tracking-tight sm:text-2xl lg:text-3xl">
-                        {t.game.preGame.title[mode as keyof typeof t.game.preGame.title]}
+                        {t(`game.preGame.title.${mode}`)}
                     </h1>
                 </div>
                 <div className="shrink-0 text-right">
@@ -64,13 +65,13 @@ export default function GameHeader({
                             role="status"
                             className="font-display text-2xl font-semibold tracking-tight text-destructive sm:text-3xl lg:text-4xl"
                         >
-                            {t.game.header.death.lives.gameOver}
+                            {t("game.header.death.lives.gameOver")}
                         </div>
                     ) : (
                         <div
                             className={`font-mono text-3xl font-semibold tabular-nums sm:text-4xl lg:text-5xl ${timeLeft < 10 ? "text-destructive" : "text-foreground"}`}
                         >
-                            {t.game.header.timeLeft.replace("{seconds}", timeLeft.toString())}
+                            {t("game.header.timeLeft", { seconds: timeLeft.toString() })}
                         </div>
                     )}
                 </div>
@@ -81,19 +82,17 @@ export default function GameHeader({
                     <>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">
-                                {t.game.header.classic.round
-                                    .replace("{current}", currentRound.toString())
-                                    .replace("{total}", totalRounds.toString())}
+                                {t("game.header.classic.round", { current: currentRound.toString(), total: totalRounds.toString() })}
                             </div>
                         </div>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">
-                                {t.game.header.classic.streak.replace("{count}", streak.toString())}
+                                {t("game.header.classic.streak", { count: streak.toString() })}
                             </div>
                         </div>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">
-                                {t.game.header.classic.points.replace("{count}", points.toLocaleString(locale))}
+                                {t("game.header.classic.points", { count: points.toLocaleString(locale) })}
                             </div>
                         </div>
                     </>
@@ -102,11 +101,12 @@ export default function GameHeader({
                         <div className={statClass}>
                             <div
                                 className="flex items-center gap-1.5"
-                                aria-label={t.game.header.death.lives.remaining
-                                    .replace("{current}", livesRemaining.toString())
-                                    .replace("{total}", lifeCount.toString())}
+                                aria-label={t("game.header.death.lives.remaining", {
+                                    current: livesRemaining.toString(),
+                                    total: lifeCount.toString(),
+                                })}
                             >
-                                <span className="font-semibold">{t.game.header.death.lives.label}:</span>
+                                <span className="font-semibold">{t("game.header.death.lives.label")}:</span>
                                 {Array.from({ length: lifeCount }, (_, index) => {
                                     const lost = index < mistakes;
                                     const Icon = lost ? HeartCrack : Heart;
@@ -127,17 +127,17 @@ export default function GameHeader({
                         </div>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">
-                                {t.game.header.death.currentStreak.replace("{count}", streak.toString())}
+                                {t("game.header.death.currentStreak", { count: streak.toString() })}
                             </div>
                         </div>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">
-                                {t.game.header.death.maxStreak.replace("{count}", maxStreak.toString())}
+                                {t("game.header.death.maxStreak", { count: maxStreak.toString() })}
                             </div>
                         </div>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">
-                                {t.game.header.classic.points.replace("{count}", points.toLocaleString(locale))}
+                                {t("game.header.classic.points", { count: points.toLocaleString(locale) })}
                             </div>
                         </div>
                     </>
@@ -146,23 +146,23 @@ export default function GameHeader({
                         <div className={statClass}>
                             <div className="font-semibold">
                                 {battleRoyale
-                                    ? t.multiplayer.round.replace("{round}", String(currentRound))
-                                    : t.game.header.death.lives.oneShot}
+                                    ? t("multiplayer.round", { round: String(currentRound) })
+                                    : t("game.header.death.lives.oneShot")}
                             </div>
                         </div>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">
-                                {t.game.header.death.currentStreak.replace("{count}", streak.toString())}
+                                {t("game.header.death.currentStreak", { count: streak.toString() })}
                             </div>
                         </div>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">
-                                {t.game.header.death.maxStreak.replace("{count}", maxStreak.toString())}
+                                {t("game.header.death.maxStreak", { count: maxStreak.toString() })}
                             </div>
                         </div>
                         <div className={statClass}>
                             <div className="font-semibold tabular-nums">
-                                {t.game.header.classic.points.replace("{count}", points.toLocaleString(locale))}
+                                {t("game.header.classic.points", { count: points.toLocaleString(locale) })}
                             </div>
                         </div>
                     </>

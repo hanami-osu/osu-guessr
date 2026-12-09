@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { claimGuestDailyResultAction } from "@/actions/game-server";
 import { shouldAutoClaimGuestDailyResult } from "@/lib/game/daily-client";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { GameMode } from "@/lib/game/config";
+import { useLocale, useTranslations } from "next-intl";
 import DailyScoreSummary from "@/app/scores/DailyScoreSummary";
 import ScoreResultCard from "@/app/scores/ScoreResultCard";
 
@@ -26,7 +27,8 @@ interface GuestDailyResultData {
 
 export default function GuestDailyResult({ result }: { result: GuestDailyResultData }) {
     const { data: session, status: sessionStatus } = useSession();
-    const { t, locale } = useTranslationsContext();
+    const t = useTranslations();
+    const locale = useLocale();
     const router = useRouter();
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export default function GuestDailyResult({ result }: { result: GuestDailyResultD
     const roundsPlayed = result.outcomes.length;
     const accuracy = roundsPlayed > 0 ? (correctCount / roundsPlayed) * 100 : 0;
     const averageResponseSeconds = roundsPlayed > 0 ? result.totalResponseTimeMs / roundsPlayed / 1000 : 0;
-    const modeLabel = t.game.preGame.title[result.gameMode as keyof typeof t.game.preGame.title] ?? result.gameMode;
+    const modeLabel = t(`game.preGame.title.${result.gameMode as GameMode}`) ?? result.gameMode;
 
     const saveResults = useCallback(async () => {
         if (!session?.user?.banchoId) {
@@ -50,11 +52,11 @@ export default function GuestDailyResult({ result }: { result: GuestDailyResultD
             const claimedSessionId = await unwrap(claimGuestDailyResultAction(result.sessionId));
             router.replace(`/scores/${claimedSessionId}`);
         } catch (claimError) {
-            setError(hasErrorCode(claimError, "daily_already_played") ? t.game.daily.claimAlreadyPlayed : t.game.daily.claimFailed);
+            setError(hasErrorCode(claimError, "daily_already_played") ? t("game.daily.claimAlreadyPlayed") : t("game.daily.claimFailed"));
         } finally {
             setSaving(false);
         }
-    }, [result.sessionId, router, session?.user?.banchoId, t.game.daily.claimAlreadyPlayed, t.game.daily.claimFailed]);
+    }, [result.sessionId, router, session?.user?.banchoId, t("game.daily.claimAlreadyPlayed"), t("game.daily.claimFailed")]);
 
     useEffect(() => {
         const saveRequested = new URLSearchParams(window.location.search).get("save") === "1";
@@ -69,11 +71,11 @@ export default function GuestDailyResult({ result }: { result: GuestDailyResultD
             <ScoreResultCard
                 subtitle={
                     <>
-                        {modeLabel} · {t.game.preGame.modes.daily.title} · {new Date(result.endedAt).toLocaleString(locale)}
+                        {modeLabel} · {t("game.preGame.modes.daily.title")} · {new Date(result.endedAt).toLocaleString(locale)}
                     </>
                 }
                 title="Your score"
-                pointsLabel={t.game.stats.classic.totalPoints}
+                pointsLabel={t("game.stats.classic.totalPoints")}
                 points={result.points.toLocaleString(locale)}
                 statsClassName="grid grid-cols-2 divide-x divide-y divide-border/60 sm:grid-cols-3 lg:grid-cols-5 lg:divide-y-0"
                 stats={[
@@ -97,7 +99,7 @@ export default function GuestDailyResult({ result }: { result: GuestDailyResultD
                     <AlertDescription>{error}</AlertDescription>
                 </Alert>
             )}
-            <section className="mb-5 divide-y divide-border/60 border-y border-border/60" aria-label={t.game.daily.share.results}>
+            <section className="mb-5 divide-y divide-border/60 border-y border-border/60" aria-label={t("game.daily.share.results")}>
                 {result.outcomes.map((outcome, index) => {
                     const guessText =
                         outcome.guess ??
@@ -122,10 +124,10 @@ export default function GuestDailyResult({ result }: { result: GuestDailyResultD
             </section>
             <Button type="button" onClick={saveResults} disabled={saving || sessionStatus === "loading"}>
                 {sessionStatus === "loading" || saving
-                    ? t.common.loading
+                    ? t("common.loading")
                     : session?.user?.banchoId
-                      ? t.game.daily.saveResults
-                      : t.game.daily.signInToSave}
+                      ? t("game.daily.saveResults")
+                      : t("game.daily.signInToSave")}
             </Button>
         </main>
     );

@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { getDailyTopPlayersAction, getTopPlayersAction } from "@/actions/user-server";
 import { GameMode, GAME_VARIANTS, type GameVariant } from "@/lib/game/config";
 import type { TopPlayer } from "@/lib/users/types";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useLocale, useTranslations } from "next-intl";
 import { AdSlider } from "@/components/Ads";
 import { createLatestRequestGate } from "@/lib/latest-request";
 
@@ -33,7 +33,8 @@ export default function LeaderboardClient({
     initialDailySort = "streak",
     initialError = null,
 }: LeaderboardClientProps) {
-    const { t, locale } = useTranslationsContext();
+    const t = useTranslations();
+    const locale = useLocale();
     const { data: session } = useSession();
     const [dailySort, setDailySort] = useState<"streak" | "played">(initialDailySort);
     const [selectedMode, setSelectedMode] = useState<GameMode>(initialMode);
@@ -46,7 +47,7 @@ export default function LeaderboardClient({
     const requestGate = useRef(createLatestRequestGate());
     const isInitialRender = useRef(true);
 
-    const errorMessage = t.notifications.error;
+    const errorMessage = t("notifications.error");
     const isDaily = selectedVariant === "daily";
 
     function syncFilters(mode: GameMode, variant: LeaderboardVariant, sort = dailySort) {
@@ -101,7 +102,7 @@ export default function LeaderboardClient({
             <div>
                 <header className="py-5 sm:py-6">
                     <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">
-                        {t.leaderboard.title}
+                        {t("leaderboard.title")}
                     </h1>
                 </header>
 
@@ -109,7 +110,7 @@ export default function LeaderboardClient({
                     <div
                         className="grid grid-cols-2 gap-x-3 border-b border-border/50 sm:flex sm:flex-wrap sm:gap-x-2"
                         role="group"
-                        aria-label={t.user.profile.variantLabel}
+                        aria-label={t("user.profile.variantLabel")}
                     >
                         {([...GAME_VARIANTS, "daily"] as const).map((variant) => (
                             <button
@@ -123,7 +124,7 @@ export default function LeaderboardClient({
                                 }}
                                 className={`min-h-11 border-b-2 px-2 py-2 text-left text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary ${selectedVariant === variant ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
                             >
-                                {variant === "daily" ? t.game.daily.title : t.leaderboard.filters.variant[variant]}
+                                {variant === "daily" ? t("game.daily.title") : t(`leaderboard.filters.variant.${variant}`)}
                             </button>
                         ))}
                     </div>
@@ -132,9 +133,9 @@ export default function LeaderboardClient({
                         <div
                             className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3"
                             role="group"
-                            aria-label={t.leaderboard.daily.rankBy}
+                            aria-label={t("leaderboard.daily.rankBy")}
                         >
-                            <span className="text-xs font-medium text-muted-foreground">{t.leaderboard.daily.rankBy}</span>
+                            <span className="text-xs font-medium text-muted-foreground">{t("leaderboard.daily.rankBy")}</span>
                             <div className="flex flex-wrap gap-2">
                                 {DAILY_SORTS.map((sort) => (
                                     <Button
@@ -149,7 +150,7 @@ export default function LeaderboardClient({
                                             syncFilters(selectedMode, selectedVariant, sort);
                                         }}
                                     >
-                                        {t.leaderboard.daily[sort].label}
+                                        {t(`leaderboard.daily.${sort}.label`)}
                                     </Button>
                                 ))}
                             </div>
@@ -158,9 +159,9 @@ export default function LeaderboardClient({
                         <div
                             className="flex flex-wrap items-center gap-x-3 gap-y-2 pt-3"
                             role="group"
-                            aria-label={t.user.profile.modeLabel}
+                            aria-label={t("user.profile.modeLabel")}
                         >
-                            <span className="text-xs font-medium text-muted-foreground">{t.user.profile.modeLabel}</span>
+                            <span className="text-xs font-medium text-muted-foreground">{t("user.profile.modeLabel")}</span>
                             <div className="flex flex-wrap gap-2">
                                 {gameModes.map((mode) => (
                                     <Button
@@ -175,7 +176,7 @@ export default function LeaderboardClient({
                                             syncFilters(mode, selectedVariant);
                                         }}
                                     >
-                                        {t.leaderboard.filters.mode[mode]}
+                                        {t(`leaderboard.filters.mode.${mode}`)}
                                     </Button>
                                 ))}
                             </div>
@@ -186,7 +187,7 @@ export default function LeaderboardClient({
                 <div className="bg-card/60 pt-4">
                     {isLoading ? (
                         <div className="px-4 py-8 text-center text-sm text-muted-foreground" role="status">
-                            {t.common.loading}
+                            {t("common.loading")}
                         </div>
                     ) : error ? (
                         <div className="px-4 py-8 text-center text-sm text-destructive" role="alert">
@@ -194,20 +195,20 @@ export default function LeaderboardClient({
                         </div>
                     ) : leaderboardData.length === 0 ? (
                         <div className="px-4 py-8 text-center text-sm text-muted-foreground" role="status">
-                            {isDaily ? t.leaderboard.daily.empty : t.leaderboard.empty}
+                            {isDaily ? t("leaderboard.daily.empty") : t("leaderboard.empty")}
                         </div>
                     ) : (
                         <div className="overflow-hidden">
                             <div className="overflow-x-auto">
                                 <table className="w-full table-fixed sm:table-auto">
-                                    <caption className="sr-only">{t.leaderboard.title}</caption>
+                                    <caption className="sr-only">{t("leaderboard.title")}</caption>
                                     <thead className="text-xs font-semibold text-muted-foreground">
                                         <tr>
                                             <th scope="col" className="w-14 px-3 py-2.5 text-left sm:w-auto sm:px-5">
-                                                {t.leaderboard.table.rank}
+                                                {t("leaderboard.table.rank")}
                                             </th>
                                             <th scope="col" className="px-2 py-2.5 text-left sm:px-5">
-                                                {t.leaderboard.table.player}
+                                                {t("leaderboard.table.player")}
                                             </th>
                                             {isDaily ? (
                                                 DAILY_SORTS.map((sort) => (
@@ -217,7 +218,7 @@ export default function LeaderboardClient({
                                                         aria-sort={dailySort === sort ? "descending" : undefined}
                                                         className={`w-32 px-3 py-2.5 text-right sm:w-auto sm:px-5 ${dailySort === sort ? "text-foreground" : "hidden md:table-cell"}`}
                                                     >
-                                                        {t.leaderboard.daily[sort].column}
+                                                        {t(`leaderboard.daily.${sort}.column`)}
                                                         {dailySort === sort && (
                                                             <ArrowDown
                                                                 aria-hidden="true"
@@ -229,21 +230,21 @@ export default function LeaderboardClient({
                                             ) : (
                                                 <>
                                                     <th scope="col" className="w-24 px-3 py-2.5 text-right sm:w-auto sm:px-5">
-                                                        {t.leaderboard.table.profilePp}
+                                                        {t("leaderboard.table.profilePp")}
                                                     </th>
                                                     <th scope="col" className="hidden px-5 py-2.5 text-right lg:table-cell">
-                                                        {t.leaderboard.table.bestRunPp}
+                                                        {t("leaderboard.table.bestRunPp")}
                                                     </th>
                                                 </>
                                             )}
                                             {selectedVariant !== "classic" && selectedVariant !== "daily" && (
                                                 <th scope="col" className="hidden px-3 py-2.5 text-right sm:table-cell sm:px-5">
-                                                    {t.leaderboard.table.bestStreak}
+                                                    {t("leaderboard.table.bestStreak")}
                                                 </th>
                                             )}
                                             {selectedVariant !== "daily" && (
                                                 <th scope="col" className="hidden px-5 py-2.5 text-right md:table-cell">
-                                                    {t.leaderboard.table.gamesPlayed}
+                                                    {t("leaderboard.table.gamesPlayed")}
                                                 </th>
                                             )}
                                         </tr>
@@ -341,7 +342,7 @@ export default function LeaderboardClient({
 
                 <div className="flex flex-col-reverse items-center justify-between gap-3 rounded-b-lg bg-card/60 px-4 py-4 sm:flex-row sm:px-5">
                     <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">{t.leaderboard.pagination.pageSize}</span>
+                        <span className="text-xs text-muted-foreground">{t("leaderboard.pagination.pageSize")}</span>
                         <Select
                             value={String(pageSize)}
                             onValueChange={(v) => {
@@ -370,10 +371,10 @@ export default function LeaderboardClient({
                             onClick={() => setPage((p) => Math.max(1, p - 1))}
                             disabled={page === 1}
                         >
-                            {t.leaderboard.pagination.previous}
+                            {t("leaderboard.pagination.previous")}
                         </Button>
                         <span className="mx-2 min-w-14 text-center text-xs text-muted-foreground">
-                            {t.leaderboard.pagination.page.replace("{page}", String(page))}
+                            {t("leaderboard.pagination.page", { page: String(page) })}
                         </span>
                         <Button
                             variant="ghost"
@@ -382,7 +383,7 @@ export default function LeaderboardClient({
                             onClick={() => setPage((p) => p + 1)}
                             disabled={leaderboardData.length < pageSize}
                         >
-                            {t.leaderboard.pagination.next}
+                            {t("leaderboard.pagination.next")}
                         </Button>
                     </div>
                 </div>

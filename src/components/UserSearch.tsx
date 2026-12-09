@@ -10,7 +10,7 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "./ui/dialog";
 import { VisuallyHidden } from "./ui/visually-hidden";
 import { searchUsersPageAction } from "@/actions/user-server";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import { createLatestRequestGate } from "@/lib/latest-request";
 
 interface SearchResult {
@@ -22,7 +22,7 @@ interface SearchResult {
 const SEARCH_RESULT_LIMIT = 10;
 
 export default function UserSearch({ className }: { className?: string }) {
-    const { t } = useTranslationsContext();
+    const t = useTranslations();
     const [isOpen, setIsOpen] = useState(false);
     const [query, setQuery] = useState("");
     const [results, setResults] = useState<SearchResult[]>([]);
@@ -101,20 +101,20 @@ export default function UserSearch({ className }: { className?: string }) {
             <DialogTrigger asChild>
                 <Button variant="outline" className={cn("w-full sm:w-auto gap-2", className)}>
                     <Search className="h-4 w-4" />
-                    <span className="text-muted-foreground inline">{t.user.search.title}</span>
+                    <span className="text-muted-foreground inline">{t("user.search.title")}</span>
                     <kbd className="hidden sm:inline-flex pointer-events-none h-5 select-none items-center gap-1 rounded-sm border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground ml-2">
-                        {t.user.search.shortcut}
+                        {t("user.search.shortcut")}
                     </kbd>
                 </Button>
             </DialogTrigger>
             <DialogContent className="w-[calc(100%-2rem)] gap-0 overflow-hidden p-0 sm:max-w-3xl">
                 <VisuallyHidden>
-                    <DialogTitle>{t.user.search.title}</DialogTitle>
-                    <DialogDescription>{t.user.search.description}</DialogDescription>
+                    <DialogTitle>{t("user.search.title")}</DialogTitle>
+                    <DialogDescription>{t("user.search.description")}</DialogDescription>
                 </VisuallyHidden>
                 <form
                     role="search"
-                    aria-label={t.user.search.title}
+                    aria-label={t("user.search.title")}
                     className="border-b p-4 pr-12"
                     onSubmit={(event) => event.preventDefault()}
                 >
@@ -128,8 +128,8 @@ export default function UserSearch({ className }: { className?: string }) {
                                 setQuery(e.target.value);
                                 setPage(0);
                             }}
-                            placeholder={t.user.search.placeholder}
-                            aria-label={t.user.search.placeholder}
+                            placeholder={t("user.search.placeholder")}
+                            aria-label={t("user.search.placeholder")}
                             className="pl-9 pr-4"
                         />
                     </div>
@@ -137,9 +137,9 @@ export default function UserSearch({ className }: { className?: string }) {
 
                 <span className="sr-only" role="status" aria-live="polite">
                     {isSearching
-                        ? t.user.search.searching
+                        ? t("user.search.searching")
                         : totalResults > 0
-                          ? t.user.search.resultsFound.replace("{count}", totalResults.toString())
+                          ? t("user.search.resultsFound", { count: totalResults.toString() })
                           : ""}
                 </span>
 
@@ -149,16 +149,16 @@ export default function UserSearch({ className }: { className?: string }) {
                 >
                     {isSearching ? (
                         <div className="p-8 text-center text-foreground/70">
-                            <span className="soft-loading-dot inline-block">{t.user.search.searching}</span>
+                            <span className="soft-loading-dot inline-block">{t("user.search.searching")}</span>
                         </div>
                     ) : searchError ? (
-                        <div className="p-8 text-center text-destructive">{t.user.search.failed}</div>
+                        <div className="p-8 text-center text-destructive">{t("user.search.failed")}</div>
                     ) : results.length > 0 ? (
                         <>
                             <div className="px-4 py-2 text-xs text-foreground/60">
-                                {t.user.search.resultsFound.replace("{count}", totalResults.toString())}
+                                {t("user.search.resultsFound", { count: totalResults.toString() })}
                             </div>
-                            <ul className="py-1" aria-label={t.user.search.results}>
+                            <ul className="py-1" aria-label={t("user.search.results")}>
                                 {results.map((user) => (
                                     <li key={user.bancho_id.toString()}>
                                         <Link
@@ -186,33 +186,31 @@ export default function UserSearch({ className }: { className?: string }) {
                                         size="sm"
                                         disabled={page === 0 || isSearching}
                                         onClick={() => setPage((current) => current - 1)}
-                                        aria-label={t.user.search.previousPage}
+                                        aria-label={t("user.search.previousPage")}
                                     >
                                         <ChevronLeft className="h-4 w-4" />
-                                        <span className="hidden sm:inline">{t.user.search.previous}</span>
+                                        <span className="hidden sm:inline">{t("user.search.previous")}</span>
                                     </Button>
                                     <span className="text-xs text-foreground/60">
-                                        {t.user.search.page
-                                            .replace("{page}", (page + 1).toString())
-                                            .replace("{total}", totalPages.toString())}
+                                        {t("user.search.page", { page: (page + 1).toString(), total: totalPages.toString() })}
                                     </span>
                                     <Button
                                         variant="ghost"
                                         size="sm"
                                         disabled={page + 1 >= totalPages || isSearching}
                                         onClick={() => setPage((current) => current + 1)}
-                                        aria-label={t.user.search.nextPage}
+                                        aria-label={t("user.search.nextPage")}
                                     >
-                                        <span className="hidden sm:inline">{t.user.search.next}</span>
+                                        <span className="hidden sm:inline">{t("user.search.next")}</span>
                                         <ChevronRight className="h-4 w-4" />
                                     </Button>
                                 </div>
                             )}
                         </>
                     ) : query.length >= 2 ? (
-                        <div className="p-8 text-center text-foreground/70">{t.user.search.noResults}</div>
+                        <div className="p-8 text-center text-foreground/70">{t("user.search.noResults")}</div>
                     ) : (
-                        <div className="p-8 text-center text-foreground/70">{t.user.search.startTyping}</div>
+                        <div className="p-8 text-center text-foreground/70">{t("user.search.startTyping")}</div>
                     )}
                 </div>
             </DialogContent>

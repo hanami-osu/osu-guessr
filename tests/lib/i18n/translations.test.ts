@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { isLocale } from "@/lib/i18n/translations";
+import { isLocale } from "@/i18n/locales";
 
 describe("isLocale", () => {
     test("rejects inherited object property names", () => {

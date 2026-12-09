@@ -1,24 +1,22 @@
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { getTranslations, isLocale } from "@/lib/i18n/translations";
+import { getTranslations } from "next-intl/server";
 import { SectionLabel } from "@/components/page-heading";
 import type { Release } from "@/actions/changelogs";
 import { formatReleaseDate, ReleaseNotes } from "@/components/release-notes";
 
 export async function ChangelogsSection({ changelogs }: { changelogs: Release[] }) {
-    const localeCookie = (await cookies()).get("locale")?.value;
-    const t = getTranslations(isLocale(localeCookie) ? localeCookie : "en");
+    const t = await getTranslations();
 
     return (
         <section className="page-container py-6">
             <div className="border-t border-border pt-6">
                 <div className="mb-3 flex items-center justify-between gap-4">
-                    <SectionLabel>{t.home.updates.title}</SectionLabel>
+                    <SectionLabel>{t("home.updates.title")}</SectionLabel>
                     <Link
                         href="/announcements?tab=changelog"
                         className="subtle-link shrink-0 text-sm text-foreground/65 transition-colors hover:text-primary"
                     >
-                        {t.common.viewMore}
+                        {t("common.viewMore")}
                     </Link>
                 </div>
 

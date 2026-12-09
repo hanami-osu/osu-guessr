@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { ExternalLink } from "lucide-react";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useTranslations } from "next-intl";
 import type { ScorePpPublicScore } from "@/lib/score-pp/types";
 
 interface ScorePpCardProps {
@@ -17,8 +17,8 @@ interface ScorePpCardProps {
 }
 
 export default function ScorePpCard({ score, side, pp, isHigher, selected, revealed, disabled, onChoose }: ScorePpCardProps) {
-    const { t } = useTranslationsContext();
-    const rankLabel = score.player.globalRank ? `#${score.player.globalRank.toLocaleString()}` : t.game.scorePp.unranked;
+    const t = useTranslations();
+    const rankLabel = score.player.globalRank ? `#${score.player.globalRank.toLocaleString()}` : t("game.scorePp.unranked");
     const resultClass = revealed
         ? isHigher
             ? "border-success/80 bg-success/[0.055]"
@@ -56,7 +56,7 @@ export default function ScorePpCard({ score, side, pp, isHigher, selected, revea
                             {score.player.username}
                         </a>
                         <div className="text-xs text-muted-foreground">
-                            {t.game.scorePp.globalRank} <span className="font-medium tabular-nums text-foreground/80">{rankLabel}</span>
+                            {t("game.scorePp.globalRank")} <span className="font-medium tabular-nums text-foreground/80">{rankLabel}</span>
                         </div>
                     </div>
                 </div>
@@ -99,7 +99,7 @@ export default function ScorePpCard({ score, side, pp, isHigher, selected, revea
                             className="pointer-events-auto inline-flex shrink-0 items-center gap-1 font-medium text-white/80 transition-colors hover:text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary"
                             onClick={(event) => event.stopPropagation()}
                         >
-                            {t.game.scorePp.beatmap}
+                            {t("game.scorePp.beatmap")}
                             <ExternalLink aria-hidden="true" className="size-3" />
                         </a>
                     </div>
@@ -108,13 +108,13 @@ export default function ScorePpCard({ score, side, pp, isHigher, selected, revea
 
             <dl className="grid grid-cols-[1fr_1.5fr_0.6fr] gap-2 border-t border-border/40 px-3 py-2 lg:gap-4 lg:px-4 lg:py-3">
                 <div className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">{t.game.scorePp.accuracy}</dt>
+                    <dt className="text-xs text-muted-foreground">{t("game.scorePp.accuracy")}</dt>
                     <dd className="mt-1 font-mono text-xl font-semibold tracking-tight tabular-nums lg:text-2xl">
                         {(score.accuracy * 100).toFixed(2)}%
                     </dd>
                 </div>
                 <div className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">{t.game.scorePp.combo}</dt>
+                    <dt className="text-xs text-muted-foreground">{t("game.scorePp.combo")}</dt>
                     <dd className="mt-1 font-mono text-xl font-semibold tracking-tight tabular-nums lg:text-2xl">
                         {score.maxCombo.toLocaleString()}
                         <span className="text-sm font-medium">x</span>
@@ -124,7 +124,7 @@ export default function ScorePpCard({ score, side, pp, isHigher, selected, revea
                     </dd>
                 </div>
                 <div className="min-w-0">
-                    <dt className="text-xs text-muted-foreground">{t.game.scorePp.miss}</dt>
+                    <dt className="text-xs text-muted-foreground">{t("game.scorePp.miss")}</dt>
                     <dd
                         className={`mt-1 font-mono text-xl font-semibold tracking-tight tabular-nums lg:text-2xl ${score.statistics.miss > 0 ? "text-destructive" : "text-foreground"}`}
                     >
@@ -135,13 +135,13 @@ export default function ScorePpCard({ score, side, pp, isHigher, selected, revea
 
             <button
                 type="button"
-                aria-label={t.game.scorePp.chooseScore.replace("{side}", side)}
+                aria-label={t("game.scorePp.chooseScore", { side: side })}
                 aria-pressed={selected || undefined}
                 onClick={onChoose}
                 disabled={disabled}
                 className="absolute inset-0 z-10 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-primary disabled:pointer-events-none"
             >
-                <span className="sr-only">{t.game.scorePp.chooseScore.replace("{side}", side)}</span>
+                <span className="sr-only">{t("game.scorePp.chooseScore", { side: side })}</span>
             </button>
         </article>
     );

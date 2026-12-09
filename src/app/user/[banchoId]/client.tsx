@@ -3,7 +3,7 @@
 import type { Game, UserDailyStats, UserLifetimeModeStats, UserRankHistoryPoint, UserWithStats } from "@/lib/users/types";
 import { GameMode, GAME_VARIANTS, type GameVariant, isContinuousVariant } from "@/lib/game/config";
 import type { ProfileVariant } from "@/lib/users/profile-params";
-import { useTranslationsContext } from "@/context/translations-provider";
+import { useLocale, useMessages, useTranslations } from "next-intl";
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ChevronRight, Clock3, Expand } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { useState } from "react";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import UserNotFound from "./NotFound";
 import { SectionLabel } from "@/components/page-heading";
-import type { Translations } from "@/lib/i18n/translations";
+import type { Messages } from "next-intl";
 
 const gamemodes: GameMode[] = [GameMode.Background, GameMode.Audio, GameMode.Skin, GameMode.ScorePp];
 
@@ -42,15 +42,17 @@ export default function UserProfileClient({
     generatedAt = new Date().toISOString(),
     loadError = null,
 }: UserProfileClientProps) {
-    const { t, locale } = useTranslationsContext();
+    const t = useTranslations();
+    const messages = useMessages();
+    const locale = useLocale();
 
     if (loadError) {
         return (
             <div className="page-container py-12">
-                <h1 className="font-display text-2xl font-semibold">{t.user.profile.loadFailed}</h1>
+                <h1 className="font-display text-2xl font-semibold">{t("user.profile.loadFailed")}</h1>
                 <p className="mt-3 text-muted-foreground">{loadError}</p>
                 <Link href="/" className="mt-5 inline-block text-primary hover:underline">
-                    {t.user.notFound.actions.home}
+                    {t("user.notFound.actions.home")}
                 </Link>
             </div>
         );
@@ -85,7 +87,7 @@ export default function UserProfileClient({
             <div className="overflow-hidden rounded-lg border border-border bg-card/60">
                 <div className="flex flex-col gap-1.5 bg-muted/35 p-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3 sm:px-4">
                     <nav
-                        aria-label={t.user.profile.modeLabel}
+                        aria-label={t("user.profile.modeLabel")}
                         className="-mx-2.5 flex items-center gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
                     >
                         {gamemodes.map((mode) => (
@@ -96,7 +98,7 @@ export default function UserProfileClient({
                                 aria-current={currentMode === mode ? "page" : undefined}
                                 className={`shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${currentMode === mode ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
                             >
-                                {t.leaderboard.filters.mode[mode]}
+                                {t(`leaderboard.filters.mode.${mode}`)}
                                 <TabPp value={isDaily ? null : tabPp(mode, currentVariant)} />
                             </Link>
                         ))}
@@ -105,7 +107,7 @@ export default function UserProfileClient({
                     <span aria-hidden="true" className="mx-1 hidden h-7 w-px bg-border sm:block" />
 
                     <nav
-                        aria-label={t.user.profile.variantLabel}
+                        aria-label={t("user.profile.variantLabel")}
                         className="-mx-2.5 flex items-center gap-1.5 overflow-x-auto px-2.5 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:px-0"
                     >
                         {(["daily", ...GAME_VARIANTS] as ProfileVariant[]).map((variant) => (
@@ -116,7 +118,7 @@ export default function UserProfileClient({
                                 aria-current={currentVariant === variant ? "page" : undefined}
                                 className={`shrink-0 whitespace-nowrap rounded-md px-3 py-2 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2 ${currentVariant === variant ? "bg-primary/15 text-primary ring-1 ring-inset ring-primary/25" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}
                             >
-                                {variant === "daily" ? t.user.profile.daily.title : t.leaderboard.filters.variant[variant]}
+                                {variant === "daily" ? t("user.profile.daily.title") : t(`leaderboard.filters.variant.${variant}`)}
                                 <TabPp value={variant === "daily" ? null : tabPp(currentMode, variant)} />
                             </Link>
                         ))}
@@ -165,7 +167,7 @@ export default function UserProfileClient({
                                             rel="noopener noreferrer"
                                             className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
                                         >
-                                            {t.user.profile.viewOsuProfile}
+                                            {t("user.profile.viewOsuProfile")}
                                             <ArrowUpRight aria-hidden="true" className="size-3.5" />
                                         </Link>
                                     </div>
@@ -188,26 +190,26 @@ export default function UserProfileClient({
 
                             <div className="mt-6 sm:mt-8">
                                 {isDaily ? (
-                                    <DailyProfileCalendar stats={dailyStats} locale={locale} t={t.user.profile.daily} />
+                                    <DailyProfileCalendar stats={dailyStats} locale={locale} t={messages.user.profile.daily} />
                                 ) : (
                                     <>
                                         <dl className="grid grid-cols-3 divide-x divide-border/60">
                                             <SummaryMetric
-                                                label={t.user.profile.stats.globalRank}
+                                                label={t("user.profile.stats.globalRank")}
                                                 value={formatRank(user.ranks?.modeRanks[currentMode]?.[currentVariant])}
                                             />
                                             <SummaryMetric
-                                                label={t.user.profile.gameStats.profilePp}
+                                                label={t("user.profile.gameStats.profilePp")}
                                                 value={`${modePp.toLocaleString(locale, { maximumFractionDigits: 1 })} pp`}
                                             />
                                             <SummaryMetric
-                                                label={t.user.profile.gameStats.accuracy}
+                                                label={t("user.profile.gameStats.accuracy")}
                                                 value={`${accuracy.toLocaleString(locale, { maximumFractionDigits: 1 })}%`}
                                             />
                                         </dl>
                                         <RankHistory
-                                            title={t.user.profile.stats.rankHistory}
-                                            peakTemplate={t.user.profile.stats.peakRank}
+                                            title={t("user.profile.stats.rankHistory")}
+                                            peakTemplate={t("user.profile.stats.peakRank")}
                                             points={rankHistory}
                                             locale={locale}
                                         />
@@ -218,34 +220,34 @@ export default function UserProfileClient({
 
                         <div aria-hidden="true" className="hidden bg-border/70 lg:block" />
                         <section
-                            aria-label={isDaily ? t.user.profile.daily.title : t.user.profile.gameStats.title}
+                            aria-label={isDaily ? t("user.profile.daily.title") : t("user.profile.gameStats.title")}
                             className="mt-6 min-w-0 lg:mt-8 lg:self-start"
                         >
                             {isDaily ? (
-                                <DailyProfileStats stats={dailyStats} locale={locale} t={t.user.profile.daily} />
+                                <DailyProfileStats stats={dailyStats} locale={locale} t={messages.user.profile.daily} />
                             ) : (
                                 <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 rounded-xl bg-muted/45 p-4 text-sm sm:p-5">
                                     <DetailMetric
-                                        label={t.user.profile.gameStats.gamesPlayed}
+                                        label={t("user.profile.gameStats.gamesPlayed")}
                                         value={lifetime.games_played.toLocaleString(locale)}
                                     />
                                     <DetailMetric
-                                        label={t.user.profile.gameStats.roundsPlayed}
+                                        label={t("user.profile.gameStats.roundsPlayed")}
                                         value={roundsPlayed.toLocaleString(locale)}
                                     />
                                     <DetailMetric
-                                        label={t.user.profile.gameStats.totalScore}
+                                        label={t("user.profile.gameStats.totalScore")}
                                         value={lifetime.total_score.toLocaleString(locale)}
                                     />
                                     <DetailMetric
-                                        label={t.user.profile.gameStats.bestStreak}
+                                        label={t("user.profile.gameStats.bestStreak")}
                                         value={lifetime.highest_streak.toLocaleString(locale)}
                                     />
                                     <DetailMetric
-                                        label={t.user.profile.gameStats.averageStreak}
+                                        label={t("user.profile.gameStats.averageStreak")}
                                         value={lifetime.average_streak.toLocaleString(locale, { maximumFractionDigits: 1 })}
                                     />
-                                    <DetailMetric label={t.user.profile.stats.playtime} value={formatDuration(activeTimeMs, locale)} />
+                                    <DetailMetric label={t("user.profile.stats.playtime")} value={formatDuration(activeTimeMs, locale)} />
                                 </dl>
                             )}
                         </section>
@@ -256,23 +258,23 @@ export default function UserProfileClient({
             {!isDaily && (
                 <div className="mt-6 rounded-lg border border-border bg-card/60 p-4 sm:p-5">
                     <ScoreSection
-                        title={t.user.profile.topGames.title}
-                        emptyText={t.user.profile.topGames.empty}
+                        title={t("user.profile.topGames.title")}
+                        emptyText={t("user.profile.topGames.empty")}
                         games={bestScores}
                         kind="top"
                         locale={locale}
-                        templates={t.user.profile.topGames}
-                        showMoreText={t.user.profile.showMore}
+                        templates={messages.user.profile.topGames}
+                        showMoreText={t("user.profile.showMore")}
                     />
                     <div aria-hidden="true" className="my-6 h-px bg-border/60" />
                     <ScoreSection
-                        title={t.user.profile.recentGames.title}
-                        emptyText={t.user.profile.recentGames.noGames}
+                        title={t("user.profile.recentGames.title")}
+                        emptyText={t("user.profile.recentGames.noGames")}
                         games={recentScores}
                         kind="recent"
                         locale={locale}
-                        templates={t.user.profile.topGames}
-                        showMoreText={t.user.profile.showMore}
+                        templates={messages.user.profile.topGames}
+                        showMoreText={t("user.profile.showMore")}
                         relativeDates
                         generatedAt={generatedAt}
                     />
@@ -288,7 +290,7 @@ interface ScoreSectionProps {
     games: Game[];
     kind: "top" | "recent";
     locale: string;
-    templates: Translations["user"]["profile"]["topGames"];
+    templates: Messages["user"]["profile"]["topGames"];
     showMoreText: string;
     relativeDates?: boolean;
     generatedAt?: string;
@@ -452,7 +454,7 @@ function DailyProfileStats({
 }: {
     stats?: UserDailyStats | null;
     locale: string;
-    t: Translations["user"]["profile"]["daily"];
+    t: Messages["user"]["profile"]["daily"];
 }) {
     return (
         <dl className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-1.5 rounded-xl bg-muted/45 p-4 text-sm sm:p-5">
@@ -472,7 +474,7 @@ function DailyProfileCalendar({
 }: {
     stats?: UserDailyStats | null;
     locale: string;
-    t: Translations["user"]["profile"]["daily"];
+    t: Messages["user"]["profile"]["daily"];
 }) {
     const calendar = stats?.calendar ?? [];
     const [selectedWeek, setSelectedWeek] = useState<string | null>(null);
